@@ -49,11 +49,6 @@ public class CatalogGrpcClient(global::eShop.Catalog.API.Grpc.Catalog.CatalogCli
             logger.LogWarning("Variant {VariantId} not found in catalog-api via gRPC", variantId);
             return null;
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to fetch variant {VariantId} from catalog-api via gRPC", variantId);
-            return null;
-        }
     }
 
     public async Task<CatalogProductDto?> GetProductAsync(Guid productId, CancellationToken cancellationToken = default)
@@ -72,11 +67,6 @@ public class CatalogGrpcClient(global::eShop.Catalog.API.Grpc.Catalog.CatalogCli
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
             logger.LogWarning("Product {ProductId} not found in catalog-api via gRPC", productId);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to fetch product {ProductId} from catalog-api via gRPC", productId);
             return null;
         }
     }
