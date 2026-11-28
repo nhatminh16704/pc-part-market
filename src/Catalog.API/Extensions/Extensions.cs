@@ -24,6 +24,7 @@ public static class Extensions
             dbContextOptionsBuilder.UseNpgsql(builder =>
             {
                 builder.UseVector();
+                builder.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
             });
             dbContextOptionsBuilder.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
         });

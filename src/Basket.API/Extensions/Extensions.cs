@@ -15,10 +15,13 @@ public static class Extensions
 
         builder.Services.AddSingleton<IBasketRepository, RedisBasketRepository>();
 
+#pragma warning disable EXTEXP0001
         builder.Services.AddGrpcClient<eShop.Catalog.API.Grpc.Catalog.CatalogClient>(client =>
         {
             client.Address = new("http://_grpc.catalog-api");
-        });
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
         builder.Services.AddScoped<ICatalogApiClient, CatalogGrpcClient>();
 

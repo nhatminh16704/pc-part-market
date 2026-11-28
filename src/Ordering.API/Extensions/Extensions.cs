@@ -14,7 +14,10 @@ internal static class Extensions
         // The DbContext of type 'OrderingContext' cannot be pooled because it does not have a public constructor accepting a single parameter of type DbContextOptions or has more than one constructor.
         services.AddDbContext<OrderingContext>(options =>
         {
-            options.UseNpgsql(builder.Configuration.GetConnectionString("orderingdb"));
+            options.UseNpgsql(builder.Configuration.GetConnectionString("orderingdb"), npgsqlOptions =>
+            {
+                npgsqlOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+            });
         });
         builder.EnrichNpgsqlDbContext<OrderingContext>();
 
@@ -54,10 +57,13 @@ internal static class Extensions
 
         services.AddSingleton<ICheckoutSessionRepository, RedisCheckoutSessionRepository>();
 
+#pragma warning disable EXTEXP0001
         services.AddGrpcClient<eShop.Catalog.API.Grpc.Catalog.CatalogClient>(client =>
         {
             client.Address = new("http://_grpc.catalog-api");
-        });
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
         services.AddScoped<ICatalogApiClient, CatalogGrpcClient>();
 
         services.AddScoped<IOrderQueries, OrderQueries>();
