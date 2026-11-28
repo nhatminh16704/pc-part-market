@@ -1,6 +1,5 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
-using eShop.BuildingBlocks.Common;
 using eShop.Catalog.API.Common.Validation;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
@@ -99,7 +98,7 @@ public static class CategoriesEndpoints
         return app;
     }
 
-    public static async Task<Ok<ApiResponse<List<Category>>>> GetAllCategories(
+    public static async Task<Ok<List<Category>>> GetAllCategories(
         CatalogContext context,
         HybridCache cache,
         CancellationToken cancellationToken)
@@ -115,10 +114,10 @@ public static class CategoriesEndpoints
             tags: [CatalogCachePolicies.CategoriesTag],
             cancellationToken: cancellationToken);
 
-        return TypedResults.Ok(ApiResponse<List<Category>>.Ok(categories));
+        return TypedResults.Ok(categories);
     }
 
-    public static async Task<Results<Ok<ApiResponse<Category>>, NotFound<ApiResponse<Category>>>> GetCategoryById(
+    public static async Task<Results<Ok<Category>, ProblemHttpResult>> GetCategoryById(
         CatalogContext context,
         HybridCache cache,
         Guid id,
@@ -134,9 +133,9 @@ public static class CategoriesEndpoints
             tags: [CatalogCachePolicies.CategoriesTag, CatalogCachePolicies.CategoryKey(id)],
             cancellationToken: cancellationToken);
 
-        return category is null 
-            ? TypedResults.NotFound(ApiResponse<Category>.Fail($"Category with id '{id}' was not found.", 404)) 
-            : TypedResults.Ok(ApiResponse<Category>.Ok(category));
+        return category is null
+            ? TypedResults.Problem($"Category with id '{id}' was not found.", statusCode: StatusCodes.Status404NotFound)
+            : TypedResults.Ok(category);
     }
 
     public static async Task<Results<Created<Category>, ValidationProblem>> CreateCategory(

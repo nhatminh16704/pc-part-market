@@ -1,6 +1,5 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
-using eShop.BuildingBlocks.Common;
 using eShop.Catalog.API.Common.Validation;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
@@ -92,7 +91,7 @@ public static class BrandsEndpoints
         return app;
     }
 
-    public static async Task<Ok<ApiResponse<List<Brand>>>> GetAllBrands(
+    public static async Task<Ok<List<Brand>>> GetAllBrands(
         CatalogContext context,
         HybridCache cache,
         CancellationToken cancellationToken)
@@ -108,10 +107,10 @@ public static class BrandsEndpoints
             tags: [CatalogCachePolicies.BrandsTag],
             cancellationToken: cancellationToken);
 
-        return TypedResults.Ok(ApiResponse<List<Brand>>.Ok(brands));
+        return TypedResults.Ok(brands);
     }
 
-    public static async Task<Results<Ok<ApiResponse<Brand>>, NotFound<ApiResponse<Brand>>>> GetBrandById(
+    public static async Task<Results<Ok<Brand>, ProblemHttpResult>> GetBrandById(
         CatalogContext context,
         HybridCache cache,
         Guid id,
@@ -126,9 +125,9 @@ public static class BrandsEndpoints
             tags: [CatalogCachePolicies.BrandsTag, CatalogCachePolicies.BrandKey(id)],
             cancellationToken: cancellationToken);
 
-        return brand is null 
-            ? TypedResults.NotFound(ApiResponse<Brand>.Fail($"Brand with id '{id}' was not found.", 404)) 
-            : TypedResults.Ok(ApiResponse<Brand>.Ok(brand));
+        return brand is null
+            ? TypedResults.Problem($"Brand with id '{id}' was not found.", statusCode: StatusCodes.Status404NotFound)
+            : TypedResults.Ok(brand);
     }
 
     public static async Task<Results<Created<Brand>, ValidationProblem>> CreateBrand(

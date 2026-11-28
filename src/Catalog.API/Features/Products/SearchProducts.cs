@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using eShop.BuildingBlocks.Common;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
 
@@ -7,7 +6,7 @@ namespace eShop.Catalog.API.Features.Products;
 
 public static class SearchProductsHandler
 {
-    public static async Task<Ok<ApiResponse<PaginatedItems<ProductSearchItemDto>>>> Handle(
+    public static async Task<Ok<PaginatedItems<ProductSearchItemDto>>> Handle(
         CatalogContext context,
         HybridCache cache,
         ProductSearchRequest req,
@@ -148,6 +147,6 @@ public static class SearchProductsHandler
             tags: [CatalogCachePolicies.ProductsTag, CatalogCachePolicies.ProductsSearchTag],
             cancellationToken: cancellationToken);
 
-        return TypedResults.Ok(ApiResponse<PaginatedItems<ProductSearchItemDto>>.Ok(pagedData));
+        return TypedResults.Ok(pagedData);
     }
 }

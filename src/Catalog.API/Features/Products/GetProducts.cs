@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Microsoft.AspNetCore.Http.HttpResults;
-using eShop.BuildingBlocks.Common;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
 
@@ -8,7 +7,7 @@ namespace eShop.Catalog.API.Features.Products;
 
 public static class GetProductsHandler
 {
-    public static async Task<Ok<ApiResponse<PaginatedItems<Product>>>> GetAll(
+    public static async Task<Ok<PaginatedItems<Product>>> GetAll(
         [AsParameters] PaginationRequest paginationRequest,
         CatalogContext context,
         HybridCache cache,
@@ -59,10 +58,10 @@ public static class GetProductsHandler
             tags: [CatalogCachePolicies.ProductsTag, CatalogCachePolicies.ProductsListTag],
             cancellationToken: cancellationToken);
 
-        return TypedResults.Ok(ApiResponse<PaginatedItems<Product>>.Ok(pagedData));
+        return TypedResults.Ok(pagedData);
     }
 
-    public static async Task<Results<Ok<ApiResponse<Product>>, NotFound<ApiResponse<Product>>>> ById(
+    public static async Task<Results<Ok<Product>, ProblemHttpResult>> ById(
         CatalogContext context,
         HybridCache cache,
         Guid id,
@@ -82,11 +81,11 @@ public static class GetProductsHandler
             cancellationToken: cancellationToken);
 
         return product is null
-            ? TypedResults.NotFound(ApiResponse<Product>.Fail($"Product with id '{id}' was not found.", 404))
-            : TypedResults.Ok(ApiResponse<Product>.Ok(product));
+            ? TypedResults.Problem($"Product with id '{id}' was not found.", statusCode: StatusCodes.Status404NotFound)
+            : TypedResults.Ok(product);
     }
 
-    public static async Task<Results<Ok<ApiResponse<Product>>, NotFound<ApiResponse<Product>>>> BySeoName(
+    public static async Task<Results<Ok<Product>, ProblemHttpResult>> BySeoName(
         CatalogContext context,
         HybridCache cache,
         string seoName,
@@ -107,7 +106,7 @@ public static class GetProductsHandler
             cancellationToken: cancellationToken);
 
         return product is null
-            ? TypedResults.NotFound(ApiResponse<Product>.Fail($"Product with seoName '{seoName}' was not found.", 404))
-            : TypedResults.Ok(ApiResponse<Product>.Ok(product));
+            ? TypedResults.Problem($"Product with seoName '{seoName}' was not found.", statusCode: StatusCodes.Status404NotFound)
+            : TypedResults.Ok(product);
     }
 }

@@ -63,7 +63,7 @@ public static partial class Extensions
             };
         });
 
-        builder.Services.Insert(0, ServiceDescriptor.Singleton<IProblemDetailsWriter, ApiResponseProblemDetailsWriter>());
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
         return builder;
     }
@@ -128,6 +128,8 @@ public static partial class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
+        app.UseExceptionHandler();
+
         // Uncomment the following line to enable the Prometheus endpoint (requires the OpenTelemetry.Exporter.Prometheus.AspNetCore package)
         // app.MapPrometheusScrapingEndpoint();
 

@@ -14,9 +14,8 @@ export const catalogApi = {
     if (params.categoryId) queryParams.categoryId = params.categoryId;
 
     try {
-      const res = await apiClient.get('/catalog/products', { params: queryParams });
-      const json = res.data;
-      return json?.data ?? json;
+      const res = await apiClient.get<PaginatedItems<Product>>('/catalog/products', { params: queryParams });
+      return res.data;
     } catch (err) {
       console.warn('API error fetching products, using mock fallback:', err);
       return getFallbackProducts();
@@ -25,8 +24,8 @@ export const catalogApi = {
 
   getProductById: async (id: string): Promise<Product | null> => {
     try {
-      const res = await apiClient.get(`/catalog/products/${id}`);
-      return res.data?.data ?? res.data;
+      const res = await apiClient.get<Product>(`/catalog/products/${id}`);
+      return res.data;
     } catch (err) {
       console.warn(`API error fetching product ${id}:`, err);
       return null;
@@ -35,8 +34,8 @@ export const catalogApi = {
 
   getProductBySeoName: async (seoName: string): Promise<Product | null> => {
     try {
-      const res = await apiClient.get(`/catalog/products/seo/${seoName}`);
-      return res.data?.data ?? res.data;
+      const res = await apiClient.get<Product>(`/catalog/products/seo/${seoName}`);
+      return res.data;
     } catch (err) {
       console.warn(`API error fetching product seo ${seoName}:`, err);
       return null;
@@ -45,9 +44,8 @@ export const catalogApi = {
 
   getBrands: async (): Promise<Brand[]> => {
     try {
-      const res = await apiClient.get('/catalog/brands');
-      const json = res.data;
-      return json?.data ?? json;
+      const res = await apiClient.get<Brand[]>('/catalog/brands');
+      return res.data;
     } catch (err) {
       console.warn('API error fetching brands, using mock fallback:', err);
       return [
@@ -63,9 +61,8 @@ export const catalogApi = {
 
   getCategories: async (): Promise<Category[]> => {
     try {
-      const res = await apiClient.get('/catalog/categories');
-      const json = res.data;
-      return json?.data ?? json;
+      const res = await apiClient.get<Category[]>('/catalog/categories');
+      return res.data;
     } catch (err) {
       console.warn('API error fetching categories, using mock fallback:', err);
       return [
