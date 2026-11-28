@@ -43,7 +43,7 @@ var mediaApi = builder.AddProject<Projects.Media_API>("media-api")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
 var catalogApi = builder.AddProject<Projects.Catalog_API>("catalog-api")
-    .WithHttpEndpoint(port: 5232, name: "grpc")
+    .WithHttpEndpoint(port: 5232, targetPort: 5232, name: "grpc", isProxied: false)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(catalogDb)
     .WithReference(redis);
@@ -51,8 +51,7 @@ var catalogApi = builder.AddProject<Projects.Catalog_API>("catalog-api")
 catalogApi
     .WithEnvironment("Kestrel__Endpoints__http__Url",
         ReferenceExpression.Create($"http://localhost:{catalogApi.GetEndpoint("http").Property(EndpointProperty.TargetPort)}"))
-    .WithEnvironment("Kestrel__Endpoints__grpc__Url",
-        ReferenceExpression.Create($"http://localhost:{catalogApi.GetEndpoint("grpc").Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5232")
     .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
