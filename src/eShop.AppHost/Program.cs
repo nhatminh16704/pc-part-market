@@ -58,6 +58,7 @@ var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
     .WithReference(redis)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(catalogApi)
+    .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithEnvironment("Identity__Url", identityEndpoint);
 
 var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
@@ -65,6 +66,7 @@ var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(orderDb).WaitFor(orderDb)
     .WithReference(catalogApi)
+    .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 

@@ -57,10 +57,11 @@ internal static class Extensions
 
         services.AddSingleton<ICheckoutSessionRepository, RedisCheckoutSessionRepository>();
 
+        var catalogGrpcUrl = builder.Configuration["Catalog:GrpcUrl"] ?? "http://_grpc.catalog-api";
 #pragma warning disable EXTEXP0001
         services.AddGrpcClient<eShop.Catalog.API.Grpc.Catalog.CatalogClient>(client =>
         {
-            client.Address = new("http://_grpc.catalog-api");
+            client.Address = new(catalogGrpcUrl);
         })
         .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
