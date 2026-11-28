@@ -192,7 +192,7 @@ internal static class Extensions
     {
         return builder.WithConfiguration(yarp =>
         {
-            var catalogCluster = yarp.AddCluster(catalogApi);
+            var catalogCluster = yarp.AddCluster(catalogApi.GetEndpoint("http"));
             var basketCluster = yarp.AddCluster(basketApi);
             var orderingCluster = yarp.AddCluster(orderingApi);
             var identityCluster = yarp.AddCluster(identityApi);
@@ -236,7 +236,7 @@ internal static class Extensions
     {
         return builder.WithConfiguration(yarp =>
         {
-            var catalogCluster = yarp.AddCluster(catalogApi);
+            var catalogCluster = yarp.AddCluster(catalogApi.GetEndpoint("http"));
 
             // Catalog routes with /catalog-api prefix
             yarp.AddRoute("/catalog-api/api/catalog/{*any}", catalogCluster)
