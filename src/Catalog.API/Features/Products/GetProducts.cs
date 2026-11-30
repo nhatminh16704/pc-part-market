@@ -7,7 +7,7 @@ namespace eShop.Catalog.API.Features.Products;
 
 public static class GetProductsHandler
 {
-    public static async Task<Ok<PaginatedItems<Product>>> GetAll(
+    public static async Task<Ok<PaginatedItems<ProductListItemDto>>> GetAll(
         [AsParameters] PaginationRequest paginationRequest,
         CatalogContext context,
         HybridCache cache,
@@ -28,10 +28,6 @@ public static class GetProductsHandler
             {
                 var query = context.Products
                     .AsNoTracking()
-                    .Include(p => p.Brand)
-                    .Include(p => p.Category)
-                    .Include(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted))
-                    .Include(p => p.Images)
                     .Where(p => p.Status != EntityStatus.Deleted);
 
                 if (!string.IsNullOrWhiteSpace(name))
@@ -59,12 +55,25 @@ public static class GetProductsHandler
                         .ThenBy(p => p.Name),
                     _ => query.OrderBy(p => p.Name)
                 };
+
                 var itemsOnPage = await orderedQuery
                     .Skip(pageSize * pageIndex)
                     .Take(pageSize)
+                    .Select(p => new ProductListItemDto(
+                        p.Id,
+                        p.Name,
+                        p.SeoName,
+                        p.Brand == null ? null : new CatalogRefDto(p.Brand.Id, p.Brand.Name, p.Brand.SeoName),
+                        new CatalogRefDto(p.Category.Id, p.Category.Name, p.Category.SeoName),
+                        p.Images.OrderByDescending(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault(),
+                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault(),
+                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Price).FirstOrDefault(),
+                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Quantity).FirstOrDefault(),
+                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.WarrantyMonths).FirstOrDefault(),
+                        p.Specifications))
                     .ToListAsync(cancel);
 
-                return new PaginatedItems<Product>(pageIndex, pageSize, totalItems, itemsOnPage);
+                return new PaginatedItems<ProductListItemDto>(pageIndex, pageSize, totalItems, itemsOnPage);
             },
             options: CatalogCachePolicies.ProductList,
             tags: [CatalogCachePolicies.ProductsTag, CatalogCachePolicies.ProductsListTag],
@@ -73,7 +82,7 @@ public static class GetProductsHandler
         return TypedResults.Ok(pagedData);
     }
 
-    public static async Task<Results<Ok<Product>, ProblemHttpResult>> ById(
+    public static async Task<Results<Ok<ProductDetailDto>, ProblemHttpResult>> ById(
         CatalogContext context,
         HybridCache cache,
         Guid id,
@@ -83,11 +92,33 @@ public static class GetProductsHandler
             CatalogCachePolicies.ProductKey(id),
             async cancel => await context.Products
                 .AsNoTracking()
-                .Include(p => p.Brand)
-                .Include(p => p.Category)
-                .Include(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted))
-                .Include(p => p.Images)
-                .SingleOrDefaultAsync(p => p.Id == id && p.Status != EntityStatus.Deleted, cancel),
+                .Where(p => p.Id == id && p.Status != EntityStatus.Deleted)
+                .Select(p => new ProductDetailDto(
+                    p.Id,
+                    p.Name,
+                    p.SeoName,
+                    p.Brand == null ? null : new CatalogRefDto(p.Brand.Id, p.Brand.Name, p.Brand.SeoName),
+                    new CatalogRefDto(p.Category.Id, p.Category.Name, p.Category.SeoName),
+                    p.Specifications,
+                    p.Description,
+                    p.Variants
+                        .Where(v => v.Status != EntityStatus.Deleted)
+                        .OrderBy(v => v.Price)
+                        .Select(v => new ProductVariantDto(
+                            v.Id,
+                            v.Sku,
+                            v.Model,
+                            v.Price,
+                            v.Quantity,
+                            v.ImageUrl,
+                            v.WarrantyMonths,
+                            v.Description))
+                        .ToList(),
+                    p.Images
+                        .OrderByDescending(i => i.IsMain)
+                        .Select(i => new ProductImageDto(i.Id, i.ImageUrl, i.IsMain))
+                        .ToList()))
+                .SingleOrDefaultAsync(cancel),
             options: CatalogCachePolicies.ProductDetail,
             tags: [CatalogCachePolicies.ProductsTag, CatalogCachePolicies.ProductTag(id)],
             cancellationToken: cancellationToken);
@@ -97,7 +128,7 @@ public static class GetProductsHandler
             : TypedResults.Ok(product);
     }
 
-    public static async Task<Results<Ok<Product>, ProblemHttpResult>> BySeoName(
+    public static async Task<Results<Ok<ProductDetailDto>, ProblemHttpResult>> BySeoName(
         CatalogContext context,
         HybridCache cache,
         string seoName,
@@ -108,11 +139,33 @@ public static class GetProductsHandler
             CatalogCachePolicies.ProductSeoKey(normalizedSeo),
             async cancel => await context.Products
                 .AsNoTracking()
-                .Include(p => p.Brand)
-                .Include(p => p.Category)
-                .Include(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted))
-                .Include(p => p.Images)
-                .SingleOrDefaultAsync(p => p.SeoName == normalizedSeo && p.Status != EntityStatus.Deleted, cancel),
+                .Where(p => p.SeoName == normalizedSeo && p.Status != EntityStatus.Deleted)
+                .Select(p => new ProductDetailDto(
+                    p.Id,
+                    p.Name,
+                    p.SeoName,
+                    p.Brand == null ? null : new CatalogRefDto(p.Brand.Id, p.Brand.Name, p.Brand.SeoName),
+                    new CatalogRefDto(p.Category.Id, p.Category.Name, p.Category.SeoName),
+                    p.Specifications,
+                    p.Description,
+                    p.Variants
+                        .Where(v => v.Status != EntityStatus.Deleted)
+                        .OrderBy(v => v.Price)
+                        .Select(v => new ProductVariantDto(
+                            v.Id,
+                            v.Sku,
+                            v.Model,
+                            v.Price,
+                            v.Quantity,
+                            v.ImageUrl,
+                            v.WarrantyMonths,
+                            v.Description))
+                        .ToList(),
+                    p.Images
+                        .OrderByDescending(i => i.IsMain)
+                        .Select(i => new ProductImageDto(i.Id, i.ImageUrl, i.IsMain))
+                        .ToList()))
+                .SingleOrDefaultAsync(cancel),
             options: CatalogCachePolicies.ProductDetail,
             tags: [CatalogCachePolicies.ProductsTag, $"product:seo:{normalizedSeo}"],
             cancellationToken: cancellationToken);
