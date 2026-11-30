@@ -52,10 +52,13 @@ export interface Product {
   images: ProductImage[];
 }
 
+export type ProductSortBy = 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc';
+
 export interface ProductFilterParams {
   pageIndex?: number;
   pageSize?: number;
   name?: string;
   brandId?: string;
   categoryId?: string;
+  sortBy?: ProductSortBy;
 }

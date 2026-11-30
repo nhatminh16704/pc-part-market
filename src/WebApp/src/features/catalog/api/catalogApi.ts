@@ -12,6 +12,7 @@ export const catalogApi = {
     if (params.name?.trim()) queryParams.name = params.name.trim();
     if (params.brandId) queryParams.brandId = params.brandId;
     if (params.categoryId) queryParams.categoryId = params.categoryId;
+    if (params.sortBy) queryParams.sortBy = params.sortBy;
 
     try {
       const res = await apiClient.get<PaginatedItems<Product>>('/catalog/products', { params: queryParams });

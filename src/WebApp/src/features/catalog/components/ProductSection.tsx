@@ -1,7 +1,8 @@
 import React from 'react';
 import { ProductCard } from './ProductCard';
-import type { Brand, Category, Product } from '../types';
+import type { Brand, Category, Product, ProductSortBy } from '../types';
 import { 
+  ArrowUpDown,
   ChevronLeft, 
   ChevronRight, 
   Search, 
@@ -26,10 +27,12 @@ interface ProductSectionProps {
   selectedCategory: string | null;
   selectedBrand: string | null;
   searchQuery: string;
+  sortBy: ProductSortBy;
   onPageChange: (newPage: number) => void;
   onSelectCategory: (id: string | null) => void;
   onSelectBrand: (id: string | null) => void;
   onSearchChange: (query: string) => void;
+  onSortChange: (sortBy: ProductSortBy) => void;
   onClearAllFilters: () => void;
 }
 
@@ -44,10 +47,12 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
   selectedCategory,
   selectedBrand,
   searchQuery,
+  sortBy,
   onPageChange,
   onSelectCategory,
   onSelectBrand,
   onSearchChange,
+  onSortChange,
   onClearAllFilters,
 }) => {
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
@@ -58,7 +63,8 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
   const hasActiveFilters = Boolean(
     searchQuery.trim() ||
     selectedCategory ||
-    selectedBrand
+    selectedBrand ||
+    sortBy !== 'name_asc'
   );
 
   return (
@@ -90,7 +96,7 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
 
       {/* Filter Toolbar (Clean Light Panel) */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 mb-6 shadow-sm flex flex-col gap-3.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
           {/* Search by Name */}
           <div className="relative flex items-center">
             <Search className="absolute left-3 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -144,6 +150,22 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
                   {b.name}
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* Sort By Select */}
+          <div className="relative flex items-center">
+            <ArrowUpDown className="absolute left-3 w-4 h-4 text-slate-400 pointer-events-none" />
+            <select
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value as ProductSortBy)}
+              aria-label="Sắp xếp theo"
+              className="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-md text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#ff5636] focus:border-[#ff5636] cursor-pointer transition-colors"
+            >
+              <option value="name_asc">Sắp xếp: Tên A → Z</option>
+              <option value="name_desc">Sắp xếp: Tên Z → A</option>
+              <option value="price_asc">Giá: Thấp → Cao</option>
+              <option value="price_desc">Giá: Cao → Thấp</option>
             </select>
           </div>
         </div>

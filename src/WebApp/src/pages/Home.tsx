@@ -4,12 +4,14 @@ import { CategoryGrid } from '@/features/catalog/components/CategoryGrid';
 import { BrandBar } from '@/features/catalog/components/BrandBar';
 import { ProductSection } from '@/features/catalog/components/ProductSection';
 import { useProducts, useBrands, useCategories } from '@/features/catalog/hooks/useCatalog';
+import type { ProductSortBy } from '@/features/catalog/types';
 
 export const Home: React.FC = () => {
   // Filter States (matching API GET /api/catalog/products)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortBy, setSortBy] = useState<ProductSortBy>('name_asc');
   const [currentPage, setCurrentPage] = useState<number>(0);
   const pageSize = 12;
 
@@ -25,6 +27,7 @@ export const Home: React.FC = () => {
     name: searchQuery,
     brandId: selectedBrand || undefined,
     categoryId: selectedCategory || undefined,
+    sortBy,
   });
 
   const products = productsData?.data || [];
@@ -52,6 +55,12 @@ export const Home: React.FC = () => {
     setSelectedCategory(null);
     setSelectedBrand(null);
     setSearchQuery('');
+    setSortBy('name_asc');
+    setCurrentPage(0);
+  };
+
+  const handleSortChange = (nextSort: ProductSortBy) => {
+    setSortBy(nextSort);
     setCurrentPage(0);
   };
 
@@ -103,10 +112,12 @@ export const Home: React.FC = () => {
         selectedCategory={selectedCategory}
         selectedBrand={selectedBrand}
         searchQuery={searchQuery}
+        sortBy={sortBy}
         onPageChange={handlePageChange}
         onSelectCategory={handleSelectCategory}
         onSelectBrand={handleSelectBrand}
         onSearchChange={handleSearchChange}
+        onSortChange={handleSortChange}
         onClearAllFilters={handleClearAllFilters}
       />
     </div>
