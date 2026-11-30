@@ -9,10 +9,10 @@ export const useProducts = (params: ProductFilterParams = {}) => {
   });
 };
 
-export const useBrands = () => {
+export const useBrands = (categoryId?: string) => {
   return useQuery({
-    queryKey: ['brands'],
-    queryFn: () => catalogApi.getBrands(),
+    queryKey: ['brands', categoryId ?? 'all'],
+    queryFn: () => catalogApi.getBrands(categoryId),
   });
 };
 

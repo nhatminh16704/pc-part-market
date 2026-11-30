@@ -43,9 +43,11 @@ export const catalogApi = {
     }
   },
 
-  getBrands: async (): Promise<Brand[]> => {
+  getBrands: async (categoryId?: string): Promise<Brand[]> => {
     try {
-      const res = await apiClient.get<Brand[]>('/catalog/brands');
+      const res = await apiClient.get<Brand[]>('/catalog/brands', {
+        params: categoryId ? { categoryId } : undefined,
+      });
       return res.data;
     } catch (err) {
       console.warn('API error fetching brands, using mock fallback:', err);

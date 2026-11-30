@@ -11,12 +11,12 @@ export const Home: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<ProductSortBy>('name_asc');
+  const [sortBy, setSortBy] = useState<ProductSortBy>('');
   const [currentPage, setCurrentPage] = useState<number>(0);
   const pageSize = 12;
 
   // TanStack Query Hooks
-  const { data: brands = [] } = useBrands();
+  const { data: brands = [] } = useBrands(selectedCategory || undefined);
   const { data: categories = [] } = useCategories();
   const {
     data: productsData,
@@ -27,7 +27,7 @@ export const Home: React.FC = () => {
     name: searchQuery,
     brandId: selectedBrand || undefined,
     categoryId: selectedCategory || undefined,
-    sortBy,
+    sortBy: sortBy || undefined,
   });
 
   const products = productsData?.data || [];
@@ -36,6 +36,7 @@ export const Home: React.FC = () => {
   // Handlers
   const handleSelectCategory = (id: string | null) => {
     setSelectedCategory(id);
+    setSelectedBrand(null);
     setCurrentPage(0);
     const elem = document.getElementById('products-section');
     if (elem) elem.scrollIntoView({ behavior: 'smooth' });
@@ -55,7 +56,7 @@ export const Home: React.FC = () => {
     setSelectedCategory(null);
     setSelectedBrand(null);
     setSearchQuery('');
-    setSortBy('name_asc');
+    setSortBy('');
     setCurrentPage(0);
   };
 

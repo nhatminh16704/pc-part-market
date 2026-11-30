@@ -64,7 +64,7 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
     searchQuery.trim() ||
     selectedCategory ||
     selectedBrand ||
-    sortBy !== 'name_asc'
+    Boolean(sortBy)
   );
 
   return (
@@ -162,8 +162,7 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
               aria-label="Sắp xếp theo"
               className="w-full h-10 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-md text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#ff5636] focus:border-[#ff5636] cursor-pointer transition-colors"
             >
-              <option value="name_asc">Sắp xếp: Tên A → Z</option>
-              <option value="name_desc">Sắp xếp: Tên Z → A</option>
+              <option value="">Sắp xếp: Mặc định</option>
               <option value="price_asc">Giá: Thấp → Cao</option>
               <option value="price_desc">Giá: Cao → Thấp</option>
             </select>
