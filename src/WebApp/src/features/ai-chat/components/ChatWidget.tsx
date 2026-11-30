@@ -228,7 +228,7 @@ export const ChatWidget: React.FC = () => {
     <>
       {/* Floating Launcher Button */}
       {!isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 bg-white text-slate-800 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md pointer-events-none">
             <Sparkles className="w-3.5 h-3.5 text-[#ff5636]" />
             <span>Hỏi AI tư vấn PC & tra cứu kho</span>
@@ -256,7 +256,7 @@ export const ChatWidget: React.FC = () => {
       {/* Floating Chat Modal */}
       {isOpen && (
         <div
-          className={`fixed right-4 sm:right-6 bottom-4 sm:bottom-6 z-50 transition-all duration-300 flex flex-col ${
+          className={`fixed right-4 sm:right-6 bottom-4 sm:bottom-6 z-40 transition-all duration-300 flex flex-col ${
             isMinimized
               ? 'w-72 h-14'
               : 'w-[calc(100vw-2rem)] sm:w-[420px] h-[580px] max-h-[85vh]'
