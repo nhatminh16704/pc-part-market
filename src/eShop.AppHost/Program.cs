@@ -19,7 +19,6 @@ var catalogDb = postgres.AddDatabase("catalogdb");
 var identityDb = postgres.AddDatabase("identitydb");
 var customerDb = postgres.AddDatabase("customerdb");
 var orderDb = postgres.AddDatabase("orderingdb");
-var webhooksDb = postgres.AddDatabase("webhooksdb");
 
 var launchProfileName = ShouldUseHttpForEndpoints() ? "http" : "https";
 
@@ -78,16 +77,6 @@ builder.AddProject<Projects.OrderProcessor>("order-processor")
 builder.AddProject<Projects.PaymentProcessor>("payment-processor")
     .WithReference(rabbitMq).WaitFor(rabbitMq);
 
-var webHooksApi = builder.AddProject<Projects.Webhooks_API>("webhooks-api")
-    .WithReference(rabbitMq).WaitFor(rabbitMq)
-    .WithReference(webhooksDb)
-    .WithEnvironment("Identity__Url", identityEndpoint);
-
-// Apps
-var webhooksClient = builder.AddProject<Projects.WebhookClient>("webhooksclient", launchProfileName)
-    .WithReference(webHooksApi)
-    .WithEnvironment("IdentityUrl", identityEndpoint);
-
 // AI Service (FastAPI / PydanticAI Chatbot)
 var aiServiceDir = Path.Combine(builder.AppHostDirectory, "../AIService");
 var venvPython = Path.Combine(aiServiceDir, ".venv", OperatingSystem.IsWindows() ? "Scripts/python.exe" : "bin/python");
@@ -116,13 +105,9 @@ var webApp = builder.AddNpmApp("webapp", "../WebApp", "dev")
     .WithReference(mediaApi)
     .PublishAsDockerFile();
 
-webhooksClient.WithEnvironment("CallBackUrl", webhooksClient.GetEndpoint(launchProfileName));
-
 // Identity has a reference to all of the apps for callback urls
 identityApi.WithEnvironment("BasketApiClient", basketApi.GetEndpoint("http"))
            .WithEnvironment("OrderingApiClient", orderingApi.GetEndpoint("http"))
-           .WithEnvironment("WebhooksApiClient", webHooksApi.GetEndpoint("http"))
-           .WithEnvironment("WebhooksWebClient", webhooksClient.GetEndpoint(launchProfileName))
            .WithEnvironment("WebAppClient", webApp.GetEndpoint("http"));
 
 builder.Build().Run();
