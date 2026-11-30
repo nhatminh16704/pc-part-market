@@ -64,6 +64,10 @@ public sealed class GlobalExceptionHandler(
             Instance = httpContext.Request.Path
         };
         problemDetails.Extensions["traceId"] = traceId;
+        if (exception is AppException { ErrorCode: { Length: > 0 } errorCode })
+        {
+            problemDetails.Extensions["errorCode"] = errorCode;
+        }
 
         httpContext.Response.StatusCode = statusCode;
 
