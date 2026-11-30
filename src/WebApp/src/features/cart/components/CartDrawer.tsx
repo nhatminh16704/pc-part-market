@@ -236,10 +236,10 @@ export const CartDrawer: React.FC = () => {
             {items.length > 0 && (
               <Button
                 variant="outline"
-                size="sm"
+                size="lg"
                 disabled={isLoading || createCheckoutSession.isPending}
                 onClick={() => clearCart()}
-                className="text-rose-600 hover:bg-rose-50 border-rose-200 text-xs disabled:opacity-50"
+                className="shrink-0 text-rose-600 hover:bg-rose-50 border-rose-200 disabled:opacity-50"
               >
                 Xóa tất cả
               </Button>
