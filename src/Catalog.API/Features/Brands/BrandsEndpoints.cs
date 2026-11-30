@@ -94,17 +94,37 @@ public static class BrandsEndpoints
     public static async Task<Ok<List<Brand>>> GetAllBrands(
         CatalogContext context,
         HybridCache cache,
+        Guid? categoryId,
         CancellationToken cancellationToken)
     {
+        var cacheKey = categoryId.HasValue
+            ? $"brands:category:{categoryId.Value}"
+            : CatalogCachePolicies.AllBrandsKey;
+
         var brands = await cache.GetOrCreateAsync(
-            CatalogCachePolicies.AllBrandsKey,
-            async cancel => await context.Brands
-                .AsNoTracking()
-                .Where(b => b.Status != EntityStatus.Deleted)
-                .OrderBy(b => b.Name)
-                .ToListAsync(cancel),
+            cacheKey,
+            async cancel =>
+            {
+                var query = context.Brands
+                    .AsNoTracking()
+                    .Where(b => b.Status != EntityStatus.Deleted);
+
+                if (categoryId.HasValue)
+                {
+                    query = query.Where(b => context.Products.Any(p =>
+                        p.Status != EntityStatus.Deleted &&
+                        p.BrandId == b.Id &&
+                        p.CategoryId == categoryId.Value));
+                }
+
+                return await query
+                    .OrderBy(b => b.Name)
+                    .ToListAsync(cancel);
+            },
             options: CatalogCachePolicies.StaticMetadata,
-            tags: [CatalogCachePolicies.BrandsTag],
+            tags: categoryId.HasValue
+                ? [CatalogCachePolicies.BrandsTag, CatalogCachePolicies.ProductsTag]
+                : [CatalogCachePolicies.BrandsTag],
             cancellationToken: cancellationToken);
 
         return TypedResults.Ok(brands);

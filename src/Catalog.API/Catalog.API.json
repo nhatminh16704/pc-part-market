@@ -525,6 +525,16 @@
         "summary": "List brands",
         "description": "Get all active brands.",
         "operationId": "ListBrands",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
