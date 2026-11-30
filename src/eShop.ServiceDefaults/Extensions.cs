@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
-using eShop.BuildingBlocks.Common;
+using eShop.BuildingBlocks.Web;
 
 namespace eShop.ServiceDefaults;
 

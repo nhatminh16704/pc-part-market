@@ -27,6 +27,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BuildingBlocks\Common\eShop.BuildingBlocks.Common.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\Web\eShop.BuildingBlocks.Web.csproj" />
   </ItemGroup>
 </Project>

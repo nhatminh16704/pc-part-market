@@ -1,11 +1,12 @@
 using System.Diagnostics;
+using eShop.BuildingBlocks.Core.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace eShop.BuildingBlocks.Common;
+namespace eShop.BuildingBlocks.Web;
 
 public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -19,6 +20,7 @@ public sealed class GlobalExceptionHandler(
     {
         var (statusCode, title) = exception switch
         {
+            AppException appEx => (appEx.StatusCode, appEx.Title),
             BadHttpRequestException or ArgumentException => (StatusCodes.Status400BadRequest, "Bad Request"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),
@@ -73,3 +75,4 @@ public sealed class GlobalExceptionHandler(
         });
     }
 }
+
