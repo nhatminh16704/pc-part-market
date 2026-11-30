@@ -6,8 +6,6 @@ namespace eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 public enum PaymentMethod
 {
     COD = 1,
-    VNPAY = 2,
-    MOMO = 3,
-    BANK_TRANSFER = 4
+    STRIPE = 2
 }
 
