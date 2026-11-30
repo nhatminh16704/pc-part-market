@@ -3,9 +3,7 @@ import { Hero } from '@/features/catalog/components/Hero';
 import { CategoryGrid } from '@/features/catalog/components/CategoryGrid';
 import { BrandBar } from '@/features/catalog/components/BrandBar';
 import { ProductSection } from '@/features/catalog/components/ProductSection';
-import { ProductModal } from '@/features/catalog/components/ProductModal';
 import { useProducts, useBrands, useCategories } from '@/features/catalog/hooks/useCatalog';
-import type { Product } from '@/features/catalog/types';
 
 export const Home: React.FC = () => {
   // Filter States (matching API GET /api/catalog/products)
@@ -14,9 +12,6 @@ export const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(0);
   const pageSize = 12;
-
-  // Modal State
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   // TanStack Query Hooks
   const { data: brands = [] } = useBrands();
@@ -99,17 +94,10 @@ export const Home: React.FC = () => {
         selectedBrand={selectedBrand}
         searchQuery={searchQuery}
         onPageChange={setCurrentPage}
-        onQuickView={(p) => setQuickViewProduct(p)}
         onSelectCategory={handleSelectCategory}
         onSelectBrand={handleSelectBrand}
         onSearchChange={handleSearchChange}
         onClearAllFilters={handleClearAllFilters}
-      />
-
-      {/* Quick View Modal */}
-      <ProductModal
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
       />
     </div>
   );

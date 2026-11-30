@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, Eye } from 'lucide-react';
 import type { Product } from '../types';
 import { formatVND } from '@/utils/format';
@@ -9,14 +10,17 @@ import { parseSpecifications } from '@/utils/specs';
 
 interface ProductCardProps {
   product: Product;
-  onQuickView: (product: Product) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  onQuickView,
 }) => {
+  const navigate = useNavigate();
   const { addItem } = useCart();
+
+  const detailUrl = product.seoName
+    ? `/products/seo/${product.seoName}`
+    : `/products/${product.id}`;
 
   const mainImage = product.images?.find((img) => img.isMain)?.imageUrl 
     || product.images?.[0]?.imageUrl
@@ -29,7 +33,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div 
       className="bg-white border border-slate-200 rounded-2xl overflow-hidden relative cursor-pointer hover:border-[#ff5636]/60 hover:shadow-md transition-all duration-300 flex flex-col justify-between group"
-      onClick={() => onQuickView(product)}
+      onClick={() => navigate(detailUrl)}
     >
       {/* Top Media Section */}
       <div className="relative bg-slate-50/80 p-4 h-52 flex items-center justify-center overflow-hidden border-b border-slate-100">
@@ -118,7 +122,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               className="h-8 w-8 rounded-lg border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300"
               onClick={(e) => {
                 e.stopPropagation();
-                onQuickView(product);
+                navigate(detailUrl);
               }}
               title="Xem chi tiết"
             >

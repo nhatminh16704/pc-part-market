@@ -27,7 +27,6 @@ interface ProductSectionProps {
   selectedBrand: string | null;
   searchQuery: string;
   onPageChange: (newPage: number) => void;
-  onQuickView: (product: Product) => void;
   onSelectCategory: (id: string | null) => void;
   onSelectBrand: (id: string | null) => void;
   onSearchChange: (query: string) => void;
@@ -46,7 +45,6 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
   selectedBrand,
   searchQuery,
   onPageChange,
-  onQuickView,
   onSelectCategory,
   onSelectBrand,
   onSearchChange,
@@ -229,7 +227,6 @@ export const ProductSection: React.FC<ProductSectionProps> = ({
             <ProductCard
               key={prod.id}
               product={prod}
-              onQuickView={onQuickView}
             />
           ))}
         </div>
