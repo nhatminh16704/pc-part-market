@@ -55,6 +55,16 @@ export const Home: React.FC = () => {
     setCurrentPage(0);
   };
 
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
+    const elem = document.getElementById('products-section');
+    if (elem) {
+      elem.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="w-full min-w-0 max-w-full">
       {/* Hero Showcase */}
@@ -93,7 +103,7 @@ export const Home: React.FC = () => {
         selectedCategory={selectedCategory}
         selectedBrand={selectedBrand}
         searchQuery={searchQuery}
-        onPageChange={setCurrentPage}
+        onPageChange={handlePageChange}
         onSelectCategory={handleSelectCategory}
         onSelectBrand={handleSelectBrand}
         onSearchChange={handleSearchChange}
