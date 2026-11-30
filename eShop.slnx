@@ -3,6 +3,7 @@
     <Project Path="src/eShop.AppHost/eShop.AppHost.csproj" />
     <Project Path="src/Basket.API/Basket.API.csproj" />
     <Project Path="src/Catalog.API/Catalog.API.csproj" />
+    <Project Path="src/Contracts/Contracts.csproj" />
     <Project Path="src/Customer.API/Customer.API.csproj" />
     <Project Path="src/eShop.ServiceDefaults/eShop.ServiceDefaults.csproj" />
     <Project Path="src/Identity.API/Identity.API.csproj" />
@@ -17,7 +18,6 @@
     <Project Path="src/Webhooks.API/Webhooks.API.csproj" />
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
-    <Project Path="src/BuildingBlocks/Contracts/Contracts.csproj" />
     <Project Path="src/BuildingBlocks/Core/eShop.BuildingBlocks.Core.csproj" />
     <Project Path="src/BuildingBlocks/Messaging/eShop.BuildingBlocks.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/Migration/eShop.BuildingBlocks.Migration.csproj" />
