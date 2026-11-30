@@ -1,3 +1,9 @@
+export interface CatalogRef {
+  id: string;
+  name: string;
+  seoName: string;
+}
+
 export interface ProductImage {
   id: string;
   imageUrl: string;
@@ -6,16 +12,13 @@ export interface ProductImage {
 
 export interface ProductVariant {
   id: string;
-  productId: string;
-  price: number;
-  quantity: number;
   sku: string;
   model?: string;
+  price: number;
+  quantity: number;
   imageUrl?: string;
-  description?: string;
   warrantyMonths: number;
-  barcode?: string;
-  status: string;
+  description?: string;
 }
 
 export interface Brand {
@@ -36,18 +39,28 @@ export interface Category {
   status: string;
 }
 
+export interface ProductListItem {
+  id: string;
+  name: string;
+  seoName: string;
+  brand?: CatalogRef | null;
+  category: CatalogRef;
+  mainImageUrl?: string | null;
+  defaultVariantId?: string | null;
+  price: number;
+  quantity: number;
+  warrantyMonths: number;
+  specifications?: Record<string, string | number | boolean> | string;
+}
+
 export interface Product {
   id: string;
   name: string;
   seoName: string;
-  brandId?: string;
-  brand?: Brand;
-  categoryId: string;
-  category?: Category;
-  specifications?: Record<string, string | number | boolean>;
-  specsNormalized?: Record<string, any>;
+  brand?: CatalogRef | null;
+  category?: CatalogRef;
+  specifications?: Record<string, string | number | boolean> | string;
   description?: string;
-  status: string;
   variants: ProductVariant[];
   images: ProductImage[];
 }

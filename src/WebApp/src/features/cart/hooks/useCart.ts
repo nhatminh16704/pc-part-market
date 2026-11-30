@@ -7,7 +7,7 @@ import {
   useSyncBasket,
 } from './useBasket';
 import { useCartUIStore } from '../stores/cartUIStore';
-import type { Product, ProductVariant } from '@/features/catalog/types';
+import type { Product, ProductListItem, ProductVariant } from '@/features/catalog/types';
 
 export const useCart = () => {
   const { data: basket, isLoading, isError, refetch } = useBasket();
@@ -47,13 +47,15 @@ export const useCart = () => {
     toggleCart,
 
     // Actions
-    addItem: async (product: Product, variant?: ProductVariant) => {
-      const targetVariant = variant || product.variants?.[0];
-      if (!targetVariant) return;
+    addItem: async (product: Product | ProductListItem, variant?: ProductVariant) => {
+      const targetVariantId =
+        variant?.id ??
+        ('defaultVariantId' in product ? product.defaultVariantId : (product as Product).variants?.[0]?.id);
+      if (!targetVariantId) return;
       openCart();
       return await addMutation.mutateAsync({
         productId: product.id,
-        variantId: targetVariant.id,
+        variantId: targetVariantId,
         quantity: 1,
       });
     },

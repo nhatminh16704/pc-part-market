@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, Eye } from 'lucide-react';
-import type { Product } from '../types';
+import type { ProductListItem } from '../types';
 import { formatVND } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { useCart } from '@/features/cart/hooks/useCart';
 import { parseSpecifications } from '@/utils/specs';
 
 interface ProductCardProps {
-  product: Product;
+  product: ProductListItem;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -22,13 +22,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     ? `/products/seo/${product.seoName}`
     : `/products/${product.id}`;
 
-  const mainImage = product.images?.find((img) => img.isMain)?.imageUrl 
-    || product.images?.[0]?.imageUrl
+  const mainImage = product.mainImageUrl
     || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=600&q=80';
 
-  const firstVariant = product.variants?.[0];
-  const price = firstVariant ? firstVariant.price : 0;
-  const isAvailable = (firstVariant?.quantity ?? 0) > 0 || (product.variants?.length ?? 0) === 0;
+  const price = product.price;
+  const isAvailable = product.quantity > 0;
 
   return (
     <div 
@@ -108,9 +106,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <div className="text-lg font-extrabold text-[#ff5636] font-heading">
               {price > 0 ? formatVND(price) : 'Liên hệ báo giá'}
             </div>
-            {firstVariant?.warrantyMonths && (
+            {product.warrantyMonths > 0 && (
               <div className="text-[11px] text-slate-500">
-                BH {firstVariant.warrantyMonths} tháng
+                BH {product.warrantyMonths} tháng
               </div>
             )}
           </div>

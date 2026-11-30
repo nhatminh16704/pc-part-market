@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProductCard } from './ProductCard';
-import type { Brand, Category, Product, ProductSortBy } from '../types';
+import type { Brand, Category, ProductListItem, ProductSortBy } from '../types';
 import { 
   ArrowUpDown,
   ChevronLeft, 
@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 
 interface ProductSectionProps {
-  products: Product[];
+  products: ProductListItem[];
   totalCount: number;
   currentPage: number;
   pageSize: number;
