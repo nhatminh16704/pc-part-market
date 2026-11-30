@@ -147,37 +147,21 @@ export const ProductDetail: React.FC = () => {
             </div>
           )}
 
-          {/* Specs */}
-          {(() => {
-            const specs = parseSpecifications(product.specifications);
-            const entries = Object.entries(specs);
-            if (entries.length === 0) return null;
-            return (
-              <div>
-                <label className="text-xs uppercase tracking-wider text-slate-500 font-bold block mb-2">
-                  Thông số kỹ thuật:
-                </label>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {entries.map(([key, val]) => (
-                    <div key={key} className="bg-slate-50 rounded-lg p-2.5 border border-slate-200">
-                      <span className="text-slate-500 block mb-0.5">{key}:</span>
-                      <strong className="text-slate-900 font-semibold">{val}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Description */}
-          {product.description && (
-            <div>
-              <label className="text-xs uppercase tracking-wider text-slate-500 font-bold block mb-1">
-                Mô tả sản phẩm:
-              </label>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {product.description}
-              </p>
+          {/* Short SKU / Stock meta */}
+          {currentVariant && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              {currentVariant.sku && (
+                <span>
+                  SKU: <strong className="text-slate-900">{currentVariant.sku}</strong>
+                </span>
+              )}
+              <span>•</span>
+              <span>
+                Tình trạng:{' '}
+                <strong className={currentVariant.quantity > 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                  {currentVariant.quantity > 0 ? `Còn hàng (${currentVariant.quantity})` : 'Hết hàng'}
+                </strong>
+              </span>
             </div>
           )}
 
@@ -248,6 +232,59 @@ export const ProductDetail: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Lower Details Section: Description & Specifications */}
+      {(() => {
+        const specs = parseSpecifications(product.specifications);
+        const specEntries = Object.entries(specs);
+        if (!product.description && specEntries.length === 0) return null;
+
+        return (
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {product.description && (
+              <section
+                className={`bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm ${
+                  specEntries.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
+                }`}
+              >
+                <h2 className="text-lg font-extrabold text-slate-900 mb-4 pb-3 border-b border-slate-100">
+                  Mô tả sản phẩm
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                  {product.description}
+                </p>
+              </section>
+            )}
+
+            {specEntries.length > 0 && (
+              <section
+                className={`bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm ${
+                  product.description ? 'lg:col-span-5' : 'lg:col-span-12'
+                }`}
+              >
+                <h2 className="text-lg font-extrabold text-slate-900 mb-4 pb-3 border-b border-slate-100">
+                  Thông số kỹ thuật
+                </h2>
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-sm">
+                  {specEntries.map(([key, val], idx) => (
+                    <div
+                      key={key}
+                      className={`grid grid-cols-5 gap-3 px-4 py-2.5 ${
+                        idx % 2 === 0 ? 'bg-slate-50/70' : 'bg-white'
+                      }`}
+                    >
+                      <span className="col-span-2 text-slate-500 font-medium">{key}</span>
+                      <span className="col-span-3 text-slate-900 font-semibold break-words">
+                        {val}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };
