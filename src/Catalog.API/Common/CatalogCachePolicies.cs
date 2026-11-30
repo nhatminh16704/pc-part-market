@@ -24,8 +24,8 @@ public static class CatalogCachePolicies
     // Keys - Products
     public static string ProductKey(Guid id) => $"product:id:{id}";
     public static string ProductSeoKey(string seoName) => $"product:seo:{seoName.ToLowerInvariant()}";
-    public static string ProductListKey(int pageIndex, int pageSize, Guid? brandId, Guid? categoryId, string? name)
-        => $"products:p:{pageIndex}:s:{pageSize}:b:{brandId?.ToString() ?? "all"}:c:{categoryId?.ToString() ?? "all"}:n:{name?.Trim().ToLowerInvariant() ?? "all"}";
+    public static string ProductListKey(int pageIndex, int pageSize, Guid? brandId, Guid? categoryId, string? name, string? sortBy = null)
+        => $"products:p:{pageIndex}:s:{pageSize}:b:{brandId?.ToString() ?? "all"}:c:{categoryId?.ToString() ?? "all"}:n:{name?.Trim().ToLowerInvariant() ?? "all"}:sort:{sortBy?.Trim().ToLowerInvariant() ?? "name_asc"}";
     public static string ProductSearchKey(string criteriaHash) => $"products:search:{criteriaHash}";
 
     /// <summary>

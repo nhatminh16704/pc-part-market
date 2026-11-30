@@ -14,11 +14,13 @@ public static class GetProductsHandler
         [Description("Search term for product name")] string? name,
         [Description("Filter by brand UUID")] Guid? brandId,
         [Description("Filter by category UUID")] Guid? categoryId,
+        [Description("Sort order: name_asc, name_desc, price_asc, price_desc")] string? sortBy,
         CancellationToken cancellationToken)
     {
         var pageSize = paginationRequest.PageSize;
         var pageIndex = paginationRequest.PageIndex;
-        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name);
+        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? "name_asc";
+        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort);
 
         var pagedData = await cache.GetOrCreateAsync(
             cacheKey,
@@ -46,8 +48,18 @@ public static class GetProductsHandler
                 }
 
                 var totalItems = await query.LongCountAsync(cancel);
-                var itemsOnPage = await query
-                    .OrderBy(p => p.Name)
+                var orderedQuery = normalizedSort switch
+                {
+                    "name_desc" => query.OrderByDescending(p => p.Name),
+                    "price_asc" => query
+                        .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    "price_desc" => query
+                        .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    _ => query.OrderBy(p => p.Name)
+                };
+                var itemsOnPage = await orderedQuery
                     .Skip(pageSize * pageIndex)
                     .Take(pageSize)
                     .ToListAsync(cancel);

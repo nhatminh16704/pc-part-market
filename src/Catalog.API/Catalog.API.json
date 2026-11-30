@@ -68,6 +68,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Sort order: name_asc, name_desc, price_asc, price_desc",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
