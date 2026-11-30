@@ -1,6 +1,6 @@
 export type CheckoutSource = 'BASKET' | 'BUY_NOW';
 
-export type PaymentMethod = 'COD' | 'VNPAY' | 'MOMO' | 'BANK_TRANSFER';
+export type PaymentMethod = 'COD' | 'STRIPE';
 
 export interface CheckoutItem {
   productId: string;
@@ -58,3 +58,4 @@ export interface ConfirmCheckoutResponse {
   orderId: number;
   orderNumber: string;
 }
+

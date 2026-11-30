@@ -28,9 +28,7 @@ import { formatVND } from '@/utils/format';
 
 const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string; desc: string }> = [
   { value: 'COD', label: 'Thanh toán khi nhận hàng (COD)', desc: 'Trả tiền mặt khi shipper giao hàng' },
-  { value: 'VNPAY', label: 'VNPAY', desc: 'Thanh toán qua cổng VNPAY QR / Thẻ nội địa' },
-  { value: 'MOMO', label: 'Ví MoMo', desc: 'Thanh toán nhanh qua ví điện tử MoMo' },
-  { value: 'BANK_TRANSFER', label: 'Chuyển khoản ngân hàng', desc: 'Chuyển khoản trực tiếp qua QR ngân hàng' },
+  { value: 'STRIPE', label: 'Thẻ quốc tế / Stripe', desc: 'Thanh toán trực tuyến qua cổng Stripe (sẽ triển khai sau)' },
 ];
 
 const EMPTY_ADDRESS: CheckoutShippingAddress = {
@@ -579,3 +577,4 @@ export const Checkout: React.FC = () => {
     </div>
   );
 };
+
