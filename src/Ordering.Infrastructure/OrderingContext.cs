@@ -1,4 +1,4 @@
-using eShop.IntegrationEventLogEF;
+using MassTransit;
 
 namespace eShop.Ordering.Infrastructure;
 
@@ -37,7 +37,9 @@ public class OrderingContext : DbContext, IUnitOfWork
         modelBuilder.ApplyConfiguration(new OrderEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new OrderStatusHistoryEntityTypeConfiguration());
-        modelBuilder.UseIntegrationEventLogs();
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
     }
 
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)

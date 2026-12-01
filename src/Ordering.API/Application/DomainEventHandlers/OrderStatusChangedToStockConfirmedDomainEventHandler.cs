@@ -5,16 +5,16 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger _logger;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpoint;
 
     public OrderStatusChangedToStockConfirmedDomainEventHandler(
         IOrderRepository orderRepository,
         ILogger<OrderStatusChangedToStockConfirmedDomainEventHandler> logger,
-        IOrderingIntegrationEventService orderingIntegrationEventService)
+        IPublishEndpoint publishEndpoint)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _orderingIntegrationEventService = orderingIntegrationEventService;
+        _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
     }
 
     public async Task Handle(OrderStatusChangedToStockConfirmedDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -30,6 +30,6 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
             order.Address.ReceiverName,
             order.CustomerId.ToString());
 
-        await _orderingIntegrationEventService.AddAndSaveEventAsync(integrationEvent);
+        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
     }
 }

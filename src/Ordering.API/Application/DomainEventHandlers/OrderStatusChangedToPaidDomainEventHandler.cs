@@ -4,16 +4,16 @@ public class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler<O
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger _logger;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpoint;
 
     public OrderStatusChangedToPaidDomainEventHandler(
         IOrderRepository orderRepository,
         ILogger<OrderStatusChangedToPaidDomainEventHandler> logger,
-        IOrderingIntegrationEventService orderingIntegrationEventService)
+        IPublishEndpoint publishEndpoint)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _orderingIntegrationEventService = orderingIntegrationEventService ?? throw new ArgumentNullException(nameof(orderingIntegrationEventService));
+        _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
     }
 
     public async Task Handle(OrderStatusChangedToPaidDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -33,6 +33,6 @@ public class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler<O
             order.CustomerId.ToString(),
             orderStockList);
 
-        await _orderingIntegrationEventService.AddAndSaveEventAsync(integrationEvent);
+        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
     }
 }

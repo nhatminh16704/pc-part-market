@@ -5,7 +5,6 @@ namespace eShop.Catalog.API.IntegrationEvents.EventHandling;
 
 public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
     CatalogContext catalogContext,
-    ICatalogIntegrationEventService catalogIntegrationEventService,
     ILogger<OrderStatusChangedToAwaitingValidationIntegrationEventHandler> logger) :
     IConsumer<OrderStatusChangedToAwaitingValidationIntegrationEvent>
 {
@@ -27,7 +26,6 @@ public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
             ? (IntegrationEvent)new OrderStockRejectedIntegrationEvent(@event.OrderId, confirmedOrderStockItems)
             : new OrderStockConfirmedIntegrationEvent(@event.OrderId);
 
-        await catalogIntegrationEventService.SaveEventAndCatalogContextChangesAsync(confirmedIntegrationEvent);
-        await catalogIntegrationEventService.PublishThroughEventBusAsync(confirmedIntegrationEvent);
+        await context.Publish(confirmedIntegrationEvent, confirmedIntegrationEvent.GetType(), context.CancellationToken);
     }
 }

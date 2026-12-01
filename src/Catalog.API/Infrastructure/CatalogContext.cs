@@ -20,7 +20,9 @@ public class CatalogContext : DbContext
         builder.ApplyConfiguration(new ProductVariantEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductImageEntityTypeConfiguration());
 
-        // Add the outbox table to this context
-        builder.UseIntegrationEventLogs();
+        // Add MassTransit outbox tables to this context
+        builder.AddInboxStateEntity();
+        builder.AddOutboxMessageEntity();
+        builder.AddOutboxStateEntity();
     }
 }

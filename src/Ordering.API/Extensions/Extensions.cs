@@ -23,13 +23,19 @@ internal static class Extensions
 
         services.AddMigration<OrderingContext, OrderingContextSeed>();
 
-        // Add the integration services that consume the DbContext
-        services.AddTransient<IIntegrationEventLogService, IntegrationEventLogService<OrderingContext>>();
-
-        services.AddTransient<IOrderingIntegrationEventService, OrderingIntegrationEventService>();
-
         builder.AddMassTransitEventBus("eventbus", x =>
         {
+            x.AddEntityFrameworkOutbox<OrderingContext>(o =>
+            {
+                o.UsePostgres();
+                o.UseBusOutbox();
+            });
+
+            x.AddConfigureEndpointsCallback((context, name, cfg) =>
+            {
+                cfg.UseEntityFrameworkOutbox<OrderingContext>(context);
+            });
+
             x.AddConsumer<OrderStockConfirmedIntegrationEventHandler>();
             x.AddConsumer<OrderStockRejectedIntegrationEventHandler>();
             x.AddConsumer<OrderPaymentFailedIntegrationEventHandler>();

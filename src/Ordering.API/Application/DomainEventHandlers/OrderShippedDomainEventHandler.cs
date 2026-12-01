@@ -4,17 +4,17 @@ public class OrderShippedDomainEventHandler
     : INotificationHandler<OrderShippedDomainEvent>
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpoint;
     private readonly ILogger _logger;
 
     public OrderShippedDomainEventHandler(
         IOrderRepository orderRepository,
         ILogger<OrderShippedDomainEventHandler> logger,
-        IOrderingIntegrationEventService orderingIntegrationEventService)
+        IPublishEndpoint publishEndpoint)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _orderingIntegrationEventService = orderingIntegrationEventService;
+        _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
     }
 
     public async Task Handle(OrderShippedDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -30,6 +30,6 @@ public class OrderShippedDomainEventHandler
             order.Address.ReceiverName,
             order.CustomerId.ToString());
 
-        await _orderingIntegrationEventService.AddAndSaveEventAsync(integrationEvent);
+        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
     }
 }

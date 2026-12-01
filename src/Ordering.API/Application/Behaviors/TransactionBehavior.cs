@@ -6,14 +6,11 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 {
     private readonly ILogger<TransactionBehavior<TRequest, TResponse>> _logger;
     private readonly OrderingContext _dbContext;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
 
     public TransactionBehavior(OrderingContext dbContext,
-        IOrderingIntegrationEventService orderingIntegrationEventService,
         ILogger<TransactionBehavior<TRequest, TResponse>> logger)
     {
         _dbContext = dbContext ?? throw new ArgumentException(nameof(OrderingContext));
-        _orderingIntegrationEventService = orderingIntegrationEventService ?? throw new ArgumentException(nameof(orderingIntegrationEventService));
         _logger = logger ?? throw new ArgumentException(nameof(ILogger));
     }
 
@@ -33,8 +30,6 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
             await strategy.ExecuteAsync(async () =>
             {
-                Guid transactionId;
-
                 await using var transaction = await _dbContext.BeginTransactionAsync();
                 using (_logger.BeginScope(new List<KeyValuePair<string, object>> { new("TransactionContext", transaction.TransactionId) }))
                 {
@@ -45,11 +40,7 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
                     _logger.LogInformation("Commit transaction {TransactionId} for {CommandName}", transaction.TransactionId, typeName);
 
                     await _dbContext.CommitTransactionAsync(transaction);
-
-                    transactionId = transaction.TransactionId;
                 }
-
-                await _orderingIntegrationEventService.PublishEventsThroughEventBusAsync(transactionId);
             });
 
             return response;

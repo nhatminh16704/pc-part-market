@@ -5,7 +5,6 @@ global using MediatR;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.EntityFrameworkCore;
 global using eShop.Contracts;
-global using eShop.IntegrationEventLogEF.Services;
 global using eShop.Ordering.API.Application.Behaviors;
 global using eShop.Ordering.API.Application.Commands;
 global using eShop.Ordering.API.Application.IntegrationEvents;

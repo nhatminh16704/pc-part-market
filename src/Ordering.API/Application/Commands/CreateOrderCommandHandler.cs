@@ -5,16 +5,16 @@ using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, bool>
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpoint;
     private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
-        IOrderingIntegrationEventService orderingIntegrationEventService,
+        IPublishEndpoint publishEndpoint,
         IOrderRepository orderRepository,
         ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
-        _orderingIntegrationEventService = orderingIntegrationEventService ?? throw new ArgumentNullException(nameof(orderingIntegrationEventService));
+        _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -25,7 +25,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
             var orderStartedIntegrationEvent = new OrderStartedIntegrationEvent(
                 message.CustomerId.ToString(),
                 message.OrderedVariantIds);
-            await _orderingIntegrationEventService.AddAndSaveEventAsync(orderStartedIntegrationEvent);
+            await _publishEndpoint.Publish(orderStartedIntegrationEvent, cancellationToken);
         }
 
         var address = new Address(

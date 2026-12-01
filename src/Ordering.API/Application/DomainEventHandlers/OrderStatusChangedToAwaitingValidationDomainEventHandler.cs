@@ -5,16 +5,16 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger _logger;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpoint;
 
     public OrderStatusChangedToAwaitingValidationDomainEventHandler(
         IOrderRepository orderRepository,
         ILogger<OrderStatusChangedToAwaitingValidationDomainEventHandler> logger,
-        IOrderingIntegrationEventService orderingIntegrationEventService)
+        IPublishEndpoint publishEndpoint)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _orderingIntegrationEventService = orderingIntegrationEventService;
+        _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
     }
 
     public async Task Handle(OrderStatusChangedToAwaitingValidationDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -34,6 +34,6 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler
             order.CustomerId.ToString(),
             orderStockList);
 
-        await _orderingIntegrationEventService.AddAndSaveEventAsync(integrationEvent);
+        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
     }
 }

@@ -32,13 +32,19 @@ public static class Extensions
         // REVIEW: This is done for development ease but shouldn't be here in production
         builder.Services.AddMigration<CatalogContext, CatalogContextSeed>();
 
-        // Add the integration services that consume the DbContext
-        builder.Services.AddTransient<IIntegrationEventLogService, IntegrationEventLogService<CatalogContext>>();
-
-        builder.Services.AddTransient<ICatalogIntegrationEventService, CatalogIntegrationEventService>();
-
         builder.AddMassTransitEventBus("eventbus", x =>
         {
+            x.AddEntityFrameworkOutbox<CatalogContext>(o =>
+            {
+                o.UsePostgres();
+                o.UseBusOutbox();
+            });
+
+            x.AddConfigureEndpointsCallback((context, name, cfg) =>
+            {
+                cfg.UseEntityFrameworkOutbox<CatalogContext>(context);
+            });
+
             x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
         });

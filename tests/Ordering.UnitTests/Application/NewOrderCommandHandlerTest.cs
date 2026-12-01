@@ -1,5 +1,5 @@
-﻿using eShop.Ordering.API.Application.IntegrationEvents;
 using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
+using MassTransit;
 
 namespace eShop.Ordering.UnitTests.Application;
 
@@ -7,12 +7,12 @@ namespace eShop.Ordering.UnitTests.Application;
 public class NewOrderRequestHandlerTest
 {
     private readonly IOrderRepository _orderRepositoryMock;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
+    private readonly IPublishEndpoint _publishEndpointMock;
 
     public NewOrderRequestHandlerTest()
     {
         _orderRepositoryMock = Substitute.For<IOrderRepository>();
-        _orderingIntegrationEventService = Substitute.For<IOrderingIntegrationEventService>();
+        _publishEndpointMock = Substitute.For<IPublishEndpoint>();
     }
 
     [TestMethod]
@@ -27,7 +27,7 @@ public class NewOrderRequestHandlerTest
             .Returns(Task.FromResult(1));
 
         var loggerMock = Substitute.For<ILogger<CreateOrderCommandHandler>>();
-        var handler = new CreateOrderCommandHandler(_orderingIntegrationEventService, _orderRepositoryMock, loggerMock);
+        var handler = new CreateOrderCommandHandler(_publishEndpointMock, _orderRepositoryMock, loggerMock);
         var cltToken = new CancellationToken();
         var result = await handler.Handle(fakeOrderCmd, cltToken);
 
