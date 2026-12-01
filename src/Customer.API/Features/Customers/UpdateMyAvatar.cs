@@ -39,19 +39,12 @@ public static class UpdateMyAvatarEndpoint
         UpdateMyAvatarRequest request,
         ClaimsPrincipal user,
         CustomerContext db,
-        IValidator<UpdateMyAvatarRequest> validator,
         CancellationToken ct)
     {
         var customerId = user.GetCustomerId();
         if (customerId is null)
         {
             return Results.Problem("Chưa xác thực người dùng.", statusCode: StatusCodes.Status401Unauthorized);
-        }
-
-        var validation = await validator.ValidateAsync(request, ct);
-        if (!validation.IsValid)
-        {
-            return Results.ValidationProblem(validation.ToDictionary());
         }
 
         var customer = await db.Customers.FirstOrDefaultAsync(c => c.Id == customerId.Value, ct);
@@ -74,3 +67,4 @@ public static class UpdateMyAvatarEndpoint
         return Results.Ok(CustomerProfileDto.FromEntity(customer));
     }
 }
+

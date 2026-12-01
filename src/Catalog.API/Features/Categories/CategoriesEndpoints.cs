@@ -1,6 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
-using eShop.Catalog.API.Common.Validation;
+using eShop.BuildingBlocks.Web.Validation;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
 
@@ -67,7 +67,7 @@ public static class CategoriesEndpoints
 {
     public static IEndpointRouteBuilder MapCategoriesEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("api/v1/catalog").AddEndpointFilter<ValidationFilter>();
+        var api = app.MapGroup("api/v1/catalog").WithValidation();
 
         api.MapGet("/categories", GetAllCategories)
             .WithName("ListCategories")

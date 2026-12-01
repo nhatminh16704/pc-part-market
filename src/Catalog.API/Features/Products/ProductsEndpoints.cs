@@ -1,4 +1,4 @@
-using eShop.Catalog.API.Common.Validation;
+using eShop.BuildingBlocks.Web.Validation;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -6,7 +6,7 @@ public static class ProductsEndpoints
 {
     public static IEndpointRouteBuilder MapProductsEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("api/v1/catalog").AddEndpointFilter<ValidationFilter>();
+        var api = app.MapGroup("api/v1/catalog").WithValidation();
 
         api.MapGet("/products", GetProductsHandler.GetAll)
             .WithName("ListProducts")

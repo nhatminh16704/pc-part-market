@@ -1,4 +1,4 @@
-using eShop.Catalog.API.Common.Validation;
+using eShop.BuildingBlocks.Web.Validation;
 
 namespace eShop.Catalog.API.Features.Variants;
 
@@ -6,7 +6,7 @@ public static class VariantsEndpoints
 {
     public static IEndpointRouteBuilder MapVariantsEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("api/v1/catalog").AddEndpointFilter<ValidationFilter>();
+        var api = app.MapGroup("api/v1/catalog").WithValidation();
 
         api.MapGet("/products/{productId:guid}/variants", GetVariantsHandler.ByProductId)
             .WithName("ListProductVariants")

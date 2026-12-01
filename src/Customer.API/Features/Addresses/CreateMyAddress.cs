@@ -52,19 +52,12 @@ public static class CreateMyAddressEndpoint
         CreateAddressRequest request,
         ClaimsPrincipal user,
         CustomerContext db,
-        IValidator<CreateAddressRequest> validator,
         CancellationToken ct)
     {
         var customerId = user.GetCustomerId();
         if (customerId is null)
         {
             return Results.Problem("Chưa xác thực người dùng.", statusCode: StatusCodes.Status401Unauthorized);
-        }
-
-        var validation = await validator.ValidateAsync(request, ct);
-        if (!validation.IsValid)
-        {
-            return Results.ValidationProblem(validation.ToDictionary());
         }
 
         var strategy = db.Database.CreateExecutionStrategy();

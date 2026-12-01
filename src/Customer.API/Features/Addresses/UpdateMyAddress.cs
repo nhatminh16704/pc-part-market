@@ -53,19 +53,12 @@ public static class UpdateMyAddressEndpoint
         UpdateAddressRequest request,
         ClaimsPrincipal user,
         CustomerContext db,
-        IValidator<UpdateAddressRequest> validator,
         CancellationToken ct)
     {
         var customerId = user.GetCustomerId();
         if (customerId is null)
         {
             return Results.Problem("Chưa xác thực người dùng.", statusCode: StatusCodes.Status401Unauthorized);
-        }
-
-        var validation = await validator.ValidateAsync(request, ct);
-        if (!validation.IsValid)
-        {
-            return Results.ValidationProblem(validation.ToDictionary());
         }
 
         var address = await db.CustomerAddresses
