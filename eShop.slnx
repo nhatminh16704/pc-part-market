@@ -10,7 +10,6 @@
     <Project Path="src/IntegrationEventLogEF/IntegrationEventLogEF.csproj" />
     <Project Path="src/Media.API/Media.API.csproj" />
     <Project Path="src/Ordering.API/Ordering.API.csproj" />
-    <Project Path="src/OrderProcessor/OrderProcessor.csproj" />
     <Project Path="src/Ordering.Domain/Ordering.Domain.csproj" />
     <Project Path="src/Ordering.Infrastructure/Ordering.Infrastructure.csproj" />
     <Project Path="src/PaymentProcessor/PaymentProcessor.csproj" />

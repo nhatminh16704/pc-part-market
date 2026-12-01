@@ -30,7 +30,6 @@ internal static class Extensions
 
         builder.AddMassTransitEventBus("eventbus", x =>
         {
-            x.AddConsumer<GracePeriodConfirmedIntegrationEventHandler>();
             x.AddConsumer<OrderStockConfirmedIntegrationEventHandler>();
             x.AddConsumer<OrderStockRejectedIntegrationEventHandler>();
             x.AddConsumer<OrderPaymentFailedIntegrationEventHandler>();
