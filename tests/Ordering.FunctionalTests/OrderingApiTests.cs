@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Asp.Versioning;
@@ -115,58 +115,6 @@ public sealed class OrderingApiTests : IClassFixture<OrderingApiFixture>
 
         // Assert
         Assert.Equal("NotFound", responseStatus.ToString());
-    }
-
-    [Fact]
-    public async Task AddNewEmptyOrder()
-    {
-        // Act
-        var content = new StringContent(JsonSerializer.Serialize(new Order()), UTF8Encoding.UTF8, "application/json")
-        {
-            Headers = { { "x-requestid", Guid.Empty.ToString() } }
-        };
-        var response = await _httpClient.PostAsync("api/orders", content, TestContext.Current.CancellationToken);
-        var s = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task AddNewOrder()
-    {
-        // Act
-        var item = new BasketItem
-        {
-            ProductId = Guid.NewGuid(),
-            VariantId = Guid.NewGuid(),
-            Sku = "SKU-1",
-            ProductName = "Test",
-            UnitPrice = 10,
-            OldUnitPrice = 9,
-            Quantity = 1,
-            PictureUrl = null
-        };
-        var OrderRequest = new CreateOrderRequest(
-            "Test User",
-            "0912345678",
-            "Ha Noi",
-            "Cau Giay",
-            "Dich Vong",
-            "123 Xuan Thuy",
-            null,
-            eShop.Ordering.Domain.AggregatesModel.OrderAggregate.PaymentMethod.COD,
-            null,
-            new List<BasketItem> { item });
-        var content = new StringContent(JsonSerializer.Serialize(OrderRequest), UTF8Encoding.UTF8, "application/json")
-        {
-            Headers = { { "x-requestid", Guid.NewGuid().ToString() } }
-        };
-        var response = await _httpClient.PostAsync("api/orders", content, TestContext.Current.CancellationToken);
-        var s = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

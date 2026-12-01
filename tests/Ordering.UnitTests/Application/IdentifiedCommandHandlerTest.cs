@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.UnitTests.Application;
+namespace eShop.Ordering.UnitTests.Application;
 
 [TestClass]
 public class IdentifiedCommandHandlerTest
@@ -60,7 +60,7 @@ public class IdentifiedCommandHandlerTest
     private CreateOrderCommand FakeOrderRequest(Dictionary<string, object> args = null)
     {
         return new CreateOrderCommand(
-            new List<BasketItem>(),
+            new List<OrderItemDTO>(),
             customerId: Guid.NewGuid(),
             receiverName: "Minh",
             receiverPhone: "0912345678",

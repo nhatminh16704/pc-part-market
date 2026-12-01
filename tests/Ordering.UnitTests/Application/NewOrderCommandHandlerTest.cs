@@ -52,7 +52,7 @@ public class NewOrderRequestHandlerTest
     private CreateOrderCommand FakeOrderRequest()
     {
         return new CreateOrderCommand(
-            new List<BasketItem>(),
+            new List<OrderItemDTO>(),
             customerId: Guid.NewGuid(),
             receiverName: "Minh",
             receiverPhone: "0912345678",

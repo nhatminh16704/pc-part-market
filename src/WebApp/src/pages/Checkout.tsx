@@ -261,7 +261,10 @@ export const Checkout: React.FC = () => {
       const result = await confirmSession.mutateAsync(requestIdRef.current);
       setConfirmedOrder(result);
     } catch (err: any) {
-      requestIdRef.current = crypto.randomUUID();
+      const status = err?.response?.status;
+      if (typeof status === 'number' && status >= 400 && status < 500) {
+        requestIdRef.current = crypto.randomUUID();
+      }
       const message =
         err?.response?.data ||
         err?.message ||

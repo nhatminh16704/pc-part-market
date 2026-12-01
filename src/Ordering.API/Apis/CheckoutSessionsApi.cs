@@ -226,7 +226,7 @@ public static class CheckoutSessionsApi
             return TypedResults.BadRequest("Complete shipping address is required before confirming the order.");
         }
 
-        var basketItems = session.Items.Select(item => new BasketItem
+        var orderItems = session.Items.Select(item => new OrderItemDTO
         {
             ProductId = item.ProductId,
             VariantId = item.VariantId,
@@ -234,16 +234,15 @@ public static class CheckoutSessionsApi
             ProductName = item.ProductName,
             PictureUrl = item.PictureUrl,
             UnitPrice = item.UnitPrice,
-            OldUnitPrice = item.UnitPrice,
-            Quantity = item.Quantity
-        }).ToList();
+            Units = item.Quantity
+        });
 
         var orderedVariantIds = session.Source == CheckoutSource.BASKET
             ? session.Items.Select(i => i.VariantId).Distinct().ToList()
             : null;
 
         var createOrderCommand = new CreateOrderCommand(
-            basketItems,
+            orderItems,
             customerId,
             addr.ReceiverName,
             addr.ReceiverPhone,

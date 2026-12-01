@@ -3,7 +3,6 @@
 namespace eShop.Ordering.API.Application.Commands;
 
 using eShop.Ordering.API.Application.Models;
-using eShop.Ordering.API.Extensions;
 
 [DataContract]
 public class CreateOrderCommand : IRequest<bool>
@@ -56,7 +55,7 @@ public class CreateOrderCommand : IRequest<bool>
     }
 
     public CreateOrderCommand(
-        List<BasketItem> basketItems,
+        IEnumerable<OrderItemDTO> orderItems,
         Guid customerId,
         string receiverName,
         string receiverPhone,
@@ -70,7 +69,7 @@ public class CreateOrderCommand : IRequest<bool>
         bool clearBasket = true,
         IReadOnlyCollection<Guid>? orderedVariantIds = null)
     {
-        _orderItems = basketItems.ToOrderItemsDTO().ToList();
+        _orderItems = orderItems.ToList();
         CustomerId = customerId;
         ReceiverName = receiverName;
         ReceiverPhone = receiverPhone;
