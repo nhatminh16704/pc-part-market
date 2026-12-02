@@ -55,43 +55,5 @@ public partial class CatalogContextSeed(
                 logger.LogWarning("Seed data file seed_data.sql not found at {ContentRootPath}", contentRootPath);
             }
         }
-
-        // Backfill stock_items for any existing product_variants missing an inventory record
-        var variantsWithoutStock = await context.ProductVariants
-            .Where(v => !context.StockItems.Any(s => s.VariantId == v.Id))
-            .Select(v => new { v.Id, v.Sku, v.Quantity })
-            .ToListAsync();
-
-        if (variantsWithoutStock.Count > 0)
-        {
-            var now = DateTime.UtcNow;
-            foreach (var v in variantsWithoutStock)
-            {
-                context.StockItems.Add(new StockItem
-                {
-                    VariantId = v.Id,
-                    Sku = v.Sku,
-                    QuantityOnHand = v.Quantity,
-                    ReservedQuantity = 0,
-                    UpdatedAt = now
-                });
-
-                if (v.Quantity > 0)
-                {
-                    context.StockMovements.Add(new StockMovement
-                    {
-                        VariantId = v.Id,
-                        Type = StockMovementType.Inbound,
-                        QuantityDelta = v.Quantity,
-                        BalanceAfter = v.Quantity,
-                        Note = "Initial stock backfill",
-                        CreatedAt = now
-                    });
-                }
-            }
-
-            await context.SaveChangesAsync();
-            logger.LogInformation("Backfilled {Count} stock items for existing variants.", variantsWithoutStock.Count);
-        }
     }
 }
