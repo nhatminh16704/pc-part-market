@@ -44,10 +44,6 @@ public static class Extensions
             {
                 cfg.UseEntityFrameworkOutbox<CatalogContext>(context);
             });
-
-            x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
-            x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
-            x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
         });
 
         builder.Services.AddOptions<CatalogOptions>()
@@ -83,6 +79,5 @@ public static class Extensions
         builder.Services.AddSingleton<RedisCacheInvalidator>();
         builder.Services.AddSingleton<ICacheInvalidator>(sp => sp.GetRequiredService<RedisCacheInvalidator>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<RedisCacheInvalidator>());
-        builder.Services.AddHostedService<ExpiredReservationCleanupService>();
     }
 }
