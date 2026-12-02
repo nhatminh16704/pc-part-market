@@ -15,8 +15,41 @@ public sealed class InventoryContextSeed(
 
     public async Task SeedAsync(InventoryContext context)
     {
+        var now = DateTime.UtcNow;
+
         if (await context.StockItems.AnyAsync())
         {
+            var hasAnyMovements = await context.StockMovements.AnyAsync();
+            var allZero = !hasAnyMovements && await context.StockItems.AllAsync(s => s.QuantityOnHand == 0 && s.ReservedQuantity == 0);
+            if (!allZero)
+            {
+                return;
+            }
+
+            var existingItems = await context.StockItems.OrderBy(s => s.VariantId).ToListAsync();
+            for (var i = 0; i < existingItems.Count; i++)
+            {
+                var item = existingItems[i];
+                var qty = GetVariedQuantity(item.VariantId, i);
+                item.QuantityOnHand = qty;
+                item.UpdatedAt = now;
+
+                if (qty > 0)
+                {
+                    context.StockMovements.Add(new StockMovement
+                    {
+                        VariantId = item.VariantId,
+                        Type = StockMovementType.Inbound,
+                        QuantityDelta = qty,
+                        BalanceAfter = qty,
+                        Note = "Initial varied stock seed",
+                        CreatedAt = now
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+            logger.LogInformation("Populated {Count} existing StockItems with varied quantities.", existingItems.Count);
             return;
         }
 
@@ -47,12 +80,10 @@ public sealed class InventoryContextSeed(
             return;
         }
 
-        var now = DateTime.UtcNow;
         for (var i = 0; i < variants.Count; i++)
         {
             var v = variants[i];
-            var isInactive = string.Equals(v.Status, "INACTIVE", StringComparison.OrdinalIgnoreCase);
-            var qty = isInactive ? 0 : GetVariedQuantity(v.VariantId, i);
+            var qty = GetVariedQuantity(v.VariantId, i);
 
             context.StockItems.Add(new StockItem
             {
