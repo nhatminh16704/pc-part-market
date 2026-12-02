@@ -68,12 +68,7 @@ public static class GetProductsHandler
                         p.Images.OrderByDescending(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault(),
                         p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault(),
                         p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Price).FirstOrDefault(),
-                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price)
-                            .Select(v => context.StockItems
-                                .Where(s => s.VariantId == v.Id)
-                                .Select(s => (int?)(s.QuantityOnHand - s.ReservedQuantity))
-                                .FirstOrDefault() ?? v.Quantity)
-                            .FirstOrDefault(),
+                        p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Quantity).FirstOrDefault(),
                         p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.WarrantyMonths).FirstOrDefault(),
                         p.Specifications))
                     .ToListAsync(cancel);
@@ -114,10 +109,7 @@ public static class GetProductsHandler
                             v.Sku,
                             v.Model,
                             v.Price,
-                            context.StockItems
-                                .Where(s => s.VariantId == v.Id)
-                                .Select(s => (int?)(s.QuantityOnHand - s.ReservedQuantity))
-                                .FirstOrDefault() ?? v.Quantity,
+                            v.Quantity,
                             v.ImageUrl,
                             v.WarrantyMonths,
                             v.Description))
@@ -164,10 +156,7 @@ public static class GetProductsHandler
                             v.Sku,
                             v.Model,
                             v.Price,
-                            context.StockItems
-                                .Where(s => s.VariantId == v.Id)
-                                .Select(s => (int?)(s.QuantityOnHand - s.ReservedQuantity))
-                                .FirstOrDefault() ?? v.Quantity,
+                            v.Quantity,
                             v.ImageUrl,
                             v.WarrantyMonths,
                             v.Description))

@@ -25,6 +25,8 @@ public record AdjustStockRequest(
     int? MinThreshold = null,
     string? Note = null);
 
+public record AvailabilityRequest(List<Guid> VariantIds);
+
 public class InboundStockValidator : AbstractValidator<InboundStockRequest>
 {
     public InboundStockValidator()
@@ -56,6 +58,10 @@ public static class InventoryEndpoints
         api.MapGet("/", GetStockItems)
             .WithName("ListInventory")
             .WithSummary("List inventory stock items");
+
+        api.MapPost("/availability", GetAvailability)
+            .WithName("GetVariantAvailability")
+            .WithSummary("Get live available quantities for a batch of variants");
 
         api.MapGet("/{variantId:guid}/movements", GetStockMovements)
             .WithName("ListStockMovements")
@@ -98,6 +104,32 @@ public static class InventoryEndpoints
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(items);
+    }
+
+    private static async Task<Ok<Dictionary<Guid, int>>> GetAvailability(
+        CatalogContext context,
+        AvailabilityRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ids = request.VariantIds?
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList() ?? [];
+
+        if (ids.Count == 0)
+        {
+            return TypedResults.Ok(new Dictionary<Guid, int>());
+        }
+
+        var availability = await context.StockItems
+            .AsNoTracking()
+            .Where(s => ids.Contains(s.VariantId))
+            .ToDictionaryAsync(
+                s => s.VariantId,
+                s => Math.Max(0, s.QuantityOnHand - s.ReservedQuantity),
+                cancellationToken);
+
+        return TypedResults.Ok(availability);
     }
 
     private static async Task<Ok<List<StockMovement>>> GetStockMovements(
