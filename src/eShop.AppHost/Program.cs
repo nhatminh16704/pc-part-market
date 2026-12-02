@@ -38,12 +38,6 @@ var customerApi = builder.AddProject<Projects.Customer_API>("customer-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
-var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
-    .WithReference(rabbitMq).WaitFor(rabbitMq)
-    .WithReference(inventoryDb).WaitFor(inventoryDb)
-    .WithHttpHealthCheck("/health")
-    .WithEnvironment("Identity__Url", identityEndpoint);
-
 var mediaApi = builder.AddProject<Projects.Media_API>("media-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
@@ -60,10 +54,18 @@ catalogApi
     .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5232")
     .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
+var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
+    .WithReference(rabbitMq).WaitFor(rabbitMq)
+    .WithReference(inventoryDb).WaitFor(inventoryDb)
+    .WithReference(catalogApi).WaitFor(catalogApi)
+    .WithHttpHealthCheck("/health")
+    .WithEnvironment("Identity__Url", identityEndpoint);
+
 var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
     .WithReference(redis)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(catalogApi)
+    .WithReference(inventoryApi)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithEnvironment("Identity__Url", identityEndpoint);
 
@@ -72,6 +74,7 @@ var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(orderDb).WaitFor(orderDb)
     .WithReference(catalogApi)
+    .WithReference(inventoryApi)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);

@@ -13,7 +13,12 @@ public static class Extensions
         builder.AddDefaultAuthentication();
 
         builder.AddNpgsqlDbContext<InventoryContext>("inventorydb");
-        builder.Services.AddMigration<InventoryContext>();
+        builder.Services.AddMigration<InventoryContext, InventoryContextSeed>();
+
+        builder.Services.AddHttpClient("catalog-api", client =>
+        {
+            client.BaseAddress = new Uri("http://catalog-api");
+        });
 
         builder.AddMassTransitEventBus("eventbus", x =>
         {
@@ -26,6 +31,7 @@ public static class Extensions
             x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
+            x.AddConsumer<ProductVariantSyncedIntegrationEventHandler>();
 
             x.AddConfigureEndpointsCallback((context, name, cfg) =>
             {
