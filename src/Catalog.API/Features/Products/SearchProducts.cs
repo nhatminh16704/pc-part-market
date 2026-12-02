@@ -119,10 +119,25 @@ public static class SearchProductsHandler
                     .Take(pageSize)
                     .ToListAsync(cancel);
 
+                var primaryVariantIds = products
+                    .Select(p => p.Variants.OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault())
+                    .Where(id => id.HasValue)
+                    .Select(id => id!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var stockByVariant = await context.StockItems
+                    .AsNoTracking()
+                    .Where(s => primaryVariantIds.Contains(s.VariantId))
+                    .ToDictionaryAsync(s => s.VariantId, s => s.QuantityOnHand - s.ReservedQuantity, cancel);
+
                 var items = products.Select(p =>
                 {
                     var primaryVariant = p.Variants.OrderBy(v => v.Price).FirstOrDefault();
                     var primaryImage = p.Images.FirstOrDefault()?.ImageUrl ?? primaryVariant?.ImageUrl;
+                    var availableQty = primaryVariant is null
+                        ? 0
+                        : stockByVariant.GetValueOrDefault(primaryVariant.Id, primaryVariant.Quantity);
 
                     return new ProductSearchItemDto
                     {
@@ -132,7 +147,7 @@ public static class SearchProductsHandler
                         Brand = p.Brand?.Name,
                         Category = p.Category?.Name,
                         Price = primaryVariant?.Price ?? 0,
-                        Quantity = primaryVariant?.Quantity ?? 0,
+                        Quantity = availableQty,
                         ImageUrl = primaryImage,
                         Specifications = p.Specifications,
                         SpecsNormalized = p.SpecsNormalized,

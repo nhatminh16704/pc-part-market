@@ -22,12 +22,18 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             throw new RpcException(new Status(StatusCode.NotFound, $"Variant with ID {request.Id} not found"));
         }
 
+        var availableQuantity = await dbContext.StockItems
+            .AsNoTracking()
+            .Where(s => s.VariantId == variantId)
+            .Select(s => (int?)(s.QuantityOnHand - s.ReservedQuantity))
+            .FirstOrDefaultAsync(context.CancellationToken) ?? variant.Quantity;
+
         return new CatalogVariantResponse
         {
             Id = variant.Id.ToString(),
             ProductId = variant.ProductId.ToString(),
             Price = variant.Price,
-            Quantity = variant.Quantity,
+            Quantity = availableQuantity,
             Sku = variant.Sku ?? string.Empty,
             Model = variant.Model ?? string.Empty,
             ImageUrl = variant.ImageUrl ?? string.Empty

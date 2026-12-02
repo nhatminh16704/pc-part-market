@@ -61,6 +61,16 @@ public static class UpdateVariantHandler
             });
         }
 
+        var stockItem = await context.StockItems.SingleOrDefaultAsync(s => s.VariantId == id, cancellationToken);
+        if (stockItem is not null && request.Quantity < stockItem.ReservedQuantity)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                { nameof(request.Quantity), [$"Quantity cannot be less than currently reserved stock ({stockItem.ReservedQuantity})."] }
+            });
+        }
+
+        var now = DateTime.UtcNow;
         existing.Price = request.Price;
         existing.Quantity = request.Quantity;
         existing.Sku = request.Sku;
@@ -71,7 +81,52 @@ public static class UpdateVariantHandler
         existing.Barcode = request.Barcode;
         existing.ReleaseAt = request.ReleaseAt;
         existing.Status = string.IsNullOrWhiteSpace(request.Status) ? existing.Status : request.Status;
-        existing.UpdatedAt = DateTime.UtcNow;
+        existing.UpdatedAt = now;
+
+        if (stockItem is null)
+        {
+            context.StockItems.Add(new StockItem
+            {
+                VariantId = id,
+                Sku = request.Sku,
+                QuantityOnHand = request.Quantity,
+                ReservedQuantity = 0,
+                UpdatedAt = now
+            });
+
+            if (request.Quantity > 0)
+            {
+                context.StockMovements.Add(new StockMovement
+                {
+                    VariantId = id,
+                    Type = StockMovementType.Inbound,
+                    QuantityDelta = request.Quantity,
+                    BalanceAfter = request.Quantity,
+                    Note = "Initialized stock on variant update",
+                    CreatedAt = now
+                });
+            }
+        }
+        else
+        {
+            var delta = request.Quantity - stockItem.QuantityOnHand;
+            stockItem.Sku = request.Sku;
+            stockItem.QuantityOnHand = request.Quantity;
+            stockItem.UpdatedAt = now;
+
+            if (delta != 0)
+            {
+                context.StockMovements.Add(new StockMovement
+                {
+                    VariantId = id,
+                    Type = StockMovementType.Adjustment,
+                    QuantityDelta = delta,
+                    BalanceAfter = stockItem.QuantityOnHand - stockItem.ReservedQuantity,
+                    Note = "Adjusted via variant update",
+                    CreatedAt = now
+                });
+            }
+        }
 
         await context.SaveChangesAsync(cancellationToken);
 
