@@ -94,7 +94,7 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
 var gateway = builder.AddYarp("gateway")
     .WithEndpoint("http", e => e.Port = 5220)
     .WithExternalHttpEndpoints()
-    .ConfigureApiGatewayRoutes(catalogApi, basketApi, orderingApi, identityApi, customerApi, mediaApi);
+    .ConfigureApiGatewayRoutes(catalogApi, inventoryApi, basketApi, orderingApi, identityApi, customerApi, mediaApi);
 
 var webApp = builder.AddNpmApp("webapp", "../WebApp", "dev")
     .WithHttpEndpoint(port: 5173, env: "PORT")

@@ -47,7 +47,7 @@ export const catalogApi = {
     if (variantIds.length === 0) return {};
     try {
       const res = await apiClient.post<Record<string, number>>(
-        '/catalog/inventory/availability',
+        '/inventory/availability',
         { variantIds }
       );
       return res.data;

@@ -184,6 +184,7 @@ internal static class Extensions
 
     public static IResourceBuilder<YarpResource> ConfigureApiGatewayRoutes(this IResourceBuilder<YarpResource> builder,
         IResourceBuilder<ProjectResource> catalogApi,
+        IResourceBuilder<ProjectResource> inventoryApi,
         IResourceBuilder<ProjectResource> basketApi,
         IResourceBuilder<ProjectResource> orderingApi,
         IResourceBuilder<ProjectResource> identityApi,
@@ -193,6 +194,7 @@ internal static class Extensions
         return builder.WithConfiguration(yarp =>
         {
             var catalogCluster = yarp.AddCluster(catalogApi.GetEndpoint("http"));
+            var inventoryCluster = yarp.AddCluster(inventoryApi);
             var basketCluster = yarp.AddCluster(basketApi);
             var orderingCluster = yarp.AddCluster(orderingApi);
             var identityCluster = yarp.AddCluster(identityApi);
@@ -202,6 +204,9 @@ internal static class Extensions
             // Catalog API routes
             yarp.AddRoute("/api/v1/catalog/{*any}", catalogCluster);
             yarp.AddRoute("/api/catalog/{*any}", catalogCluster);
+
+            // Inventory API routes
+            yarp.AddRoute("/api/v1/inventory/{*any}", inventoryCluster);
 
             // Basket API routes
             yarp.AddRoute("/api/v1/basket/{*any}", basketCluster);
