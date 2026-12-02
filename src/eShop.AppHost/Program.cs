@@ -18,6 +18,7 @@ var postgres = builder.AddPostgres("postgres")
 var catalogDb = postgres.AddDatabase("catalogdb");
 var identityDb = postgres.AddDatabase("identitydb");
 var customerDb = postgres.AddDatabase("customerdb");
+var inventoryDb = postgres.AddDatabase("inventorydb");
 var orderDb = postgres.AddDatabase("orderingdb");
 
 var launchProfileName = ShouldUseHttpForEndpoints() ? "http" : "https";
@@ -34,6 +35,12 @@ var identityEndpoint = identityApi.GetEndpoint(launchProfileName);
 var customerApi = builder.AddProject<Projects.Customer_API>("customer-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(customerDb)
+    .WithHttpHealthCheck("/health")
+    .WithEnvironment("Identity__Url", identityEndpoint);
+
+var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
+    .WithReference(rabbitMq).WaitFor(rabbitMq)
+    .WithReference(inventoryDb).WaitFor(inventoryDb)
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 

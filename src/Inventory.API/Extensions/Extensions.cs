@@ -1,0 +1,34 @@
+using eShop.Inventory.API.Infrastructure;
+using eShop.ServiceDefaults;
+using FluentValidation;
+using MassTransit;
+
+namespace eShop.Inventory.API.Extensions;
+
+public static class Extensions
+{
+    public static void AddApplicationServices(this IHostApplicationBuilder builder)
+    {
+        builder.AddDefaultAuthentication();
+
+        builder.AddNpgsqlDbContext<InventoryContext>("inventorydb");
+        builder.Services.AddMigration<InventoryContext>();
+
+        builder.AddMassTransitEventBus("eventbus", x =>
+        {
+            x.AddEntityFrameworkOutbox<InventoryContext>(o =>
+            {
+                o.UsePostgres();
+                o.UseBusOutbox();
+            });
+
+            x.AddConfigureEndpointsCallback((context, name, cfg) =>
+            {
+                cfg.UseEntityFrameworkOutbox<InventoryContext>(context);
+            });
+        });
+
+        builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+        builder.Services.AddOpenApi();
+    }
+}
