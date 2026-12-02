@@ -25,19 +25,12 @@ export const checkoutApi = {
     return response.data;
   },
 
-  confirmSession: async (
-    sessionId: string,
-    requestId: string
-  ): Promise<ConfirmCheckoutResponse> => {
+  confirmSession: async (sessionId: string): Promise<ConfirmCheckoutResponse> => {
     const response = await apiClient.post<ConfirmCheckoutResponse>(
       `/checkout-sessions/${sessionId}/confirm`,
-      {},
-      {
-        headers: {
-          'x-requestid': requestId,
-        },
-      }
+      {}
     );
     return response.data;
   },
 };
+

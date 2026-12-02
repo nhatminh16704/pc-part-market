@@ -188,14 +188,13 @@ public static class CheckoutSessionsApi
 
     public static async Task<Results<Ok<ConfirmCheckoutResponse>, NotFound<string>, ForbidHttpResult, BadRequest<string>, ProblemHttpResult>> ConfirmCheckoutSessionAsync(
         Guid id,
-        [FromHeader(Name = "x-requestid")] Guid requestId,
         ICheckoutSessionRepository sessionRepository,
         [AsParameters] OrderServices services,
         CancellationToken cancellationToken)
     {
-        if (requestId == Guid.Empty)
+        if (id == Guid.Empty)
         {
-            return TypedResults.BadRequest("RequestId is missing.");
+            return TypedResults.BadRequest("Checkout session id is missing.");
         }
 
         if (!TryGetCustomerId(services.IdentityService, out var customerId))
@@ -256,7 +255,7 @@ public static class CheckoutSessionsApi
             clearBasket: session.Source == CheckoutSource.BASKET,
             orderedVariantIds: orderedVariantIds);
 
-        var identifiedCommand = new IdentifiedCommand<CreateOrderCommand, bool>(createOrderCommand, requestId);
+        var identifiedCommand = new IdentifiedCommand<CreateOrderCommand, bool>(createOrderCommand, id);
         var succeeded = await services.Mediator.Send(identifiedCommand, cancellationToken);
 
         if (!succeeded)

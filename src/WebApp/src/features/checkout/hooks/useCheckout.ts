@@ -44,10 +44,11 @@ export const useConfirmCheckoutSession = (sessionId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (requestId: string) => checkoutApi.confirmSession(sessionId, requestId),
+    mutationFn: () => checkoutApi.confirmSession(sessionId),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: CHECKOUT_KEYS.session(sessionId) });
       queryClient.invalidateQueries({ queryKey: ['basket'] });
     },
   });
 };
+

@@ -60,7 +60,6 @@ export const Checkout: React.FC = () => {
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const initializedAddressRef = useRef(false);
-  const requestIdRef = useRef<string>(crypto.randomUUID());
 
   // Sync local form fields when session loads
   useEffect(() => {
@@ -258,13 +257,9 @@ export const Checkout: React.FC = () => {
         });
       }
 
-      const result = await confirmSession.mutateAsync(requestIdRef.current);
+      const result = await confirmSession.mutateAsync();
       setConfirmedOrder(result);
     } catch (err: any) {
-      const status = err?.response?.status;
-      if (typeof status === 'number' && status >= 400 && status < 500) {
-        requestIdRef.current = crypto.randomUUID();
-      }
       const message =
         err?.response?.data ||
         err?.message ||
