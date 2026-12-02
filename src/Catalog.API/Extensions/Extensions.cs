@@ -83,5 +83,6 @@ public static class Extensions
         builder.Services.AddSingleton<RedisCacheInvalidator>();
         builder.Services.AddSingleton<ICacheInvalidator>(sp => sp.GetRequiredService<RedisCacheInvalidator>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<RedisCacheInvalidator>());
+        builder.Services.AddHostedService<ExpiredReservationCleanupService>();
     }
 }
