@@ -11,21 +11,107 @@ public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
     public async Task Consume(ConsumeContext<OrderStatusChangedToAwaitingValidationIntegrationEvent> context)
     {
         var @event = context.Message;
+        var ct = context.CancellationToken;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
 
-        var confirmedOrderStockItems = new List<ConfirmedOrderStockItem>();
+        var existingReservation = await catalogContext.StockReservations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.OrderId == @event.OrderId, ct);
 
-        foreach (var orderStockItem in @event.OrderStockItems)
+        if (existingReservation is not null)
         {
-            var variant = await catalogContext.ProductVariants.FindAsync([orderStockItem.VariantId], context.CancellationToken);
-            var hasStock = variant is not null && variant.Quantity >= orderStockItem.Units;
-            confirmedOrderStockItems.Add(new ConfirmedOrderStockItem(orderStockItem.VariantId, hasStock));
+            var alreadyConfirmed = existingReservation.Status is StockReservationStatus.Reserved or StockReservationStatus.Committed;
+            if (alreadyConfirmed)
+            {
+                await context.Publish(new OrderStockConfirmedIntegrationEvent(@event.OrderId), ct);
+            }
+            return;
         }
 
-        var confirmedIntegrationEvent = confirmedOrderStockItems.Any(c => !c.HasStock)
-            ? (IntegrationEvent)new OrderStockRejectedIntegrationEvent(@event.OrderId, confirmedOrderStockItems)
-            : new OrderStockConfirmedIntegrationEvent(@event.OrderId);
+        // Group by VariantId and sort deterministically to prevent deadlocks
+        var requestedItems = @event.OrderStockItems
+            .GroupBy(i => i.VariantId)
+            .Select(g => new { VariantId = g.Key, Units = g.Sum(x => x.Units) })
+            .OrderBy(x => x.VariantId)
+            .ToList();
 
-        await context.Publish(confirmedIntegrationEvent, confirmedIntegrationEvent.GetType(), context.CancellationToken);
+        var now = DateTime.UtcNow;
+        var tx = catalogContext.Database.CurrentTransaction;
+        const string savepointName = "before_stock_reserve";
+
+        if (tx is not null)
+        {
+            await tx.CreateSavepointAsync(savepointName, ct);
+        }
+
+        var confirmedOrderStockItems = new List<ConfirmedOrderStockItem>(requestedItems.Count);
+        var movements = new List<StockMovement>(requestedItems.Count);
+        var allReserved = true;
+
+        foreach (var item in requestedItems)
+        {
+            var affected = await catalogContext.StockItems
+                .Where(s => s.VariantId == item.VariantId && (s.QuantityOnHand - s.ReservedQuantity) >= item.Units)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(s => s.ReservedQuantity, s => s.ReservedQuantity + item.Units)
+                    .SetProperty(s => s.UpdatedAt, now), ct);
+
+            var hasStock = affected > 0;
+            confirmedOrderStockItems.Add(new ConfirmedOrderStockItem(item.VariantId, hasStock));
+
+            if (!hasStock)
+            {
+                allReserved = false;
+            }
+            else
+            {
+                var stock = await catalogContext.StockItems
+                    .AsNoTracking()
+                    .Where(s => s.VariantId == item.VariantId)
+                    .Select(s => new { s.QuantityOnHand, s.ReservedQuantity })
+                    .FirstAsync(ct);
+
+                movements.Add(new StockMovement
+                {
+                    VariantId = item.VariantId,
+                    Type = StockMovementType.Reserve,
+                    QuantityDelta = -item.Units,
+                    BalanceAfter = stock.QuantityOnHand - stock.ReservedQuantity,
+                    ReferenceId = @event.OrderId.ToString(),
+                    Note = $"Reserved for order {@event.OrderId}",
+                    CreatedAt = now
+                });
+            }
+        }
+
+        if (!allReserved)
+        {
+            if (tx is not null)
+            {
+                await tx.RollbackToSavepointAsync(savepointName, ct);
+            }
+
+            await context.Publish(
+                new OrderStockRejectedIntegrationEvent(@event.OrderId, confirmedOrderStockItems),
+                ct);
+            return;
+        }
+
+        var reservation = new StockReservation
+        {
+            OrderId = @event.OrderId,
+            Status = StockReservationStatus.Reserved,
+            CreatedAt = now,
+            Items = requestedItems.Select(i => new StockReservationItem
+            {
+                VariantId = i.VariantId,
+                Quantity = i.Units
+            }).ToList()
+        };
+
+        catalogContext.StockReservations.Add(reservation);
+        catalogContext.StockMovements.AddRange(movements);
+
+        await context.Publish(new OrderStockConfirmedIntegrationEvent(@event.OrderId), ct);
     }
 }

@@ -47,6 +47,7 @@ public static class Extensions
 
             x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
+            x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
         });
 
         builder.Services.AddOptions<CatalogOptions>()
