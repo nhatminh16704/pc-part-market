@@ -1,4 +1,5 @@
 using eShop.Inventory.API.Infrastructure;
+using eShop.Inventory.API.IntegrationEvents.EventHandling;
 using eShop.ServiceDefaults;
 using FluentValidation;
 using MassTransit;
@@ -22,13 +23,19 @@ public static class Extensions
                 o.UseBusOutbox();
             });
 
+            x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
+            x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
+            x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
+
             x.AddConfigureEndpointsCallback((context, name, cfg) =>
             {
                 cfg.UseEntityFrameworkOutbox<InventoryContext>(context);
             });
         });
 
+        builder.Services.AddHostedService<ExpiredReservationCleanupService>();
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();
         builder.Services.AddOpenApi();
     }
 }
+
