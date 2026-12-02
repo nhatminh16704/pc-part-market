@@ -11,7 +11,6 @@ public record ProductListItemDto(
     string? MainImageUrl,
     Guid? DefaultVariantId,
     long Price,
-    int Quantity,
     int WarrantyMonths,
     string? Specifications);
 
@@ -20,7 +19,6 @@ public record ProductVariantDto(
     string Sku,
     string? Model,
     long Price,
-    int Quantity,
     string? ImageUrl,
     int WarrantyMonths,
     string? Description);
@@ -40,3 +38,4 @@ public record ProductDetailDto(
     string? Description,
     List<ProductVariantDto> Variants,
     List<ProductImageDto> Images);
+

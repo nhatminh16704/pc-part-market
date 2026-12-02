@@ -7,7 +7,6 @@ public class ProductVariantEntityTypeConfiguration : IEntityTypeConfiguration<Pr
         builder.ToTable("product_variants", t =>
         {
             t.HasCheckConstraint("ck_product_variants_price", "price >= 0");
-            t.HasCheckConstraint("ck_product_variants_quantity", "quantity >= 0");
             t.HasCheckConstraint("ck_product_variants_warranty_months", "warranty_months > 0");
             t.HasCheckConstraint("ck_product_variants_status", "status IN ('ACTIVE', 'INACTIVE', 'DELETED')");
         });
@@ -25,11 +24,6 @@ public class ProductVariantEntityTypeConfiguration : IEntityTypeConfiguration<Pr
         builder.Property(pv => pv.Price)
             .HasColumnName("price")
             .HasColumnType("bigint")
-            .IsRequired();
-
-        builder.Property(pv => pv.Quantity)
-            .HasColumnName("quantity")
-            .HasDefaultValue(0)
             .IsRequired();
 
         builder.Property(pv => pv.Sku)

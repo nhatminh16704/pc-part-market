@@ -132,7 +132,6 @@ public static class SearchProductsHandler
                         Brand = p.Brand?.Name,
                         Category = p.Category?.Name,
                         Price = primaryVariant?.Price ?? 0,
-                        Quantity = primaryVariant?.Quantity ?? 0,
                         ImageUrl = primaryImage,
                         Specifications = p.Specifications,
                         SpecsNormalized = p.SpecsNormalized,

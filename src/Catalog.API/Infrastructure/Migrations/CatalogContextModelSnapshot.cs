@@ -487,12 +487,6 @@ namespace Catalog.API.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
-                    b.Property<int>("Quantity")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("quantity");
-
                     b.Property<DateOnly?>("ReleaseAt")
                         .HasColumnType("date")
                         .HasColumnName("release_at");
@@ -541,8 +535,6 @@ namespace Catalog.API.Infrastructure.Migrations
                     b.ToTable("product_variants", null, t =>
                         {
                             t.HasCheckConstraint("ck_product_variants_price", "price >= 0");
-
-                            t.HasCheckConstraint("ck_product_variants_quantity", "quantity >= 0");
 
                             t.HasCheckConstraint("ck_product_variants_status", "status IN ('ACTIVE', 'INACTIVE', 'DELETED')");
 

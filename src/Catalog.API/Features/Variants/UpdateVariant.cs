@@ -7,7 +7,6 @@ namespace eShop.Catalog.API.Features.Variants;
 public class UpdateVariantRequest
 {
     public long Price { get; set; }
-    public int Quantity { get; set; }
     public string Sku { get; set; } = string.Empty;
     public string? Model { get; set; }
     public string? ImageUrl { get; set; }
@@ -24,9 +23,6 @@ public class UpdateVariantValidator : AbstractValidator<UpdateVariantRequest>
     {
         RuleFor(x => x.Price)
             .GreaterThanOrEqualTo(0).WithMessage("Price must be greater than or equal to 0.");
-
-        RuleFor(x => x.Quantity)
-            .GreaterThanOrEqualTo(0).WithMessage("Quantity must be greater than or equal to 0.");
 
         RuleFor(x => x.Sku)
             .NotEmpty().WithMessage("Variant SKU is required.")
@@ -63,7 +59,6 @@ public static class UpdateVariantHandler
         }
 
         existing.Price = request.Price;
-        existing.Quantity = request.Quantity;
         existing.Sku = request.Sku;
         existing.Model = request.Model;
         existing.ImageUrl = request.ImageUrl;
@@ -75,7 +70,7 @@ public static class UpdateVariantHandler
         existing.UpdatedAt = DateTime.UtcNow;
 
         await publishEndpoint.Publish(
-            new ProductVariantSyncedIntegrationEvent(existing.Id, existing.Sku, existing.Quantity),
+            new ProductVariantSyncedIntegrationEvent(existing.Id, existing.Sku, 0),
             cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 

@@ -11,7 +11,6 @@ public class ProductVariant
     public Product Product { get; set; } = null!;
 
     public long Price { get; set; }
-    public int Quantity { get; set; }
     public string Sku { get; set; } = string.Empty;
     public string? Model { get; set; }
     public string? ImageUrl { get; set; }

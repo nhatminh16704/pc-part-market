@@ -400,6 +400,30 @@
         }
       }
     },
+    "/api/v1/catalog/variants/sync": {
+      "get": {
+        "tags": [
+          "Variants"
+        ],
+        "summary": "List all non-deleted variants for inventory sync",
+        "operationId": "SyncVariants",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariantSyncDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/variants/{id}": {
       "get": {
         "tags": [
@@ -1103,7 +1127,7 @@
             ],
             "format": "int64"
           },
-          "quantity": {
+          "initialQuantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -1500,7 +1524,6 @@
           "mainImageUrl",
           "defaultVariantId",
           "price",
-          "quantity",
           "warrantyMonths",
           "specifications"
         ],
@@ -1550,14 +1573,6 @@
             ],
             "format": "int64"
           },
-          "quantity": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
           "warrantyMonths": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -1606,14 +1621,6 @@
               "string"
             ],
             "format": "int64"
-          },
-          "quantity": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           },
           "imageUrl": {
             "type": [
@@ -1729,14 +1736,6 @@
             ],
             "format": "int64"
           },
-          "quantity": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
           "sku": {
             "type": "string"
           },
@@ -1812,7 +1811,6 @@
           "sku",
           "model",
           "price",
-          "quantity",
           "imageUrl",
           "warrantyMonths",
           "description"
@@ -1839,14 +1837,6 @@
               "string"
             ],
             "format": "int64"
-          },
-          "quantity": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           },
           "imageUrl": {
             "type": [
@@ -1980,14 +1970,6 @@
             ],
             "format": "int64"
           },
-          "quantity": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
           "sku": {
             "type": "string"
           },
@@ -2035,6 +2017,26 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "VariantSyncDto": {
+        "required": [
+          "variantId",
+          "sku",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         }
       }
