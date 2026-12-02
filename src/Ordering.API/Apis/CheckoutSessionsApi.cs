@@ -20,6 +20,7 @@ public static class CheckoutSessionsApi
         CreateCheckoutSessionRequest request,
         ICheckoutSessionRepository sessionRepository,
         ICatalogApiClient catalogClient,
+        IInventoryApiClient inventoryClient,
         IIdentityService identityService,
         ILogger<CheckoutSession> logger,
         CancellationToken cancellationToken)
@@ -44,6 +45,10 @@ public static class CheckoutSessionsApi
             return TypedResults.BadRequest("Each item must have a valid VariantId and Quantity >= 1.");
         }
 
+        var availability = await inventoryClient.GetAvailabilityAsync(
+            mergedItems.Select(i => i.VariantId).ToList(),
+            cancellationToken);
+
         var checkoutItems = new List<CheckoutItem>(mergedItems.Count);
         var productCache = new Dictionary<Guid, CatalogProductDto?>();
 
@@ -55,9 +60,10 @@ public static class CheckoutSessionsApi
                 return TypedResults.BadRequest($"Variant {item.VariantId} was not found.");
             }
 
-            if (variant.Quantity < item.Quantity)
+            var availableQty = availability.GetValueOrDefault(item.VariantId, 0);
+            if (availableQty < item.Quantity)
             {
-                return TypedResults.BadRequest($"Insufficient stock for SKU '{variant.Sku}'. Available: {variant.Quantity}, requested: {item.Quantity}.");
+                return TypedResults.BadRequest($"Insufficient stock for SKU '{variant.Sku}'. Available: {availableQty}, requested: {item.Quantity}.");
             }
 
             if (!productCache.TryGetValue(variant.ProductId, out var product))

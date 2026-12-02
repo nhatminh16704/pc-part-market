@@ -71,6 +71,10 @@ internal static class Extensions
         .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
         services.AddScoped<ICatalogApiClient, CatalogGrpcClient>();
+        services.AddHttpClient<IInventoryApiClient, InventoryHttpClient>(client =>
+        {
+            client.BaseAddress = new Uri("http://inventory-api");
+        });
 
         services.AddScoped<IOrderQueries, OrderQueries>();
         services.AddScoped<IOrderRepository, OrderRepository>();
