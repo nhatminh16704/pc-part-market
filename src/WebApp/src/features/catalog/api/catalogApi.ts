@@ -43,6 +43,20 @@ export const catalogApi = {
     }
   },
 
+  getVariantAvailability: async (variantIds: string[]): Promise<Record<string, number>> => {
+    if (variantIds.length === 0) return {};
+    try {
+      const res = await apiClient.post<Record<string, number>>(
+        '/catalog/inventory/availability',
+        { variantIds }
+      );
+      return res.data;
+    } catch (err) {
+      console.warn('API error fetching variant availability:', err);
+      return {};
+    }
+  },
+
   getBrands: async (categoryId?: string): Promise<Brand[]> => {
     try {
       const res = await apiClient.get<Brand[]>('/catalog/brands', {

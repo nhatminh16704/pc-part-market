@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useProduct, useProductBySeo } from '@/features/catalog/hooks/useCatalog';
+import { useProduct, useProductBySeo, useVariantAvailability } from '@/features/catalog/hooks/useCatalog';
 import { formatVND } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,8 @@ export const ProductDetail: React.FC = () => {
 
   const product = productById || productBySeo;
   const isLoading = loadingId || loadingSeo;
+  const variantIds = product?.variants?.map((v) => v.id) ?? [];
+  const { data: availabilityMap } = useVariantAvailability(variantIds);
 
   const { addItem } = useCart();
 
@@ -63,6 +65,9 @@ export const ProductDetail: React.FC = () => {
   }
 
   const currentVariant = selectedVariant || product.variants?.[0];
+  const availableQuantity = currentVariant
+    ? (availabilityMap?.[currentVariant.id] ?? currentVariant.quantity)
+    : 0;
   const currentImage = selectedImage || product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=800&q=80';
   const price = currentVariant?.price ?? 0;
 
@@ -158,8 +163,8 @@ export const ProductDetail: React.FC = () => {
               <span>•</span>
               <span>
                 Tình trạng:{' '}
-                <strong className={currentVariant.quantity > 0 ? 'text-emerald-600' : 'text-rose-600'}>
-                  {currentVariant.quantity > 0 ? `Còn hàng (${currentVariant.quantity})` : 'Hết hàng'}
+                <strong className={availableQuantity > 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                  {availableQuantity > 0 ? `Còn hàng (${availableQuantity})` : 'Hết hàng'}
                 </strong>
               </span>
             </div>
@@ -186,7 +191,7 @@ export const ProductDetail: React.FC = () => {
             <Button
               variant="default"
               size="lg"
-              disabled={!currentVariant || currentVariant.quantity < 1 || createCheckoutSession.isPending}
+              disabled={!currentVariant || availableQuantity < 1 || createCheckoutSession.isPending}
               className="flex-1 bg-[#ff5636] hover:bg-[#e63e1c] text-white font-bold shadow-md shadow-orange-500/20 disabled:opacity-50"
               onClick={async () => {
                 if (!currentVariant) return;

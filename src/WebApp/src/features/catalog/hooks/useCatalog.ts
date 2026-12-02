@@ -38,3 +38,12 @@ export const useProductBySeo = (seoName: string | undefined) => {
     enabled: Boolean(seoName),
   });
 };
+
+export const useVariantAvailability = (variantIds: string[]) => {
+  return useQuery({
+    queryKey: ['variant-availability', ...variantIds],
+    queryFn: () => catalogApi.getVariantAvailability(variantIds),
+    enabled: variantIds.length > 0,
+    staleTime: 0,
+  });
+};
