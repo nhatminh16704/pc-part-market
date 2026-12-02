@@ -72,28 +72,6 @@ public static class CreateVariantHandler
         };
 
         context.ProductVariants.Add(variant);
-        context.StockItems.Add(new StockItem
-        {
-            VariantId = variant.Id,
-            Sku = variant.Sku,
-            QuantityOnHand = request.Quantity,
-            ReservedQuantity = 0,
-            UpdatedAt = DateTime.UtcNow
-        });
-
-        if (request.Quantity > 0)
-        {
-            context.StockMovements.Add(new StockMovement
-            {
-                VariantId = variant.Id,
-                Type = StockMovementType.Inbound,
-                QuantityDelta = request.Quantity,
-                BalanceAfter = request.Quantity,
-                Note = "Initial stock on variant creation",
-                CreatedAt = DateTime.UtcNow
-            });
-        }
-
         await context.SaveChangesAsync(cancellationToken);
 
         // Invalidate parent product detail, variant list, and catalog listings
