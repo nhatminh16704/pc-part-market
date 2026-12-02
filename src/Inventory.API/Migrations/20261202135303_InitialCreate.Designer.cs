@@ -12,7 +12,7 @@ using eShop.Inventory.API.Infrastructure;
 namespace Inventory.API.Migrations
 {
     [DbContext(typeof(InventoryContext))]
-    [Migration("20261202105002_InitialCreate")]
+    [Migration("20261202135303_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -198,8 +198,7 @@ namespace Inventory.API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<int>("MinThreshold")
                         .ValueGeneratedOnAdd()
@@ -257,8 +256,7 @@ namespace Inventory.API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<int>("BalanceAfter")
                         .HasColumnType("integer")
@@ -315,8 +313,7 @@ namespace Inventory.API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -362,8 +359,7 @@ namespace Inventory.API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")

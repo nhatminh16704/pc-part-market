@@ -55,7 +55,7 @@ namespace Inventory.API.Migrations
                 name: "stock_items",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     variant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     sku = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     quantity_on_hand = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
@@ -76,7 +76,7 @@ namespace Inventory.API.Migrations
                 name: "stock_movements",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     variant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     quantity_delta = table.Column<int>(type: "integer", nullable: false),
@@ -96,7 +96,7 @@ namespace Inventory.API.Migrations
                 name: "stock_reservations",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     order_id = table.Column<int>(type: "integer", nullable: false),
                     status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, defaultValue: "RESERVED"),
                     expires_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -155,7 +155,7 @@ namespace Inventory.API.Migrations
                 name: "stock_reservation_items",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     reservation_id = table.Column<Guid>(type: "uuid", nullable: false),
                     variant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     quantity = table.Column<int>(type: "integer", nullable: false)

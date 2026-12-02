@@ -16,8 +16,7 @@ public class StockReservationEntityTypeConfiguration : IEntityTypeConfiguration<
         builder.HasKey(r => r.Id);
 
         builder.Property(r => r.Id)
-            .HasColumnName("id")
-            .HasDefaultValueSql("uuidv7()");
+            .HasColumnName("id");
 
         builder.Property(r => r.OrderId)
             .HasColumnName("order_id")
@@ -46,3 +45,4 @@ public class StockReservationEntityTypeConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(r => new { r.Status, r.ExpiresAt });
     }
 }
+

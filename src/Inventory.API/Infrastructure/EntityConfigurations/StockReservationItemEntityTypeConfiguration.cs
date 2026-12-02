@@ -16,8 +16,7 @@ public class StockReservationItemEntityTypeConfiguration : IEntityTypeConfigurat
         builder.HasKey(ri => ri.Id);
 
         builder.Property(ri => ri.Id)
-            .HasColumnName("id")
-            .HasDefaultValueSql("uuidv7()");
+            .HasColumnName("id");
 
         builder.Property(ri => ri.ReservationId)
             .HasColumnName("reservation_id")
@@ -40,3 +39,4 @@ public class StockReservationItemEntityTypeConfiguration : IEntityTypeConfigurat
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+

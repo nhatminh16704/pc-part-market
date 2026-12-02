@@ -16,8 +16,7 @@ public class StockMovementEntityTypeConfiguration : IEntityTypeConfiguration<Sto
         builder.HasKey(m => m.Id);
 
         builder.Property(m => m.Id)
-            .HasColumnName("id")
-            .HasDefaultValueSql("uuidv7()");
+            .HasColumnName("id");
 
         builder.Property(m => m.VariantId)
             .HasColumnName("variant_id")
@@ -56,3 +55,4 @@ public class StockMovementEntityTypeConfiguration : IEntityTypeConfiguration<Sto
         builder.HasIndex(m => m.ReferenceId);
     }
 }
+

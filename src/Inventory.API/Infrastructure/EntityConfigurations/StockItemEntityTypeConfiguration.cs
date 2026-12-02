@@ -19,8 +19,7 @@ public class StockItemEntityTypeConfiguration : IEntityTypeConfiguration<StockIt
         builder.HasKey(s => s.Id);
 
         builder.Property(s => s.Id)
-            .HasColumnName("id")
-            .HasDefaultValueSql("uuidv7()");
+            .HasColumnName("id");
 
         builder.Property(s => s.VariantId)
             .HasColumnName("variant_id")
@@ -57,3 +56,4 @@ public class StockItemEntityTypeConfiguration : IEntityTypeConfiguration<StockIt
             .IsUnique();
     }
 }
+
