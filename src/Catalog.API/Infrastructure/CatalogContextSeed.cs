@@ -55,5 +55,18 @@ public partial class CatalogContextSeed(
                 logger.LogWarning("Seed data file seed_data.sql not found at {ContentRootPath}", contentRootPath);
             }
         }
+
+        // Normalize duplicate "Amd Ryzen™ Processors" brand into "AMD"
+        var amdBrand = await context.Brands.FirstOrDefaultAsync(b => b.SeoName == "amd");
+        var amdRyzenBrand = await context.Brands.FirstOrDefaultAsync(b => b.SeoName == "amd-ryzentm-processors");
+        if (amdBrand is not null && amdRyzenBrand is not null)
+        {
+            await context.Products
+                .Where(p => p.BrandId == amdRyzenBrand.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.BrandId, amdBrand.Id));
+            context.Brands.Remove(amdRyzenBrand);
+            await context.SaveChangesAsync();
+            logger.LogInformation("Normalized Amd Ryzen brand into AMD.");
+        }
     }
 }
