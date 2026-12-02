@@ -26,7 +26,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=600&q=80';
 
   const price = product.price;
-  const isAvailable = product.quantity > 0;
 
   return (
     <div 
@@ -44,14 +43,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.brand.name}
           </Badge>
         )}
-
-        {/* Stock Status Badge */}
-        <Badge
-          variant={isAvailable ? 'emerald' : 'destructive'}
-          className="absolute top-3 right-3 text-[10px] px-2 py-0.5 z-10 font-medium"
-        >
-          {isAvailable ? 'Sẵn hàng' : 'Liên hệ'}
-        </Badge>
 
         {/* Product Image */}
         <img

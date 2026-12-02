@@ -15,7 +15,6 @@ export interface ProductVariant {
   sku: string;
   model?: string;
   price: number;
-  quantity: number;
   imageUrl?: string;
   warrantyMonths: number;
   description?: string;
@@ -48,7 +47,6 @@ export interface ProductListItem {
   mainImageUrl?: string | null;
   defaultVariantId?: string | null;
   price: number;
-  quantity: number;
   warrantyMonths: number;
   specifications?: Record<string, string | number | boolean> | string;
 }
