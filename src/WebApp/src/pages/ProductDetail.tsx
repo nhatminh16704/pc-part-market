@@ -181,7 +181,8 @@ export const ProductDetail: React.FC = () => {
             <Button
               variant="outline"
               size="lg"
-              className="flex-1 border-[#ff5636] text-[#ff5636] hover:bg-orange-50 font-bold"
+              disabled={!currentVariant || availableQuantity < 1}
+              className="flex-1 border-[#ff5636] text-[#ff5636] hover:bg-orange-50 font-bold disabled:opacity-50"
               onClick={() => addItem(product, currentVariant)}
             >
               <ShoppingCart className="w-5 h-5 mr-2" />
