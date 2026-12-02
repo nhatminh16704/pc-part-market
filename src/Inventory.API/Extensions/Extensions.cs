@@ -28,7 +28,7 @@ public static class Extensions
                 o.UseBusOutbox();
             });
 
-            x.AddConsumer<OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
+            x.AddConsumer<OrderStatusChangedToPendingIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
             x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
             x.AddConsumer<ProductVariantSyncedIntegrationEventHandler>();

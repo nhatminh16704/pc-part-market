@@ -1,15 +1,15 @@
 namespace eShop.Ordering.API.Application.DomainEventHandlers;
 
-public class OrderStatusChangedToAwaitingValidationDomainEventHandler
-    : INotificationHandler<OrderStatusChangedToAwaitingValidationDomainEvent>
+public class OrderStatusChangedToPendingDomainEventHandler
+    : INotificationHandler<OrderStatusChangedToPendingDomainEvent>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ILogger _logger;
     private readonly IPublishEndpoint _publishEndpoint;
 
-    public OrderStatusChangedToAwaitingValidationDomainEventHandler(
+    public OrderStatusChangedToPendingDomainEventHandler(
         IOrderRepository orderRepository,
-        ILogger<OrderStatusChangedToAwaitingValidationDomainEventHandler> logger,
+        ILogger<OrderStatusChangedToPendingDomainEventHandler> logger,
         IPublishEndpoint publishEndpoint)
     {
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
@@ -17,9 +17,9 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler
         _publishEndpoint = publishEndpoint ?? throw new ArgumentNullException(nameof(publishEndpoint));
     }
 
-    public async Task Handle(OrderStatusChangedToAwaitingValidationDomainEvent domainEvent, CancellationToken cancellationToken)
+    public async Task Handle(OrderStatusChangedToPendingDomainEvent domainEvent, CancellationToken cancellationToken)
     {
-        OrderingApiTrace.LogOrderStatusUpdated(_logger, domainEvent.OrderId, OrderStatus.AwaitingValidation);
+        OrderingApiTrace.LogOrderStatusUpdated(_logger, domainEvent.OrderId, OrderStatus.Pending);
 
         var order = await _orderRepository.GetAsync(domainEvent.OrderId);
         if (order is null) return;
@@ -27,7 +27,7 @@ public class OrderStatusChangedToAwaitingValidationDomainEventHandler
         var orderStockList = domainEvent.OrderItems
             .Select(orderItem => new OrderStockItem(orderItem.ProductId, orderItem.VariantId, orderItem.Units));
 
-        var integrationEvent = new OrderStatusChangedToAwaitingValidationIntegrationEvent(
+        var integrationEvent = new OrderStatusChangedToPendingIntegrationEvent(
             order.Id,
             order.OrderStatus,
             order.Address.ReceiverName,

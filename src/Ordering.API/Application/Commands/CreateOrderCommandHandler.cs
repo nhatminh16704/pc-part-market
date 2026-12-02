@@ -55,7 +55,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
         _logger.LogInformation("Creating Order - Order: {@Order}", order);
 
         _orderRepository.Add(order);
-        order.SetAwaitingValidationStatus();
+        order.RequestStockValidation();
 
         return await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
     }

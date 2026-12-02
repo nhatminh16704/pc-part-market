@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
-public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
+public class OrderStatusChangedToPendingIntegrationEventHandler(
     InventoryContext inventoryContext,
-    ILogger<OrderStatusChangedToAwaitingValidationIntegrationEventHandler> logger) :
-    IConsumer<OrderStatusChangedToAwaitingValidationIntegrationEvent>
+    ILogger<OrderStatusChangedToPendingIntegrationEventHandler> logger) :
+    IConsumer<OrderStatusChangedToPendingIntegrationEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStatusChangedToAwaitingValidationIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderStatusChangedToPendingIntegrationEvent> context)
     {
         var @event = context.Message;
         var ct = context.CancellationToken;

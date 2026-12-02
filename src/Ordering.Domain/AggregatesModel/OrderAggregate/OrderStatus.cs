@@ -5,8 +5,7 @@ namespace eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum OrderStatus
 {
-    Submitted = 1,
-    AwaitingValidation = 2,
+    Pending = 1,
     StockConfirmed = 3,
     Paid = 4,
     Shipped = 5,

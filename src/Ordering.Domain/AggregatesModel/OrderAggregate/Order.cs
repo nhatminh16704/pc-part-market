@@ -59,12 +59,12 @@ public class Order : Entity, IAggregateRoot
         Address = address ?? throw new ArgumentNullException(nameof(address));
         PaymentMethod = paymentMethod;
         PaymentStatus = PaymentStatus.Unpaid;
-        OrderStatus = OrderStatus.Submitted;
+        OrderStatus = OrderStatus.Pending;
         OrderDate = DateTime.UtcNow;
         OrderNumber = GenerateOrderNumber(OrderDate);
         Description = description;
 
-        RecordStatusChange(null, OrderStatus.Submitted, "Order submitted.", customerId.ToString());
+        RecordStatusChange(null, OrderStatus.Pending, "Order created.", customerId.ToString());
         AddDomainEvent(new OrderStartedDomainEvent(this, customerId));
     }
 
@@ -96,20 +96,17 @@ public class Order : Entity, IAggregateRoot
         }
     }
 
-    public void SetAwaitingValidationStatus()
+    public void RequestStockValidation()
     {
-        if (OrderStatus == OrderStatus.Submitted)
+        if (OrderStatus == OrderStatus.Pending)
         {
-            var prev = OrderStatus;
-            AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
-            OrderStatus = OrderStatus.AwaitingValidation;
-            RecordStatusChange(prev, OrderStatus.AwaitingValidation, "Awaiting stock validation.");
+            AddDomainEvent(new OrderStatusChangedToPendingDomainEvent(Id, _orderItems));
         }
     }
 
     public void SetStockConfirmedStatus()
     {
-        if (OrderStatus == OrderStatus.AwaitingValidation)
+        if (OrderStatus == OrderStatus.Pending)
         {
             var prev = OrderStatus;
             AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
@@ -194,7 +191,7 @@ public class Order : Entity, IAggregateRoot
 
     public void SetCancelledStatusWhenStockIsRejected(IEnumerable<Guid> orderStockRejectedVariants)
     {
-        if (OrderStatus == OrderStatus.AwaitingValidation)
+        if (OrderStatus == OrderStatus.Pending)
         {
             var prev = OrderStatus;
             OrderStatus = OrderStatus.Cancelled;
