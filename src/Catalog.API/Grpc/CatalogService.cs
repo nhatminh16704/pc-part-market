@@ -27,7 +27,6 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             Id = variant.Id.ToString(),
             ProductId = variant.ProductId.ToString(),
             Price = variant.Price,
-            Quantity = variant.Quantity,
             Sku = variant.Sku ?? string.Empty,
             Model = variant.Model ?? string.Empty,
             ImageUrl = variant.ImageUrl ?? string.Empty

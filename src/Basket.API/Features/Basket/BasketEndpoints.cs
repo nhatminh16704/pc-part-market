@@ -82,10 +82,18 @@ public static class BasketEndpoints
         HttpContext httpContext,
         IBasketRepository repository,
         ICatalogApiClient catalogClient,
+        IInventoryApiClient inventoryClient,
         CancellationToken cancellationToken)
     {
         var buyerId = ResolveBuyerId(httpContext);
         var basket = await repository.GetBasketAsync(buyerId) ?? new CustomerBasket(buyerId);
+
+        var variantIds = request.Items
+            .Where(i => i.Quantity >= 1)
+            .Select(i => i.VariantId)
+            .Distinct()
+            .ToList();
+        var availability = await inventoryClient.GetAvailabilityAsync(variantIds, cancellationToken);
 
         foreach (var reqItem in request.Items)
         {
@@ -97,7 +105,8 @@ public static class BasketEndpoints
             var product = await catalogClient.GetProductAsync(variant.ProductId, cancellationToken);
             var existing = basket.Items.FirstOrDefault(i => i.ProductId == reqItem.ProductId && i.VariantId == reqItem.VariantId);
 
-            var availableQty = Math.Min(reqItem.Quantity, Math.Max(1, variant.Quantity));
+            var stockQty = availability.GetValueOrDefault(reqItem.VariantId, 0);
+            var availableQty = Math.Min(reqItem.Quantity, Math.Max(1, stockQty));
 
             if (existing is not null)
             {
@@ -133,6 +142,7 @@ public static class BasketEndpoints
         HttpContext httpContext,
         IBasketRepository repository,
         ICatalogApiClient catalogClient,
+        IInventoryApiClient inventoryClient,
         CancellationToken cancellationToken)
     {
         if (request.Quantity < 1)
@@ -146,7 +156,9 @@ public static class BasketEndpoints
             return Results.NotFound(new { message = $"Product variant '{request.VariantId}' was not found in catalog." });
         }
 
-        if (variant.Quantity <= 0)
+        var availability = await inventoryClient.GetAvailabilityAsync([request.VariantId], cancellationToken);
+        var stockQty = availability.GetValueOrDefault(request.VariantId, 0);
+        if (stockQty <= 0)
         {
             return Results.BadRequest(new { message = "Sản phẩm này hiện đang hết hàng." });
         }
@@ -158,7 +170,7 @@ public static class BasketEndpoints
         if (existingItem is not null)
         {
             var nextQty = existingItem.Quantity + request.Quantity;
-            existingItem.Quantity = Math.Min(nextQty, variant.Quantity);
+            existingItem.Quantity = Math.Min(nextQty, stockQty);
 
             if (existingItem.UnitPrice != variant.Price)
             {
@@ -169,7 +181,7 @@ public static class BasketEndpoints
         else
         {
             var product = await catalogClient.GetProductAsync(variant.ProductId, cancellationToken);
-            var initialQty = Math.Min(request.Quantity, variant.Quantity);
+            var initialQty = Math.Min(request.Quantity, stockQty);
 
             basket.Items.Add(new BasketItem
             {
@@ -195,6 +207,7 @@ public static class BasketEndpoints
         HttpContext httpContext,
         IBasketRepository repository,
         ICatalogApiClient catalogClient,
+        IInventoryApiClient inventoryClient,
         CancellationToken cancellationToken)
     {
         var buyerId = ResolveBuyerId(httpContext);
@@ -219,7 +232,9 @@ public static class BasketEndpoints
             var variant = await catalogClient.GetVariantAsync(variantId, cancellationToken);
             if (variant is not null)
             {
-                item.Quantity = Math.Min(request.Quantity, Math.Max(1, variant.Quantity));
+                var availability = await inventoryClient.GetAvailabilityAsync([variantId], cancellationToken);
+                var stockQty = availability.GetValueOrDefault(variantId, 0);
+                item.Quantity = Math.Min(request.Quantity, Math.Max(1, stockQty));
                 if (item.UnitPrice != variant.Price)
                 {
                     item.OldUnitPrice = item.UnitPrice;

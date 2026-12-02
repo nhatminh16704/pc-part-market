@@ -17,10 +17,9 @@ message CatalogVariantResponse {
     string id = 1;
     string product_id = 2;
     int64 price = 3;
-    int32 quantity = 4;
-    string sku = 5;
-    string model = 6;
-    string image_url = 7;
+    string sku = 4;
+    string model = 5;
+    string image_url = 6;
 }
 
 message GetProductByIdRequest {

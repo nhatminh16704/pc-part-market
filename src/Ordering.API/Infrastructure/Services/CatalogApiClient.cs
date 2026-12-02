@@ -15,7 +15,6 @@ public record CatalogVariantDto(
     Guid Id,
     Guid ProductId,
     long Price,
-    int Quantity,
     string Sku,
     string? Model,
     string? ImageUrl
@@ -42,7 +41,6 @@ public class CatalogGrpcClient(
                 Guid.Parse(response.Id),
                 Guid.Parse(response.ProductId),
                 response.Price,
-                response.Quantity,
                 response.Sku,
                 string.IsNullOrEmpty(response.Model) ? null : response.Model,
                 string.IsNullOrEmpty(response.ImageUrl) ? null : response.ImageUrl

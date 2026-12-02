@@ -25,6 +25,10 @@ public static class Extensions
 #pragma warning restore EXTEXP0001
 
         builder.Services.AddScoped<ICatalogApiClient, CatalogGrpcClient>();
+        builder.Services.AddHttpClient<IInventoryApiClient, InventoryHttpClient>(client =>
+        {
+            client.BaseAddress = new Uri("http://inventory-api");
+        });
 
         builder.AddMassTransitEventBus("eventbus", x =>
         {
