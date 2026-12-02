@@ -11,6 +11,10 @@ public class CatalogContext : DbContext
     public required DbSet<Product> Products { get; set; }
     public required DbSet<ProductVariant> ProductVariants { get; set; }
     public required DbSet<ProductImage> ProductImages { get; set; }
+    public required DbSet<StockItem> StockItems { get; set; }
+    public required DbSet<StockReservation> StockReservations { get; set; }
+    public required DbSet<StockReservationItem> StockReservationItems { get; set; }
+    public required DbSet<StockMovement> StockMovements { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -19,6 +23,10 @@ public class CatalogContext : DbContext
         builder.ApplyConfiguration(new ProductEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductVariantEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductImageEntityTypeConfiguration());
+        builder.ApplyConfiguration(new StockItemEntityTypeConfiguration());
+        builder.ApplyConfiguration(new StockReservationEntityTypeConfiguration());
+        builder.ApplyConfiguration(new StockReservationItemEntityTypeConfiguration());
+        builder.ApplyConfiguration(new StockMovementEntityTypeConfiguration());
 
         // Add MassTransit outbox tables to this context
         builder.AddInboxStateEntity();
