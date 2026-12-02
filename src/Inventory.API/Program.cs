@@ -1,4 +1,5 @@
 using eShop.Inventory.API.Extensions;
+using eShop.Inventory.API.Features.Inventory;
 using eShop.ServiceDefaults;
 using Scalar.AspNetCore;
 
@@ -21,4 +22,7 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapInventoryEndpoints();
+
 app.Run();
+
