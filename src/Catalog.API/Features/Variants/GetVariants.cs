@@ -4,6 +4,8 @@ using eShop.Catalog.API.Common;
 
 namespace eShop.Catalog.API.Features.Variants;
 
+public record VariantSyncDto(Guid VariantId, string Sku, string Status);
+
 public static class GetVariantsHandler
 {
     public static async Task<Ok<List<ProductVariant>>> ByProductId(
@@ -41,5 +43,19 @@ public static class GetVariantsHandler
             cancellationToken: cancellationToken);
 
         return variant is null ? TypedResults.NotFound() : TypedResults.Ok(variant);
+    }
+
+    public static async Task<Ok<List<VariantSyncDto>>> ForSync(
+        CatalogContext context,
+        CancellationToken cancellationToken)
+    {
+        var variants = await context.ProductVariants
+            .AsNoTracking()
+            .Where(v => v.Status != EntityStatus.Deleted)
+            .OrderBy(v => v.Id)
+            .Select(v => new VariantSyncDto(v.Id, v.Sku, v.Status))
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Ok(variants);
     }
 }

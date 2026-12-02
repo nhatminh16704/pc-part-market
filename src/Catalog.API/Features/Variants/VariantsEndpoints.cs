@@ -14,6 +14,11 @@ public static class VariantsEndpoints
             .WithDescription("Get all variants for a given product.")
             .WithTags("Variants");
 
+        api.MapGet("/variants/sync", GetVariantsHandler.ForSync)
+            .WithName("SyncVariants")
+            .WithSummary("List all non-deleted variants for inventory sync")
+            .WithTags("Variants");
+
         api.MapGet("/variants/{id:guid}", GetVariantsHandler.ById)
             .WithName("GetVariantById")
             .WithSummary("Get variant by ID")

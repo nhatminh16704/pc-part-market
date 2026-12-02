@@ -41,6 +41,7 @@ public static class UpdateVariantHandler
 {
     public static async Task<Results<Ok<ProductVariant>, NotFound, ValidationProblem>> Handle(
         CatalogContext context,
+        [Microsoft.AspNetCore.Mvc.FromServices] IPublishEndpoint publishEndpoint,
         ICacheInvalidator invalidator,
         Guid id,
         UpdateVariantRequest request,
@@ -73,6 +74,9 @@ public static class UpdateVariantHandler
         existing.Status = string.IsNullOrWhiteSpace(request.Status) ? existing.Status : request.Status;
         existing.UpdatedAt = DateTime.UtcNow;
 
+        await publishEndpoint.Publish(
+            new ProductVariantSyncedIntegrationEvent(existing.Id, existing.Sku, existing.Quantity),
+            cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 
         // Invalidate parent product detail, variant list, and catalog listings

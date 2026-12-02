@@ -43,6 +43,7 @@ public static class CreateVariantHandler
 {
     public static async Task<Results<Created<ProductVariant>, NotFound, ValidationProblem>> Handle(
         CatalogContext context,
+        [Microsoft.AspNetCore.Mvc.FromServices] IPublishEndpoint publishEndpoint,
         ICacheInvalidator invalidator,
         Guid productId,
         CreateVariantRequest request,
@@ -72,6 +73,9 @@ public static class CreateVariantHandler
         };
 
         context.ProductVariants.Add(variant);
+        await publishEndpoint.Publish(
+            new ProductVariantSyncedIntegrationEvent(variant.Id, variant.Sku, variant.Quantity),
+            cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 
         // Invalidate parent product detail, variant list, and catalog listings
