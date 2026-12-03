@@ -24,7 +24,7 @@ public class OrderShippedDomainEventHandler
         var order = await _orderRepository.GetAsync(domainEvent.Order.Id);
         if (order is null) return;
 
-        var integrationEvent = new OrderStatusChangedToShippedIntegrationEvent(
+        var integrationEvent = new OrderShippedEvent(
             order.Id,
             order.OrderStatus,
             order.Address.ReceiverName,

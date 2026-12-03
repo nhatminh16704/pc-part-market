@@ -1,11 +1,12 @@
 namespace eShop.Contracts;
 
-public record OrderStatusChangedToShippedIntegrationEvent(
+public record OrderAwaitingPaymentEvent(
     int OrderId,
     string? OrderStatus = null,
     string? BuyerName = null,
     string? BuyerIdentityGuid = null) : IntegrationEvent
 {
-    public OrderStatusChangedToShippedIntegrationEvent(int orderId, object orderStatus, string buyerName, string buyerIdentityGuid)
+    public OrderAwaitingPaymentEvent(int orderId, object orderStatus, string buyerName, string buyerIdentityGuid)
         : this(orderId, orderStatus?.ToString(), buyerName, buyerIdentityGuid) { }
 }
+

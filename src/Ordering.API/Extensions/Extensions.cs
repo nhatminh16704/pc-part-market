@@ -36,10 +36,10 @@ internal static class Extensions
                 cfg.UseEntityFrameworkOutbox<OrderingContext>(context);
             });
 
-            x.AddConsumer<OrderStockConfirmedIntegrationEventHandler>();
-            x.AddConsumer<OrderStockRejectedIntegrationEventHandler>();
-            x.AddConsumer<OrderPaymentFailedIntegrationEventHandler>();
-            x.AddConsumer<OrderPaymentSucceededIntegrationEventHandler>();
+            x.AddConsumer<OrderStockConfirmedConsumer>();
+            x.AddConsumer<OrderStockRejectedConsumer>();
+            x.AddConsumer<OrderPaymentFailedConsumer>();
+            x.AddConsumer<OrderPaymentSucceededConsumer>();
         });
 
         services.AddHttpContextAccessor();

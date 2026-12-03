@@ -72,7 +72,7 @@ public static class RegisterEndpoint
 
             if (Guid.TryParse(user.Id, out var userGuid))
             {
-                await publishEndpoint.Publish(new UserRegisteredIntegrationEvent(
+                await publishEndpoint.Publish(new UserRegisteredEvent(
                     UserId: userGuid,
                     Email: user.Email!,
                     FirstName: string.IsNullOrWhiteSpace(request.FirstName) ? null : request.FirstName.Trim(),

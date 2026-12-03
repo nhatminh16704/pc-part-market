@@ -1,6 +1,7 @@
 namespace eShop.Contracts;
 
-public record ProductPriceChangedIntegrationEvent(
+public record ProductPriceChangedEvent(
     int ProductId,
     decimal NewPrice,
     decimal OldPrice) : IntegrationEvent;
+

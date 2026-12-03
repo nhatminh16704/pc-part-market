@@ -3,17 +3,17 @@ using eShop.Contracts;
 
 namespace eShop.Ordering.API.Application.IntegrationEvents.EventHandling;
 
-public class OrderStockConfirmedIntegrationEventHandler(
+public class OrderPaymentSucceededConsumer(
     IMediator mediator,
-    ILogger<OrderStockConfirmedIntegrationEventHandler> logger) :
-    IConsumer<OrderStockConfirmedIntegrationEvent>
+    ILogger<OrderPaymentSucceededConsumer> logger) :
+    IConsumer<OrderPaymentSucceededEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStockConfirmedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderPaymentSucceededEvent> context)
     {
         var @event = context.Message;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
 
-        var command = new SetStockConfirmedOrderStatusCommand(@event.OrderId);
+        var command = new SetPaidOrderStatusCommand(@event.OrderId);
 
         logger.LogInformation(
             "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
@@ -25,3 +25,4 @@ public class OrderStockConfirmedIntegrationEventHandler(
         await mediator.Send(command);
     }
 }
+

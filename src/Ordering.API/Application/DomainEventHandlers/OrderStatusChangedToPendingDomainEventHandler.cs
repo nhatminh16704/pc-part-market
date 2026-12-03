@@ -27,7 +27,7 @@ public class OrderStatusChangedToPendingDomainEventHandler
         var orderStockList = domainEvent.OrderItems
             .Select(orderItem => new OrderStockItem(orderItem.ProductId, orderItem.VariantId, orderItem.Units));
 
-        var integrationEvent = new OrderStatusChangedToPendingIntegrationEvent(
+        var integrationEvent = new OrderCreatedEvent(
             order.Id,
             order.OrderStatus,
             order.Address.ReceiverName,
@@ -37,3 +37,4 @@ public class OrderStatusChangedToPendingDomainEventHandler
         await _publishEndpoint.Publish(integrationEvent, cancellationToken);
     }
 }
+

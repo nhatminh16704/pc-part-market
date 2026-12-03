@@ -70,7 +70,7 @@ public static class UpdateVariantHandler
         existing.UpdatedAt = DateTime.UtcNow;
 
         await publishEndpoint.Publish(
-            new ProductVariantSyncedIntegrationEvent(existing.Id, existing.Sku, 0),
+            new ProductVariantSyncedEvent(existing.Id, existing.Sku, 0),
             cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 

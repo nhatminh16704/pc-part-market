@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
-public class OrderStatusChangedToPendingIntegrationEventHandler(
+public class ReserveStockConsumer(
     InventoryContext inventoryContext,
-    ILogger<OrderStatusChangedToPendingIntegrationEventHandler> logger) :
-    IConsumer<OrderStatusChangedToPendingIntegrationEvent>
+    ILogger<ReserveStockConsumer> logger) :
+    IConsumer<OrderCreatedEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStatusChangedToPendingIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderCreatedEvent> context)
     {
         var @event = context.Message;
         var ct = context.CancellationToken;
@@ -26,7 +26,7 @@ public class OrderStatusChangedToPendingIntegrationEventHandler(
             var alreadyConfirmed = existingReservation.Status is StockReservationStatus.Reserved or StockReservationStatus.Committed;
             if (alreadyConfirmed)
             {
-                await context.Publish(new OrderStockConfirmedIntegrationEvent(@event.OrderId), ct);
+                await context.Publish(new OrderStockConfirmedEvent(@event.OrderId), ct);
             }
             return;
         }
@@ -94,7 +94,7 @@ public class OrderStatusChangedToPendingIntegrationEventHandler(
             }
 
             await context.Publish(
-                new OrderStockRejectedIntegrationEvent(@event.OrderId, confirmedOrderStockItems),
+                new OrderStockRejectedEvent(@event.OrderId, confirmedOrderStockItems),
                 ct);
             return;
         }
@@ -114,6 +114,7 @@ public class OrderStatusChangedToPendingIntegrationEventHandler(
         inventoryContext.StockReservations.Add(reservation);
         inventoryContext.StockMovements.AddRange(movements);
 
-        await context.Publish(new OrderStockConfirmedIntegrationEvent(@event.OrderId), ct);
+        await context.Publish(new OrderStockConfirmedEvent(@event.OrderId), ct);
     }
 }
+

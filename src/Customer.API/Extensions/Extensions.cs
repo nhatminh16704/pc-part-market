@@ -31,7 +31,7 @@ public static class Extensions
                 o.UseBusOutbox();
             });
 
-            x.AddConsumer<UserRegisteredIntegrationEventConsumer>();
+            x.AddConsumer<UserRegisteredConsumer>();
 
             x.AddConfigureEndpointsCallback((context, name, cfg) =>
             {

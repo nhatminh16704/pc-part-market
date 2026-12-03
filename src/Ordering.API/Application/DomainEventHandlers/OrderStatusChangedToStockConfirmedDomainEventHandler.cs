@@ -22,14 +22,26 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
         OrderingApiTrace.LogOrderStatusUpdated(_logger, domainEvent.OrderId, OrderStatus.StockConfirmed);
 
         var order = await _orderRepository.GetAsync(domainEvent.OrderId);
-        if (order is null || order.PaymentMethod != PaymentMethod.STRIPE) return;
+        if (order is null) return;
 
-        var integrationEvent = new OrderStatusChangedToStockConfirmedIntegrationEvent(
-            order.Id,
-            order.OrderStatus,
-            order.Address.ReceiverName,
-            order.CustomerId.ToString());
+        if (order.PaymentMethod == PaymentMethod.STRIPE)
+        {
+            var integrationEvent = new OrderAwaitingPaymentEvent(
+                order.Id,
+                order.OrderStatus,
+                order.Address.ReceiverName,
+                order.CustomerId.ToString());
 
-        await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+            await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+            return;
+        }
+
+        if (order.ClearBasket)
+        {
+            var variantIds = order.OrderItems.Select(i => i.VariantId).Distinct().ToList();
+            await _publishEndpoint.Publish(
+                new ClearBasketEvent(order.CustomerId.ToString(), variantIds),
+                cancellationToken);
+        }
     }
 }

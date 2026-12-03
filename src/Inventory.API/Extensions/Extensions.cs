@@ -28,10 +28,10 @@ public static class Extensions
                 o.UseBusOutbox();
             });
 
-            x.AddConsumer<OrderStatusChangedToPendingIntegrationEventHandler>();
-            x.AddConsumer<OrderStatusChangedToPaidIntegrationEventHandler>();
-            x.AddConsumer<OrderStatusChangedToCancelledIntegrationEventHandler>();
-            x.AddConsumer<ProductVariantSyncedIntegrationEventHandler>();
+            x.AddConsumer<ReserveStockConsumer>();
+            x.AddConsumer<CommitStockConsumer>();
+            x.AddConsumer<ReleaseStockConsumer>();
+            x.AddConsumer<ProductVariantSyncedConsumer>();
 
             x.AddConfigureEndpointsCallback((context, name, cfg) =>
             {

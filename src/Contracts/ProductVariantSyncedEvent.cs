@@ -1,6 +1,7 @@
 namespace eShop.Contracts;
 
-public record ProductVariantSyncedIntegrationEvent(
+public record ProductVariantSyncedEvent(
     Guid VariantId,
     string Sku,
     int InitialQuantity) : IntegrationEvent;
+

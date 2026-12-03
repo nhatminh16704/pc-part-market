@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
-public class OrderStatusChangedToPaidIntegrationEventHandler(
+public class CommitStockConsumer(
     InventoryContext inventoryContext,
-    ILogger<OrderStatusChangedToPaidIntegrationEventHandler> logger) :
-    IConsumer<OrderStatusChangedToPaidIntegrationEvent>
+    ILogger<CommitStockConsumer> logger) :
+    IConsumer<OrderPaidEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStatusChangedToPaidIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderPaidEvent> context)
     {
         var @event = context.Message;
         var ct = context.CancellationToken;
@@ -71,3 +71,4 @@ public class OrderStatusChangedToPaidIntegrationEventHandler(
         await inventoryContext.SaveChangesAsync(ct);
     }
 }
+

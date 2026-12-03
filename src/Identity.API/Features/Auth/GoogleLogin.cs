@@ -104,7 +104,7 @@ public static class GoogleLoginEndpoint
 
                 if (Guid.TryParse(user.Id, out var userGuid))
                 {
-                    await publishEndpoint.Publish(new UserRegisteredIntegrationEvent(
+                    await publishEndpoint.Publish(new UserRegisteredEvent(
                         UserId: userGuid,
                         Email: user.Email!,
                         FirstName: payload.GivenName,

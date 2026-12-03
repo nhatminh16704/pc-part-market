@@ -32,7 +32,7 @@ public static class Extensions
 
         builder.AddMassTransitEventBus("eventbus", x =>
         {
-            x.AddConsumer<OrderStartedIntegrationEventHandler>();
+            x.AddConsumer<ClearBasketConsumer>();
         });
     }
 }

@@ -24,7 +24,7 @@ public partial class OrderCancelledDomainEventHandler
         var order = await _orderRepository.GetAsync(domainEvent.Order.Id);
         if (order is null) return;
 
-        var integrationEvent = new OrderStatusChangedToCancelledIntegrationEvent(
+        var integrationEvent = new OrderCancelledEvent(
             order.Id,
             order.OrderStatus,
             order.Address.ReceiverName,

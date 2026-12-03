@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
-public class ProductVariantSyncedIntegrationEventHandler(
+public class ProductVariantSyncedConsumer(
     InventoryContext inventoryContext,
-    ILogger<ProductVariantSyncedIntegrationEventHandler> logger) :
-    IConsumer<ProductVariantSyncedIntegrationEvent>
+    ILogger<ProductVariantSyncedConsumer> logger) :
+    IConsumer<ProductVariantSyncedEvent>
 {
-    public async Task Consume(ConsumeContext<ProductVariantSyncedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<ProductVariantSyncedEvent> context)
     {
         var @event = context.Message;
         var ct = context.CancellationToken;
@@ -57,3 +57,4 @@ public class ProductVariantSyncedIntegrationEventHandler(
         await inventoryContext.SaveChangesAsync(ct);
     }
 }
+

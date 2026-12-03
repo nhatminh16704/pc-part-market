@@ -3,11 +3,11 @@ using eShop.Contracts;
 
 namespace eShop.Ordering.API.Application.IntegrationEvents.EventHandling;
 
-public class OrderStockRejectedIntegrationEventHandler(
+public class OrderStockRejectedConsumer(
     IMediator mediator,
-    ILogger<OrderStockRejectedIntegrationEventHandler> logger) : IConsumer<OrderStockRejectedIntegrationEvent>
+    ILogger<OrderStockRejectedConsumer> logger) : IConsumer<OrderStockRejectedEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStockRejectedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderStockRejectedEvent> context)
     {
         var @event = context.Message;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
@@ -29,3 +29,4 @@ public class OrderStockRejectedIntegrationEventHandler(
         await mediator.Send(command);
     }
 }
+

@@ -1,5 +1,6 @@
 namespace eShop.Contracts;
 
-public record OrderStartedIntegrationEvent(
+public record ClearBasketEvent(
     string UserId,
     IReadOnlyCollection<Guid>? VariantIds = null) : IntegrationEvent;
+

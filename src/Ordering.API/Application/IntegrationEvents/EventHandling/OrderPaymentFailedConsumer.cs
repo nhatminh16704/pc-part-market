@@ -3,12 +3,12 @@ using eShop.Contracts;
 
 namespace eShop.Ordering.API.Application.IntegrationEvents.EventHandling;
 
-public class OrderPaymentFailedIntegrationEventHandler(
+public class OrderPaymentFailedConsumer(
     IMediator mediator,
-    ILogger<OrderPaymentFailedIntegrationEventHandler> logger) :
-    IConsumer<OrderPaymentFailedIntegrationEvent>
+    ILogger<OrderPaymentFailedConsumer> logger) :
+    IConsumer<OrderPaymentFailedEvent>
 {
-    public async Task Consume(ConsumeContext<OrderPaymentFailedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<OrderPaymentFailedEvent> context)
     {
         var @event = context.Message;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
@@ -25,3 +25,4 @@ public class OrderPaymentFailedIntegrationEventHandler(
         await mediator.Send(command);
     }
 }
+

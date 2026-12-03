@@ -26,7 +26,7 @@ public class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler<O
         var orderStockList = domainEvent.OrderItems
             .Select(orderItem => new OrderStockItem(orderItem.ProductId, orderItem.VariantId, orderItem.Units));
 
-        var integrationEvent = new OrderStatusChangedToPaidIntegrationEvent(
+        var integrationEvent = new OrderPaidEvent(
             domainEvent.OrderId,
             order.OrderStatus,
             order.Address.ReceiverName,
@@ -34,5 +34,13 @@ public class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler<O
             orderStockList);
 
         await _publishEndpoint.Publish(integrationEvent, cancellationToken);
+
+        if (order.PaymentMethod == PaymentMethod.STRIPE && order.ClearBasket)
+        {
+            var variantIds = domainEvent.OrderItems.Select(i => i.VariantId).Distinct().ToList();
+            await _publishEndpoint.Publish(
+                new ClearBasketEvent(order.CustomerId.ToString(), variantIds),
+                cancellationToken);
+        }
     }
 }

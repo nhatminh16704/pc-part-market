@@ -1,6 +1,6 @@
 namespace eShop.Contracts;
 
-public record UserRegisteredIntegrationEvent(
+public record UserRegisteredEvent(
     Guid UserId,
     string Email,
     string? FirstName = null,
@@ -8,3 +8,4 @@ public record UserRegisteredIntegrationEvent(
     string? PhoneNumber = null,
     string? AvatarUrl = null
 ) : IntegrationEvent;
+

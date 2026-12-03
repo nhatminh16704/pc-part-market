@@ -73,7 +73,7 @@ public static class CreateVariantHandler
 
         context.ProductVariants.Add(variant);
         await publishEndpoint.Publish(
-            new ProductVariantSyncedIntegrationEvent(variant.Id, variant.Sku, request.InitialQuantity),
+            new ProductVariantSyncedEvent(variant.Id, variant.Sku, request.InitialQuantity),
             cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 

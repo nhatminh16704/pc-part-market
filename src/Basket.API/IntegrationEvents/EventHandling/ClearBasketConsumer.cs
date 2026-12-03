@@ -4,11 +4,11 @@ using eShop.Contracts;
 
 namespace eShop.Basket.API.IntegrationEvents.EventHandling;
 
-public class OrderStartedIntegrationEventHandler(
+public class ClearBasketConsumer(
     IBasketRepository repository,
-    ILogger<OrderStartedIntegrationEventHandler> logger) : IConsumer<OrderStartedIntegrationEvent>
+    ILogger<ClearBasketConsumer> logger) : IConsumer<ClearBasketEvent>
 {
-    public async Task Consume(ConsumeContext<OrderStartedIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<ClearBasketEvent> context)
     {
         var @event = context.Message;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
@@ -43,3 +43,4 @@ public class OrderStartedIntegrationEventHandler(
         }
     }
 }
+

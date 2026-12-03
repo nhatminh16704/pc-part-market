@@ -7,7 +7,7 @@ builder.AddServiceDefaults();
 
 builder.AddMassTransitEventBus("EventBus", x =>
 {
-    x.AddConsumer<OrderStatusChangedToStockConfirmedIntegrationEventHandler>();
+    x.AddConsumer<ProcessOrderPaymentConsumer>();
 });
 
 builder.Services.AddOptions<PaymentOptions>()

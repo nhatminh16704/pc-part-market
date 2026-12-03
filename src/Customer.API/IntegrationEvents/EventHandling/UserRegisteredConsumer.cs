@@ -6,12 +6,12 @@ using Npgsql;
 
 namespace eShop.Customer.API.IntegrationEvents.EventHandling;
 
-public class UserRegisteredIntegrationEventConsumer(
+public class UserRegisteredConsumer(
     CustomerContext db,
-    ILogger<UserRegisteredIntegrationEventConsumer> logger)
-    : IConsumer<UserRegisteredIntegrationEvent>
+    ILogger<UserRegisteredConsumer> logger)
+    : IConsumer<UserRegisteredEvent>
 {
-    public async Task Consume(ConsumeContext<UserRegisteredIntegrationEvent> context)
+    public async Task Consume(ConsumeContext<UserRegisteredEvent> context)
     {
         var msg = context.Message;
         var ct = context.CancellationToken;
@@ -36,7 +36,7 @@ public class UserRegisteredIntegrationEventConsumer(
             try
             {
                 await db.SaveChangesAsync(ct);
-                logger.LogInformation("Created customer profile from UserRegisteredIntegrationEvent for {CustomerId}", msg.UserId);
+                logger.LogInformation("Created customer profile from UserRegisteredEvent for {CustomerId}", msg.UserId);
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
@@ -55,12 +55,12 @@ public class UserRegisteredIntegrationEventConsumer(
             if (PatchMissingFields(customer, msg))
             {
                 await db.SaveChangesAsync(ct);
-                logger.LogInformation("Patched missing customer profile fields from UserRegisteredIntegrationEvent for {CustomerId}", msg.UserId);
+                logger.LogInformation("Patched missing customer profile fields from UserRegisteredEvent for {CustomerId}", msg.UserId);
             }
         }
     }
 
-    private static bool PatchMissingFields(Model.Customer customer, UserRegisteredIntegrationEvent msg)
+    private static bool PatchMissingFields(Model.Customer customer, UserRegisteredEvent msg)
     {
         var changed = false;
 
@@ -96,3 +96,4 @@ public class UserRegisteredIntegrationEventConsumer(
         return changed;
     }
 }
+
