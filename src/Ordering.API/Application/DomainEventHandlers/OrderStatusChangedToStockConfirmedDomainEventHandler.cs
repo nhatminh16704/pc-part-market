@@ -22,7 +22,7 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
         OrderingApiTrace.LogOrderStatusUpdated(_logger, domainEvent.OrderId, OrderStatus.StockConfirmed);
 
         var order = await _orderRepository.GetAsync(domainEvent.OrderId);
-        if (order is null) return;
+        if (order is null || order.PaymentMethod != PaymentMethod.STRIPE) return;
 
         var integrationEvent = new OrderStatusChangedToStockConfirmedIntegrationEvent(
             order.Id,
