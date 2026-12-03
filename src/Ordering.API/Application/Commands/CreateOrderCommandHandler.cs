@@ -20,14 +20,6 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
 
     public async Task<bool> Handle(CreateOrderCommand message, CancellationToken cancellationToken)
     {
-        if (message.ClearBasket)
-        {
-            var orderStartedIntegrationEvent = new OrderStartedIntegrationEvent(
-                message.CustomerId.ToString(),
-                message.OrderedVariantIds);
-            await _publishEndpoint.Publish(orderStartedIntegrationEvent, cancellationToken);
-        }
-
         var address = new Address(
             message.ReceiverName,
             message.ReceiverPhone,
@@ -37,7 +29,12 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
             message.StreetAddress,
             message.PostalCode);
 
-        var order = new Order(message.CustomerId, address, message.PaymentMethod, message.Description);
+        var order = new Order(
+            message.CustomerId,
+            address,
+            message.PaymentMethod,
+            message.Description,
+            message.ClearBasket);
 
         foreach (var item in message.OrderItems)
         {

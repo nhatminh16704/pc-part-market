@@ -26,6 +26,8 @@ public class Order : Entity, IAggregateRoot
 
     public DateTime? PaymentExpiresAt { get; private set; }
 
+    public bool ClearBasket { get; private set; } = true;
+
     public string? Description { get; private set; }
 
 #pragma warning disable CS0414
@@ -55,7 +57,7 @@ public class Order : Entity, IAggregateRoot
         _isDraft = false;
     }
 
-    public Order(Guid customerId, Address address, PaymentMethod paymentMethod, string? description = null) : this()
+    public Order(Guid customerId, Address address, PaymentMethod paymentMethod, string? description = null, bool clearBasket = true) : this()
     {
         CustomerId = customerId != Guid.Empty ? customerId : throw new OrderingDomainException("CustomerId is required.");
         Address = address ?? throw new ArgumentNullException(nameof(address));
@@ -65,6 +67,7 @@ public class Order : Entity, IAggregateRoot
         OrderDate = DateTime.UtcNow;
         OrderNumber = GenerateOrderNumber(OrderDate);
         Description = description;
+        ClearBasket = clearBasket;
 
         RecordStatusChange(null, OrderStatus.Pending, "Order created.", customerId.ToString());
         AddDomainEvent(new OrderStartedDomainEvent(this, customerId));

@@ -52,6 +52,10 @@ class OrderEntityTypeConfiguration : IEntityTypeConfiguration<Order>
             .HasMaxLength(30);
 
         orderConfiguration
+            .Property(o => o.ClearBasket)
+            .HasDefaultValue(true);
+
+        orderConfiguration
             .HasIndex(o => new { o.OrderStatus, o.PaymentMethod, o.PaymentExpiresAt })
             .HasDatabaseName("ix_orders_payment_expiry");
 
