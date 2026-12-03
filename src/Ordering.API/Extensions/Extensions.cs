@@ -44,6 +44,7 @@ internal static class Extensions
 
         services.AddHttpContextAccessor();
         services.AddTransient<IIdentityService, IdentityService>();
+        services.AddHostedService<ExpiredPaymentCleanupService>();
 
         // Configure mediatR
         services.AddMediatR(cfg =>
