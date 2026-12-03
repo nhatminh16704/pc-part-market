@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.UnitTests.Application;
+namespace eShop.Ordering.UnitTests.Application;
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using eShop.Ordering.API.Application.Queries;
@@ -60,8 +60,8 @@ public class OrdersWebApiTest
     [TestMethod]
     public async Task Ship_order_bad_request()
     {
-        _mediatorMock.Send(Arg.Any<IdentifiedCommand<CreateOrderCommand, bool>>(), default)
-            .Returns(Task.FromResult(true));
+        _mediatorMock.Send(Arg.Any<IdentifiedCommand<CreateOrderCommand, CreateOrderResult>>(), default)
+            .Returns(Task.FromResult(new CreateOrderResult(true)));
 
         var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
         var result = await OrdersApi.ShipOrderAsync(Guid.Empty, new ShipOrderCommand(1), orderServices);

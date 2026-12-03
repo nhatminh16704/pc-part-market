@@ -2,7 +2,7 @@ namespace eShop.Ordering.API.Application.Commands;
 
 using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 
-public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, bool>
+public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IPublishEndpoint _publishEndpoint;
@@ -18,7 +18,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<bool> Handle(CreateOrderCommand message, CancellationToken cancellationToken)
+    public async Task<CreateOrderResult> Handle(CreateOrderCommand message, CancellationToken cancellationToken)
     {
         var address = new Address(
             message.ReceiverName,
@@ -54,22 +54,25 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, boo
         _orderRepository.Add(order);
         order.RequestStockValidation();
 
-        return await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        var saved = await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        return saved
+            ? new CreateOrderResult(true, order.Id, order.OrderNumber)
+            : new CreateOrderResult(false);
     }
 }
 
-public class CreateOrderIdentifiedCommandHandler : IdentifiedCommandHandler<CreateOrderCommand, bool>
+public class CreateOrderIdentifiedCommandHandler : IdentifiedCommandHandler<CreateOrderCommand, CreateOrderResult>
 {
     public CreateOrderIdentifiedCommandHandler(
         IMediator mediator,
         IRequestManager requestManager,
-        ILogger<IdentifiedCommandHandler<CreateOrderCommand, bool>> logger)
+        ILogger<IdentifiedCommandHandler<CreateOrderCommand, CreateOrderResult>> logger)
         : base(mediator, requestManager, logger)
     {
     }
 
-    protected override bool CreateResultForDuplicateRequest()
+    protected override CreateOrderResult CreateResultForDuplicateRequest()
     {
-        return true;
+        return new CreateOrderResult(true);
     }
 }

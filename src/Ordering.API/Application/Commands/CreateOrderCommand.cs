@@ -4,8 +4,10 @@ namespace eShop.Ordering.API.Application.Commands;
 
 using eShop.Ordering.API.Application.Models;
 
+public record CreateOrderResult(bool Succeeded, int OrderId = 0, string OrderNumber = "");
+
 [DataContract]
-public class CreateOrderCommand : IRequest<bool>
+public class CreateOrderCommand : IRequest<CreateOrderResult>
 {
     [DataMember]
     private readonly List<OrderItemDTO> _orderItems;

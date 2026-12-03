@@ -261,22 +261,28 @@ public static class CheckoutSessionsApi
             clearBasket: session.Source == CheckoutSource.BASKET,
             orderedVariantIds: orderedVariantIds);
 
-        var identifiedCommand = new IdentifiedCommand<CreateOrderCommand, bool>(createOrderCommand, id);
-        var succeeded = await services.Mediator.Send(identifiedCommand, cancellationToken);
+        var identifiedCommand = new IdentifiedCommand<CreateOrderCommand, CreateOrderResult>(createOrderCommand, id);
+        var result = await services.Mediator.Send(identifiedCommand, cancellationToken);
 
-        if (!succeeded)
+        if (!result.Succeeded)
         {
             return TypedResults.Problem(title: "Failed to create order from checkout session.", statusCode: StatusCodes.Status500InternalServerError);
         }
 
         await sessionRepository.DeleteAsync(id, cancellationToken);
 
-        var orders = await services.Queries.GetOrdersFromUserAsync(customerId);
-        var latestOrder = orders.FirstOrDefault();
+        var orderId = result.OrderId;
+        var orderNumber = result.OrderNumber;
 
-        return TypedResults.Ok(new ConfirmCheckoutResponse(
-            latestOrder?.OrderId ?? 0,
-            latestOrder?.OrderNumber ?? string.Empty));
+        if (orderId == 0)
+        {
+            var orders = await services.Queries.GetOrdersFromUserAsync(customerId);
+            var latestOrder = orders.FirstOrDefault();
+            orderId = latestOrder?.OrderId ?? 0;
+            orderNumber = latestOrder?.OrderNumber ?? string.Empty;
+        }
+
+        return TypedResults.Ok(new ConfirmCheckoutResponse(orderId, orderNumber));
     }
 
     private static bool TryGetCustomerId(IIdentityService identityService, out Guid customerId)

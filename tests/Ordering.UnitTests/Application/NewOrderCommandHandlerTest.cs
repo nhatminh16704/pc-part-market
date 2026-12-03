@@ -31,7 +31,7 @@ public class NewOrderRequestHandlerTest
         var cltToken = new CancellationToken();
         var result = await handler.Handle(fakeOrderCmd, cltToken);
 
-        Assert.IsFalse(result);
+        Assert.IsFalse(result.Succeeded);
     }
 
     [TestMethod]

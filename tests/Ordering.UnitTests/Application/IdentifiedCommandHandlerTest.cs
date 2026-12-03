@@ -5,13 +5,13 @@ public class IdentifiedCommandHandlerTest
 {
     private readonly IRequestManager _requestManager;
     private readonly IMediator _mediator;
-    private readonly ILogger<IdentifiedCommandHandler<CreateOrderCommand, bool>> _loggerMock;
+    private readonly ILogger<IdentifiedCommandHandler<CreateOrderCommand, CreateOrderResult>> _loggerMock;
 
     public IdentifiedCommandHandlerTest()
     {
         _requestManager = Substitute.For<IRequestManager>();
         _mediator = Substitute.For<IMediator>();
-        _loggerMock = Substitute.For<ILogger<IdentifiedCommandHandler<CreateOrderCommand, bool>>>();
+        _loggerMock = Substitute.For<ILogger<IdentifiedCommandHandler<CreateOrderCommand, CreateOrderResult>>>();
     }
 
     [TestMethod]
@@ -19,21 +19,21 @@ public class IdentifiedCommandHandlerTest
     {
         // Arrange
         var fakeGuid = Guid.NewGuid();
-        var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, bool>(FakeOrderRequest(), fakeGuid);
+        var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, CreateOrderResult>(FakeOrderRequest(), fakeGuid);
 
         _requestManager.ExistAsync(Arg.Any<Guid>())
             .Returns(Task.FromResult(false));
 
-        _mediator.Send(Arg.Any<IRequest<bool>>(), default)
-            .Returns(Task.FromResult(true));
+        _mediator.Send(Arg.Any<IRequest<CreateOrderResult>>(), default)
+            .Returns(Task.FromResult(new CreateOrderResult(true, 1, "ORD-TEST")));
 
         // Act
         var handler = new CreateOrderIdentifiedCommandHandler(_mediator, _requestManager, _loggerMock);
         var result = await handler.Handle(fakeOrderCmd, CancellationToken.None);
 
         // Assert
-        Assert.IsTrue(result);
-        await _mediator.Received().Send(Arg.Any<IRequest<bool>>(), default);
+        Assert.IsTrue(result.Succeeded);
+        await _mediator.Received().Send(Arg.Any<IRequest<CreateOrderResult>>(), default);
     }
 
     [TestMethod]
@@ -41,20 +41,21 @@ public class IdentifiedCommandHandlerTest
     {
         // Arrange
         var fakeGuid = Guid.NewGuid();
-        var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, bool>(FakeOrderRequest(), fakeGuid);
+        var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, CreateOrderResult>(FakeOrderRequest(), fakeGuid);
 
         _requestManager.ExistAsync(Arg.Any<Guid>())
             .Returns(Task.FromResult(true));
 
-        _mediator.Send(Arg.Any<IRequest<bool>>(), default)
-            .Returns(Task.FromResult(true));
+        _mediator.Send(Arg.Any<IRequest<CreateOrderResult>>(), default)
+            .Returns(Task.FromResult(new CreateOrderResult(true)));
 
         // Act
         var handler = new CreateOrderIdentifiedCommandHandler(_mediator, _requestManager, _loggerMock);
         var result = await handler.Handle(fakeOrderCmd, CancellationToken.None);
 
         // Assert
-       await  _mediator.DidNotReceive().Send(Arg.Any<IRequest<bool>>(), default);
+        Assert.IsTrue(result.Succeeded);
+        await _mediator.DidNotReceive().Send(Arg.Any<IRequest<CreateOrderResult>>(), default);
     }
 
     private CreateOrderCommand FakeOrderRequest(Dictionary<string, object> args = null)
