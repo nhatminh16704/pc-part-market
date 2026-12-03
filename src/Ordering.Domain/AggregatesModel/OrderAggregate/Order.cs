@@ -183,6 +183,7 @@ public class Order : Entity, IAggregateRoot
         if (PaymentMethod == PaymentMethod.COD && PaymentStatus == PaymentStatus.Unpaid)
         {
             PaymentStatus = PaymentStatus.Paid;
+            AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
         }
 
         Description = "The order was delivered.";
