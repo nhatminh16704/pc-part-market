@@ -113,13 +113,19 @@ public class Order : Entity, IAggregateRoot
             var prev = OrderStatus;
             AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
 
-            OrderStatus = OrderStatus.StockConfirmed;
             if (PaymentMethod == PaymentMethod.STRIPE)
             {
+                OrderStatus = OrderStatus.AwaitingPayment;
                 PaymentExpiresAt = DateTime.UtcNow.AddMinutes(30);
+                Description = "Stock confirmed, awaiting payment.";
+                RecordStatusChange(prev, OrderStatus.AwaitingPayment, Description);
             }
-            Description = "All the items were confirmed with available stock.";
-            RecordStatusChange(prev, OrderStatus.StockConfirmed, Description);
+            else
+            {
+                OrderStatus = OrderStatus.StockConfirmed;
+                Description = "All the items were confirmed with available stock.";
+                RecordStatusChange(prev, OrderStatus.StockConfirmed, Description);
+            }
         }
     }
 
@@ -128,7 +134,7 @@ public class Order : Entity, IAggregateRoot
         PaymentStatus = PaymentStatus.Paid;
         PaymentExpiresAt = null;
 
-        if (OrderStatus == OrderStatus.StockConfirmed)
+        if (OrderStatus == OrderStatus.AwaitingPayment || OrderStatus == OrderStatus.StockConfirmed)
         {
             var prev = OrderStatus;
             AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));

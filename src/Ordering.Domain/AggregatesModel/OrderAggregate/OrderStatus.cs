@@ -6,6 +6,7 @@ namespace eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 public enum OrderStatus
 {
     Pending = 1,
+    AwaitingPayment = 2,
     StockConfirmed = 3,
     Paid = 4,
     Shipped = 5,

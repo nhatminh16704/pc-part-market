@@ -38,7 +38,7 @@ public sealed class ExpiredPaymentCleanupService(
             var expiredOrders = await context.Orders
                 .FromSqlRaw("""
                     SELECT * FROM ordering.orders
-                    WHERE "OrderStatus" = 'StockConfirmed'
+                    WHERE "OrderStatus" = 'AwaitingPayment'
                       AND "PaymentMethod" = 'STRIPE'
                       AND "PaymentExpiresAt" IS NOT NULL
                       AND "PaymentExpiresAt" <= now()
@@ -70,3 +70,4 @@ public sealed class ExpiredPaymentCleanupService(
         }
     }
 }
+
