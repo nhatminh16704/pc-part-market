@@ -134,14 +134,13 @@ public class Order : Entity, IAggregateRoot
 
     public void SetPaidStatus()
     {
-        PaymentStatus = PaymentStatus.Paid;
-        PaymentExpiresAt = null;
-
         if (OrderStatus == OrderStatus.AwaitingPayment || OrderStatus == OrderStatus.StockConfirmed)
         {
             var prev = OrderStatus;
             AddDomainEvent(new OrderStatusChangedToPaidDomainEvent(Id, OrderItems));
 
+            PaymentStatus = PaymentStatus.Paid;
+            PaymentExpiresAt = null;
             OrderStatus = OrderStatus.Paid;
             Description = "Payment confirmed.";
             RecordStatusChange(prev, OrderStatus.Paid, Description);
@@ -150,8 +149,13 @@ public class Order : Entity, IAggregateRoot
 
     public void SetPaymentFailedStatus()
     {
-        PaymentStatus = PaymentStatus.Failed;
+        if (OrderStatus == OrderStatus.Cancelled)
+        {
+            return;
+        }
+
         SetCancelledStatus("Payment failed.");
+        PaymentStatus = PaymentStatus.Failed;
     }
 
     public void SetShippedStatus()
