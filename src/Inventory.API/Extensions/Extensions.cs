@@ -39,7 +39,6 @@ public static class Extensions
             });
         });
 
-        builder.Services.AddHostedService<ExpiredReservationCleanupService>();
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();
         builder.Services.AddOpenApi();
     }
