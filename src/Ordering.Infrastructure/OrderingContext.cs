@@ -7,7 +7,7 @@ namespace eShop.Ordering.Infrastructure;
 ///
 /// dotnet ef migrations add --startup-project Ordering.API --context OrderingContext [migration-name]
 /// </remarks>
-public class OrderingContext : DbContext, IUnitOfWork
+public class OrderingContext : DbContext
 {
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
@@ -34,14 +34,6 @@ public class OrderingContext : DbContext, IUnitOfWork
         modelBuilder.AddInboxStateEntity();
         modelBuilder.AddOutboxMessageEntity();
         modelBuilder.AddOutboxStateEntity();
-    }
-
-    public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)
-    {
-        // Domain events are dispatched automatically before SaveChanges via DispatchDomainEventsInterceptor.
-        _ = await base.SaveChangesAsync(cancellationToken);
-
-        return true;
     }
 
     public async Task<IDbContextTransaction> BeginTransactionAsync()

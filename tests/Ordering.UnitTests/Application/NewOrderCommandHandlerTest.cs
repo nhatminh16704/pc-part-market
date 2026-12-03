@@ -23,8 +23,8 @@ public class NewOrderRequestHandlerTest
         _orderRepositoryMock.GetAsync(Arg.Any<int>())
             .Returns(Task.FromResult(FakeOrder()));
 
-        _orderRepositoryMock.UnitOfWork.SaveChangesAsync(default)
-            .Returns(Task.FromResult(1));
+        _orderRepositoryMock.SaveChangesAsync(default)
+            .Returns(Task.FromResult(0));
 
         var loggerMock = Substitute.For<ILogger<CreateOrderCommandHandler>>();
         var handler = new CreateOrderCommandHandler(_publishEndpointMock, _orderRepositoryMock, loggerMock);

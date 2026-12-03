@@ -5,8 +5,6 @@ public class OrderRepository
 {
     private readonly OrderingContext _context;
 
-    public IUnitOfWork UnitOfWork => _context;
-
     public OrderRepository(OrderingContext context)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
@@ -36,5 +34,10 @@ public class OrderRepository
     public void Update(Order order)
     {
         _context.Entry(order).State = EntityState.Modified;
+    }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.SaveChangesAsync(cancellationToken);
     }
 }

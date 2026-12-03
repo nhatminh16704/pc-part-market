@@ -54,7 +54,7 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Cre
         _orderRepository.Add(order);
         order.RequestStockValidation();
 
-        var saved = await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        var saved = await _orderRepository.SaveChangesAsync(cancellationToken) > 0;
         return saved
             ? new CreateOrderResult(true, order.Id, order.OrderNumber)
             : new CreateOrderResult(false);

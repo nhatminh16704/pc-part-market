@@ -2,5 +2,5 @@
 
 public interface IRepository<T> where T : IAggregateRoot
 {
-    IUnitOfWork UnitOfWork { get; }
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

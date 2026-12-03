@@ -59,7 +59,7 @@ public sealed class ExpiredPaymentCleanupService(
                 order.SetCancelledStatus("Payment session expired.", "SYSTEM");
             }
 
-            await context.SaveEntitiesAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
             await context.CommitTransactionAsync(transaction);
             cancelledCount = expiredOrders.Count;
         });
