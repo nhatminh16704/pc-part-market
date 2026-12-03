@@ -24,6 +24,8 @@ public class Order : Entity, IAggregateRoot
 
     public OrderStatus OrderStatus { get; private set; }
 
+    public DateTime? PaymentExpiresAt { get; private set; }
+
     public string? Description { get; private set; }
 
 #pragma warning disable CS0414
@@ -112,6 +114,10 @@ public class Order : Entity, IAggregateRoot
             AddDomainEvent(new OrderStatusChangedToStockConfirmedDomainEvent(Id));
 
             OrderStatus = OrderStatus.StockConfirmed;
+            if (PaymentMethod == PaymentMethod.STRIPE)
+            {
+                PaymentExpiresAt = DateTime.UtcNow.AddMinutes(30);
+            }
             Description = "All the items were confirmed with available stock.";
             RecordStatusChange(prev, OrderStatus.StockConfirmed, Description);
         }
@@ -120,6 +126,7 @@ public class Order : Entity, IAggregateRoot
     public void SetPaidStatus()
     {
         PaymentStatus = PaymentStatus.Paid;
+        PaymentExpiresAt = null;
 
         if (OrderStatus == OrderStatus.StockConfirmed)
         {

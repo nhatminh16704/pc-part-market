@@ -227,6 +227,9 @@ namespace Ordering.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<DateTime?>("PaymentExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -245,6 +248,9 @@ namespace Ordering.Infrastructure.Migrations
                     b.HasIndex("OrderNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_orders_order_number");
+
+                    b.HasIndex("OrderStatus", "PaymentMethod", "PaymentExpiresAt")
+                        .HasDatabaseName("ix_orders_payment_expiry");
 
                     b.ToTable("orders", "ordering");
                 });

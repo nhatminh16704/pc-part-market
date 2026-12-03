@@ -52,6 +52,10 @@ class OrderEntityTypeConfiguration : IEntityTypeConfiguration<Order>
             .HasMaxLength(30);
 
         orderConfiguration
+            .HasIndex(o => new { o.OrderStatus, o.PaymentMethod, o.PaymentExpiresAt })
+            .HasDatabaseName("ix_orders_payment_expiry");
+
+        orderConfiguration
             .HasMany(o => o.StatusHistories)
             .WithOne()
             .HasForeignKey("OrderId")
