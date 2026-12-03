@@ -192,6 +192,11 @@ public class Order : Entity, IAggregateRoot
 
     public void SetCancelledStatus(string? reason = null, string? changedBy = null)
     {
+        if (OrderStatus == OrderStatus.Cancelled)
+        {
+            return;
+        }
+
         if (OrderStatus == OrderStatus.Paid ||
             OrderStatus == OrderStatus.Shipped ||
             OrderStatus == OrderStatus.Delivered)
