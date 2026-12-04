@@ -17,16 +17,16 @@ const STATUS_FILTERS: Array<{ value: string; label: string; statuses?: string[] 
 ];
 
 const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
-  <div className="flex items-center gap-3 py-2">
+  <div className="flex items-center gap-2.5 py-1">
     {item.pictureUrl ? (
       <img
         src={item.pictureUrl}
         alt={item.productName}
-        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
+        className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
       />
     ) : (
-      <div className="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
-        <Package className="w-5 h-5 text-slate-400" />
+      <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
+        <Package className="w-4 h-4 text-slate-400" />
       </div>
     )}
     <div className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export const OrderHistory: React.FC = () => {
             }
 
             return (
-              <div className="space-y-4">
+              <div className="space-y-2.5">
                 {filteredOrders.map((order) => {
             const items = order.orderItems ?? [];
             const firstItem = items[0];
@@ -155,9 +155,9 @@ export const OrderHistory: React.FC = () => {
             return (
               <div
                 key={order.orderId}
-                className="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors space-y-3"
+                className="border border-slate-200 rounded-xl p-3 hover:border-slate-300 transition-colors space-y-1.5"
               >
-                <div className="flex items-center justify-end pb-2.5 border-b border-slate-100">
+                <div className="flex items-center justify-end pb-1.5 border-b border-slate-100">
                   <OrderStatusBadge status={order.status} />
                 </div>
 
@@ -193,7 +193,7 @@ export const OrderHistory: React.FC = () => {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
                   <div className="text-sm text-slate-600">
                     Tổng tiền ({totalUnits} sản phẩm):{' '}
                     <span className="text-base font-extrabold text-[#ff5636]">
