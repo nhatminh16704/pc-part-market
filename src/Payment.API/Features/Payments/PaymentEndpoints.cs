@@ -87,7 +87,7 @@ public static class PaymentEndpoints
         var sessionOptions = new SessionCreateOptions
         {
             Mode = "payment",
-            Locale = "vi",
+            Locale = "en",
             SuccessUrl = opts.SuccessUrl.Replace("{ORDER_ID}", orderIdText),
             CancelUrl = opts.CancelUrl.Replace("{ORDER_ID}", orderIdText),
             ExpiresAt = now.AddMinutes(30),
