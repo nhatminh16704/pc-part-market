@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, CreditCard, Loader2, Package, RefreshCw, XCircle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, ChevronUp, Loader2, Package, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ordersApi, type OrderItemSummary, type OrderSummary } from '@/features/orders/api/ordersApi';
-import { paymentApi } from '@/features/payment/api/paymentApi';
+import { ordersApi, type OrderItemSummary } from '@/features/orders/api/ordersApi';
 import { formatVND } from '@/utils/format';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
@@ -43,11 +42,7 @@ const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
 );
 
 export const OrderHistory: React.FC = () => {
-  const queryClient = useQueryClient();
-  const [payingOrderId, setPayingOrderId] = useState<number | null>(null);
-  const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
   const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const { data: orders, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['orders', 'me'],
@@ -60,33 +55,6 @@ export const OrderHistory: React.FC = () => {
 
   const toggleExpand = (orderId: number) => {
     setExpandedOrders((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
-  };
-
-  const handlePay = async (order: OrderSummary) => {
-    setActionError(null);
-    setPayingOrderId(order.orderId);
-    try {
-      const { checkoutUrl } = await paymentApi.createStripeCheckoutSession(order.orderId);
-      window.location.assign(checkoutUrl);
-    } catch (err: any) {
-      const msg = err?.response?.data;
-      setActionError(typeof msg === 'string' ? msg : 'Không thể tạo phiên thanh toán Stripe.');
-      setPayingOrderId(null);
-    }
-  };
-
-  const handleCancel = async (orderId: number) => {
-    setActionError(null);
-    setCancellingOrderId(orderId);
-    try {
-      await ordersApi.cancelOrder(orderId);
-      await queryClient.invalidateQueries({ queryKey: ['orders', 'me'] });
-    } catch (err: any) {
-      const msg = err?.response?.data;
-      setActionError(typeof msg === 'string' ? msg : 'Không thể hủy đơn hàng.');
-    } finally {
-      setCancellingOrderId(null);
-    }
   };
 
   if (isLoading) {
@@ -104,7 +72,7 @@ export const OrderHistory: React.FC = () => {
         <div>
           <h2 className="text-lg font-bold text-slate-900">Đơn hàng của tôi</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Theo dõi trạng thái đơn hàng và thanh toán các đơn đang chờ.
+            Theo dõi trạng thái các đơn hàng của bạn.
           </p>
         </div>
         <Button
@@ -118,12 +86,6 @@ export const OrderHistory: React.FC = () => {
           Làm mới
         </Button>
       </div>
-
-      {actionError && (
-        <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {actionError}
-        </div>
-      )}
 
       {!orders || orders.length === 0 ? (
         <div className="py-12 text-center">
@@ -140,12 +102,6 @@ export const OrderHistory: React.FC = () => {
               label: order.status,
               className: 'bg-slate-100 text-slate-700',
             };
-            const canPayStripe =
-              order.paymentMethod === 'STRIPE' && order.status === 'AwaitingPayment';
-            const canCancel =
-              order.status === 'Pending' ||
-              order.status === 'AwaitingPayment' ||
-              order.status === 'StockConfirmed';
 
             const items = order.orderItems ?? [];
             const firstItem = items[0];
@@ -204,39 +160,11 @@ export const OrderHistory: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/orders/${order.orderId}`}>
-                      <Button type="button" variant="outline" size="sm">
-                        Xem chi tiết
-                      </Button>
-                    </Link>
-
-                    {canPayStripe && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => void handlePay(order)}
-                        disabled={payingOrderId === order.orderId}
-                        className="bg-[#ff5636] hover:bg-[#e63e1c] text-white"
-                      >
-                        <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-                        {payingOrderId === order.orderId ? 'Đang chuyển...' : 'Thanh toán Stripe'}
-                      </Button>
-                    )}
-
-                    {canCancel && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void handleCancel(order.orderId)}
-                        disabled={cancellingOrderId === order.orderId}
-                      >
-                        <XCircle className="w-3.5 h-3.5 mr-1.5" />
-                        {cancellingOrderId === order.orderId ? 'Đang hủy...' : 'Hủy đơn'}
-                      </Button>
-                    )}
-                  </div>
+                  <Link to={`/orders/${order.orderId}`}>
+                    <Button type="button" variant="outline" size="sm">
+                      Xem chi tiết
+                    </Button>
+                  </Link>
                 </div>
               </div>
             );
