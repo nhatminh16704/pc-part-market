@@ -26,6 +26,10 @@ export const OrderHistory: React.FC = () => {
   const { data: orders, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['orders', 'me'],
     queryFn: ordersApi.getMyOrders,
+    refetchInterval: (query) => {
+      const hasPending = query.state.data?.some((o) => o.status === 'Pending');
+      return hasPending ? 1500 : false;
+    },
   });
 
   const handlePay = async (order: OrderSummary) => {
@@ -174,3 +178,4 @@ export const OrderHistory: React.FC = () => {
     </div>
   );
 };
+
