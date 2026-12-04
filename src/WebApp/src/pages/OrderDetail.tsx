@@ -132,7 +132,7 @@ export const OrderDetail: React.FC = () => {
       window.location.assign(checkoutUrl);
     } catch (err: any) {
       const msg = err?.response?.data;
-      setActionError(typeof msg === 'string' ? msg : 'Không thể mở trang thanh toán Stripe.');
+      setActionError(typeof msg === 'string' ? msg : 'Không thể mở trang thanh toán.');
       setRedirecting(false);
     }
   };
@@ -187,14 +187,14 @@ export const OrderDetail: React.FC = () => {
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 flex items-center gap-3 text-amber-800">
           <Clock className="w-5 h-5 shrink-0" />
           <div className="text-sm font-medium">
-            Đang chờ webhook xác nhận thanh toán từ Stripe...
+            Đang chờ xác nhận thanh toán...
           </div>
         </div>
       )}
 
       {paymentParam === 'cancelled' && order.status === 'AwaitingPayment' && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          Bạn đã hủy phiên thanh toán Stripe. Đơn hàng vẫn đang chờ thanh toán — bạn có thể thanh toán lại bên dưới.
+          Bạn đã hủy thanh toán. Đơn hàng vẫn đang chờ thanh toán — bạn có thể thanh toán lại bên dưới.
         </div>
       )}
 
@@ -232,7 +232,7 @@ export const OrderDetail: React.FC = () => {
                 className="bg-[#ff5636] hover:bg-[#e63e1c] text-white"
               >
                 <CreditCard className="w-4 h-4 mr-1.5" />
-                {redirecting ? 'Đang chuyển sang Stripe...' : 'Thanh toán Stripe'}
+                {redirecting ? 'Đang chuyển đến trang thanh toán...' : 'Thanh toán'}
               </Button>
             )}
             {canCancel && (
@@ -327,3 +327,4 @@ export const OrderDetail: React.FC = () => {
     </div>
   );
 };
+

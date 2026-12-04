@@ -31,7 +31,7 @@ import { formatVND } from '@/utils/format';
 
 const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string; desc: string }> = [
   { value: 'COD', label: 'Thanh toán khi nhận hàng (COD)', desc: 'Trả tiền mặt khi shipper giao hàng' },
-  { value: 'STRIPE', label: 'Thẻ quốc tế / Stripe', desc: 'Thanh toán trực tuyến an toàn qua cổng Stripe' },
+  { value: 'STRIPE', label: 'Thanh toán trực tuyến (Thẻ quốc tế)', desc: 'Thanh toán an toàn bằng thẻ Visa, Mastercard, JCB...' },
 ];
 
 const EMPTY_ADDRESS: CheckoutShippingAddress = {
@@ -253,7 +253,7 @@ export const Checkout: React.FC = () => {
           <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Đặt hàng thành công!</h1>
           <p className="text-sm text-slate-600 mb-6">
             {isStripeReady
-              ? 'Đơn hàng đã giữ kho thành công và đang chờ thanh toán. Bấm nút bên dưới để thanh toán qua cổng Stripe.'
+              ? 'Đơn hàng đã giữ kho thành công và đang chờ thanh toán. Bấm nút bên dưới để tiến hành thanh toán.'
               : 'Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được xác nhận tồn kho và đang chờ xử lý.'}
           </p>
 
@@ -285,7 +285,7 @@ export const Checkout: React.FC = () => {
                 className="bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto"
               >
                 <CreditCard className="w-4 h-4 mr-2" />
-                {isRedirectingStripe ? 'Đang chuyển sang Stripe...' : 'Thanh toán qua Stripe'}
+                {isRedirectingStripe ? 'Đang chuyển đến trang thanh toán...' : 'Thanh toán'}
               </Button>
             )}
             <Link to="/">
