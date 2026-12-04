@@ -18,6 +18,37 @@ import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge'
 import { paymentApi } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
 
+const HISTORY_STATUS_LABEL: Record<string, string> = {
+  Pending: 'Đã tạo đơn hàng',
+  StockConfirmed: 'Đã xác nhận tồn kho',
+  AwaitingPayment: 'Chờ thanh toán',
+  Paid: 'Đã thanh toán',
+  Shipped: 'Chờ giao hàng',
+  Delivered: 'Đã giao thành công',
+  Cancelled: 'Đã hủy đơn',
+};
+
+const HISTORY_NOTE_MAP: Record<string, string> = {
+  'Order created.': 'Đơn hàng đã được tạo.',
+  'All the items were confirmed with available stock.': 'Tất cả sản phẩm đã được xác nhận còn hàng.',
+  'Stock confirmed, awaiting payment.': 'Đã giữ hàng, đang chờ thanh toán.',
+  'Payment confirmed.': 'Thanh toán đã được xác nhận.',
+  'Payment failed.': 'Thanh toán thất bại.',
+  'Payment session expired.': 'Hết thời hạn thanh toán.',
+  'The order was shipped.': 'Đơn hàng đã được bàn giao vận chuyển.',
+  'The order was delivered.': 'Đơn hàng đã được giao thành công.',
+  'The order was cancelled.': 'Đơn hàng đã bị hủy.',
+};
+
+const formatHistoryNote = (note?: string | null): string | null => {
+  if (!note) return null;
+  if (HISTORY_NOTE_MAP[note]) return HISTORY_NOTE_MAP[note];
+  if (note.startsWith("The product items don't have stock:")) {
+    return note.replace("The product items don't have stock:", 'Sản phẩm không đủ tồn kho:');
+  }
+  return note;
+};
+
 export const OrderDetail: React.FC = () => {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const location = useLocation();
@@ -293,17 +324,21 @@ export const OrderDetail: React.FC = () => {
           <div>
             <h2 className="text-sm font-bold text-slate-900 mb-3">Lịch sử trạng thái</h2>
             <div className="space-y-2.5 border-l-2 border-slate-200 pl-4 ml-1.5">
-              {order.statusHistories.map((h, idx) => (
-                <div key={`${h.toStatus}-${idx}`} className="relative">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff5636] absolute -left-[21px] top-1.5" />
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-slate-800">{h.toStatus}</span>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-500">{new Date(h.createdAt).toLocaleString('vi-VN')}</span>
+              {order.statusHistories.map((h, idx) => {
+                const statusLabel = HISTORY_STATUS_LABEL[h.toStatus] ?? h.toStatus;
+                const noteText = formatHistoryNote(h.note);
+                return (
+                  <div key={`${h.toStatus}-${idx}`} className="relative">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#ff5636] absolute -left-[21px] top-1.5" />
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold text-slate-800">{statusLabel}</span>
+                      <span className="text-slate-400">•</span>
+                      <span className="text-slate-500">{new Date(h.createdAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                    {noteText && <p className="text-xs text-slate-600 mt-0.5">{noteText}</p>}
                   </div>
-                  {h.note && <p className="text-xs text-slate-600 mt-0.5">{h.note}</p>}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
