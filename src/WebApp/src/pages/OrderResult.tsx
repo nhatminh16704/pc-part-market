@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Clock, CreditCard, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { paymentApi, type OrderPaymentStatusResponse } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
 
 export const OrderResult: React.FC = () => {
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const location = useLocation();
   const { orderId } = useParams<{ orderId: string }>();
   const [searchParams] = useSearchParams();
   const paymentParam = searchParams.get('payment');
@@ -17,6 +20,10 @@ export const OrderResult: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) {
+      return;
+    }
+
     if (!Number.isInteger(numericOrderId) || numericOrderId <= 0) {
       setError('Mã đơn hàng không hợp lệ.');
       setLoading(false);
@@ -54,7 +61,20 @@ export const OrderResult: React.FC = () => {
       cancelled = true;
       if (pollTimer) window.clearTimeout(pollTimer);
     };
-  }, [numericOrderId, paymentParam]);
+  }, [isAuthLoading, isAuthenticated, numericOrderId, paymentParam]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-20 text-center">
+        <Loader2 className="w-10 h-10 animate-spin text-[#ff5636] mx-auto mb-4" />
+        <p className="text-sm text-slate-600">Đang xác thực phiên đăng nhập...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+  }
 
   const handlePayWithStripe = async () => {
     setRedirecting(true);
