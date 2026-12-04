@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using eShop.Contracts;
 using eShop.Payment.API.Infrastructure;
 using eShop.Payment.API.Model;
@@ -80,10 +81,13 @@ public static class PaymentEndpoints
             return Results.Ok(new CheckoutSessionResponse(payment.CheckoutUrl, payment.ExpiresAt));
         }
 
+        var lineItems = BuildStripeLineItems(payment);
+
         var orderIdText = payment.OrderId.ToString();
         var sessionOptions = new SessionCreateOptions
         {
             Mode = "payment",
+            Locale = "vi",
             SuccessUrl = opts.SuccessUrl.Replace("{ORDER_ID}", orderIdText),
             CancelUrl = opts.CancelUrl.Replace("{ORDER_ID}", orderIdText),
             ExpiresAt = now.AddMinutes(30),
@@ -92,24 +96,7 @@ public static class PaymentEndpoints
                 ["orderId"] = orderIdText,
                 ["orderNumber"] = payment.OrderNumber
             },
-            LineItems =
-            [
-                new SessionLineItemOptions
-                {
-                    Quantity = 1,
-                    PriceData = new SessionLineItemPriceDataOptions
-                    {
-                        Currency = payment.Currency,
-                        UnitAmount = payment.Amount,
-                        ProductData = new SessionLineItemPriceDataProductDataOptions
-                        {
-                            Name = string.IsNullOrWhiteSpace(payment.OrderNumber)
-                                ? $"Order #{payment.OrderId}"
-                                : $"Order {payment.OrderNumber}"
-                        }
-                    }
-                }
-            ]
+            LineItems = lineItems
         };
 
         var client = new StripeClient(opts.SecretKey);
@@ -290,6 +277,60 @@ public static class PaymentEndpoints
         }
 
         return null;
+    }
+
+    private static List<SessionLineItemOptions> BuildStripeLineItems(Model.PaymentRecord payment)
+    {
+        if (!string.IsNullOrWhiteSpace(payment.ItemsJson))
+        {
+            var items = JsonSerializer.Deserialize<List<PaymentLineItem>>(payment.ItemsJson);
+            if (items is { Count: > 0 } && items.Sum(i => i.UnitAmount * i.Quantity) == payment.Amount)
+            {
+                return items.Select(item =>
+                {
+                    var productData = new SessionLineItemPriceDataProductDataOptions
+                    {
+                        Name = item.ProductName
+                    };
+
+                    if (Uri.TryCreate(item.ImageUrl, UriKind.Absolute, out var imageUri) &&
+                        imageUri.Scheme == Uri.UriSchemeHttps)
+                    {
+                        productData.Images = [imageUri.ToString()];
+                    }
+
+                    return new SessionLineItemOptions
+                    {
+                        Quantity = item.Quantity,
+                        PriceData = new SessionLineItemPriceDataOptions
+                        {
+                            Currency = payment.Currency,
+                            UnitAmount = item.UnitAmount,
+                            ProductData = productData
+                        }
+                    };
+                }).ToList();
+            }
+        }
+
+        return
+        [
+            new SessionLineItemOptions
+            {
+                Quantity = 1,
+                PriceData = new SessionLineItemPriceDataOptions
+                {
+                    Currency = payment.Currency,
+                    UnitAmount = payment.Amount,
+                    ProductData = new SessionLineItemPriceDataProductDataOptions
+                    {
+                        Name = string.IsNullOrWhiteSpace(payment.OrderNumber)
+                            ? $"Order #{payment.OrderId}"
+                            : $"Order {payment.OrderNumber}"
+                    }
+                }
+            }
+        ];
     }
 
     private static bool TryGetCustomerId(ClaimsPrincipal user, out Guid customerId)
