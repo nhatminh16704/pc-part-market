@@ -28,8 +28,8 @@ export const paymentApi = {
 
   createStripeCheckoutSessionWithRetry: async (
     orderId: number,
-    maxAttempts = 10,
-    intervalMs = 500
+    maxAttempts = 25,
+    intervalMs = 800
   ): Promise<CheckoutSessionResponse> => {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -51,3 +51,4 @@ export const paymentApi = {
     return response.data;
   },
 };
+
