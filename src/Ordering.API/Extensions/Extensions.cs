@@ -30,6 +30,7 @@ internal static class Extensions
             {
                 o.UsePostgres();
                 o.UseBusOutbox();
+                o.QueryDelay = TimeSpan.FromSeconds(1);
             });
 
             x.AddConfigureEndpointsCallback((context, name, cfg) =>

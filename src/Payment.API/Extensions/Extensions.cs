@@ -24,6 +24,7 @@ public static class Extensions
             {
                 o.UsePostgres();
                 o.UseBusOutbox();
+                o.QueryDelay = TimeSpan.FromSeconds(1);
             });
 
             x.AddConsumer<OrderAwaitingPaymentConsumer>();
