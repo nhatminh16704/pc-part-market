@@ -45,7 +45,18 @@ public class OrderQueries(OrderingContext context)
                 Status = o.OrderStatus.ToString(),
                 PaymentMethod = o.PaymentMethod.ToString(),
                 PaymentStatus = o.PaymentStatus.ToString(),
-                Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount)
+                Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount),
+                OrderItems = o.OrderItems.Select(oi => new Orderitem
+                {
+                    ProductId = oi.ProductId,
+                    VariantId = oi.VariantId,
+                    Sku = oi.Sku,
+                    ProductName = oi.ProductName,
+                    Units = oi.Units,
+                    UnitPrice = oi.UnitPrice,
+                    Discount = oi.Discount,
+                    PictureUrl = oi.PictureUrl
+                }).ToList()
             })
             .ToListAsync();
     }

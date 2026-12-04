@@ -52,4 +52,5 @@ public record OrderSummary
     public string PaymentMethod { get; init; } = string.Empty;
     public string PaymentStatus { get; init; } = string.Empty;
     public long Total { get; init; }
+    public List<Orderitem> OrderItems { get; init; } = [];
 }
