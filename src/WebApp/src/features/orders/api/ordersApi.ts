@@ -22,6 +22,14 @@ export interface OrderSummary {
   orderItems: OrderItemSummary[];
 }
 
+export interface OrderStatusHistoryDto {
+  fromStatus?: string | null;
+  toStatus: string;
+  note?: string | null;
+  changedBy: string;
+  createdAt: string;
+}
+
 export interface OrderDetail {
   orderId: number;
   orderNumber: string;
@@ -30,6 +38,15 @@ export interface OrderDetail {
   paymentMethod: string;
   paymentStatus: string;
   description?: string | null;
+  receiverName: string;
+  receiverPhone: string;
+  province: string;
+  district: string;
+  ward: string;
+  streetAddress: string;
+  postalCode?: string | null;
+  orderItems: OrderItemSummary[];
+  statusHistories: OrderStatusHistoryDto[];
   total: number;
 }
 

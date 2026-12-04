@@ -159,9 +159,6 @@ export const OrderHistory: React.FC = () => {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-900">
-                      {order.orderNumber || `#${order.orderId}`}
-                    </span>
                     <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge.className}`}>
                       {badge.label}
                     </span>
@@ -215,6 +212,12 @@ export const OrderHistory: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <Link to={`/orders/${order.orderId}`}>
+                      <Button type="button" variant="outline" size="sm">
+                        Xem chi tiết
+                      </Button>
+                    </Link>
+
                     {canPayStripe && (
                       <Button
                         type="button"
