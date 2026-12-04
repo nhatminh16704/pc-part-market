@@ -1,16 +1,19 @@
 import React from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Loader2, MapPin, User } from 'lucide-react';
+import { Loader2, MapPin, Package, User } from 'lucide-react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ProfileForm } from '@/features/customer/components/ProfileForm';
 import { AddressBook } from '@/features/customer/components/AddressBook';
+import { OrderHistory } from '@/features/orders/components/OrderHistory';
 
-type AccountTab = 'profile' | 'addresses';
+type AccountTab = 'profile' | 'addresses' | 'orders';
 
 export const Account: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab: AccountTab = searchParams.get('tab') === 'addresses' ? 'addresses' : 'profile';
+  const tabParam = searchParams.get('tab');
+  const activeTab: AccountTab =
+    tabParam === 'addresses' ? 'addresses' : tabParam === 'orders' ? 'orders' : 'profile';
 
   if (isLoading) {
     return (
@@ -67,12 +70,32 @@ export const Account: React.FC = () => {
             <MapPin className="w-4 h-4 shrink-0" />
             <span>Sổ địa chỉ</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('orders')}
+            className={`flex-1 lg:flex-none flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer text-left ${
+              activeTab === 'orders'
+                ? 'bg-[#ff5636] text-white shadow-sm shadow-orange-500/20'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Package className="w-4 h-4 shrink-0" />
+            <span>Đơn hàng của tôi</span>
+          </button>
         </aside>
 
         <section className="lg:col-span-9">
-          {activeTab === 'profile' ? <ProfileForm /> : <AddressBook />}
+          {activeTab === 'profile' ? (
+            <ProfileForm />
+          ) : activeTab === 'addresses' ? (
+            <AddressBook />
+          ) : (
+            <OrderHistory />
+          )}
         </section>
       </div>
     </div>
   );
 };
+

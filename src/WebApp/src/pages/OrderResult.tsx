@@ -154,7 +154,7 @@ export const OrderResult: React.FC = () => {
               {redirecting ? 'Đang chuyển sang Stripe...' : 'Thanh toán qua Stripe'}
             </Button>
           )}
-          <Link to="/account">
+          <Link to="/account?tab=orders">
             <Button variant="outline" className="w-full sm:w-auto">
               Xem đơn hàng của tôi
             </Button>

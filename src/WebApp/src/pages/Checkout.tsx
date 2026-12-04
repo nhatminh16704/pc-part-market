@@ -201,9 +201,9 @@ export const Checkout: React.FC = () => {
                 Tiếp tục mua sắm
               </Button>
             </Link>
-            <Link to="/account">
+            <Link to="/account?tab=orders">
               <Button variant="outline" className="w-full sm:w-auto">
-                Về trang tài khoản
+                Theo dõi đơn hàng
               </Button>
             </Link>
           </div>
