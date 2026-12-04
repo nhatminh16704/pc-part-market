@@ -43,10 +43,6 @@ export const OrderResult: React.FC = () => {
         }
       } catch (err: any) {
         if (cancelled) return;
-        if (err?.response?.status === 404 && attempt < 15) {
-          pollTimer = window.setTimeout(() => void fetchStatus(attempt + 1), 1500);
-          return;
-        }
         setError(err?.response?.data || 'Không tìm thấy thông tin thanh toán cho đơn hàng này.');
         setLoading(false);
       }

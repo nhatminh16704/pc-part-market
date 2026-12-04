@@ -59,6 +59,7 @@ export const Checkout: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmCheckoutResponse | null>(null);
   const [isRedirectingStripe, setIsRedirectingStripe] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const initializedAddressRef = useRef(false);
@@ -131,7 +132,26 @@ export const Checkout: React.FC = () => {
     );
   }
 
+  const handlePayWithStripe = async () => {
+    if (!confirmedOrder || confirmedOrder.orderId <= 0) return;
+    setPaymentError(null);
+    setIsRedirectingStripe(true);
+    try {
+      const { checkoutUrl } = await paymentApi.createStripeCheckoutSession(confirmedOrder.orderId);
+      window.location.assign(checkoutUrl);
+    } catch (err: any) {
+      const msg = err?.response?.data;
+      setPaymentError(
+        typeof msg === 'string'
+          ? msg
+          : 'Đơn hàng đang được xác nhận tồn kho. Vui lòng bấm lại sau giây lát.'
+      );
+      setIsRedirectingStripe(false);
+    }
+  };
+
   if (confirmedOrder) {
+    const isStripeOrder = session?.paymentMethod === 'STRIPE' && confirmedOrder.orderId > 0;
     return (
       <div className="max-w-2xl mx-auto px-6 py-16">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
@@ -140,8 +160,16 @@ export const Checkout: React.FC = () => {
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Đặt hàng thành công!</h1>
           <p className="text-sm text-slate-600 mb-6">
-            Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được tiếp nhận và đang chờ xử lý.
+            {isStripeOrder
+              ? 'Đơn hàng đã được tạo. Bấm nút bên dưới để thanh toán qua cổng Stripe.'
+              : 'Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được tiếp nhận và đang chờ xử lý.'}
           </p>
+
+          {paymentError && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {paymentError}
+            </div>
+          )}
 
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 text-sm">
             <div className="flex justify-between py-1">
@@ -157,8 +185,19 @@ export const Checkout: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {isStripeOrder && (
+              <Button
+                type="button"
+                onClick={() => void handlePayWithStripe()}
+                disabled={isRedirectingStripe}
+                className="bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto"
+              >
+                <CreditCard className="w-4 h-4 mr-2" />
+                {isRedirectingStripe ? 'Đang chuyển sang Stripe...' : 'Thanh toán qua Stripe'}
+              </Button>
+            )}
             <Link to="/">
-              <Button className="bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto">
+              <Button variant={isStripeOrder ? 'outline' : 'default'} className={isStripeOrder ? 'w-full sm:w-auto' : 'bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto'}>
                 Tiếp tục mua sắm
               </Button>
             </Link>
@@ -260,19 +299,6 @@ export const Checkout: React.FC = () => {
       }
 
       const result = await confirmSession.mutateAsync();
-
-      if (session.paymentMethod === 'STRIPE' && result.orderId > 0) {
-        setIsRedirectingStripe(true);
-        try {
-          const { checkoutUrl } = await paymentApi.createStripeCheckoutSessionWithRetry(result.orderId);
-          window.location.assign(checkoutUrl);
-          return;
-        } catch {
-          navigate(`/orders/${result.orderId}`);
-          return;
-        }
-      }
-
       setConfirmedOrder(result);
     } catch (err: any) {
       const message =
@@ -574,15 +600,11 @@ export const Checkout: React.FC = () => {
           <Button
             type="button"
             size="lg"
-            disabled={confirmSession.isPending || updateSession.isPending || isRedirectingStripe}
+            disabled={confirmSession.isPending || updateSession.isPending}
             onClick={() => void handleConfirmOrder()}
             className="w-full mt-5 bg-[#ff5636] hover:bg-[#e63e1c] text-white font-bold shadow-md shadow-orange-500/20"
           >
-            {isRedirectingStripe
-              ? 'Đang chuyển sang Stripe...'
-              : confirmSession.isPending
-                ? 'Đang đặt hàng...'
-                : 'Đặt hàng'}
+            {confirmSession.isPending ? 'Đang đặt hàng...' : 'Đặt hàng'}
           </Button>
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-3">
