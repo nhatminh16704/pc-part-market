@@ -226,6 +226,9 @@ namespace Payment.API.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("ItemsJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
 

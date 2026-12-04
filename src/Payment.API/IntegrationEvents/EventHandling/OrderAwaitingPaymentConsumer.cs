@@ -1,3 +1,4 @@
+using System.Text.Json;
 using eShop.Contracts;
 using eShop.Payment.API.Infrastructure;
 using eShop.Payment.API.Model;
@@ -42,6 +43,7 @@ public class OrderAwaitingPaymentConsumer(
             Amount = @event.TotalAmount,
             Currency = stripeOptions.Value.Currency,
             Status = PaymentRecordStatus.AwaitingPayment,
+            ItemsJson = @event.Items is { Count: > 0 } ? JsonSerializer.Serialize(@event.Items) : null,
             ExpiresAt = @event.PaymentExpiresAt,
             CreatedAt = now,
             UpdatedAt = now
@@ -52,3 +54,4 @@ public class OrderAwaitingPaymentConsumer(
             @event.OrderId, @event.OrderNumber);
     }
 }
+

@@ -26,6 +26,7 @@ public class PaymentContext(DbContextOptions<PaymentContext> options) : DbContex
             entity.Property(e => e.CheckoutSessionId).HasMaxLength(255);
             entity.Property(e => e.PaymentIntentId).HasMaxLength(255);
             entity.Property(e => e.CheckoutUrl).HasMaxLength(2048);
+            entity.Property(e => e.ItemsJson).HasColumnType("jsonb");
             entity.Property(e => e.FailureReason).HasMaxLength(500);
 
             entity.HasIndex(e => e.OrderId);

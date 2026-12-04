@@ -28,6 +28,7 @@ public class PaymentRecord
     public string? CheckoutSessionId { get; set; }
     public string? PaymentIntentId { get; set; }
     public string? CheckoutUrl { get; set; }
+    public string? ItemsJson { get; set; }
     public string? FailureReason { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public DateTime? PaidAt { get; set; }
