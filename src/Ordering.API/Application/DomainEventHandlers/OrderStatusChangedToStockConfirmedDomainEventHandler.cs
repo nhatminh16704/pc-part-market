@@ -26,6 +26,16 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
 
         if (order.PaymentMethod == PaymentMethod.STRIPE)
         {
+            var lineItems = order.OrderItems
+                .Select(i =>
+                {
+                    var effectiveUnitPrice = i.Units > 0
+                        ? Math.Max(0, i.UnitPrice - (i.Discount / i.Units))
+                        : i.UnitPrice;
+                    return new PaymentLineItem(i.ProductName, effectiveUnitPrice, i.Units, i.PictureUrl);
+                })
+                .ToList();
+
             var integrationEvent = new OrderAwaitingPaymentEvent(
                 order.Id,
                 order.OrderStatus.ToString(),
@@ -33,7 +43,8 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
                 order.CustomerId.ToString(),
                 order.OrderNumber,
                 order.GetTotal(),
-                order.PaymentExpiresAt);
+                order.PaymentExpiresAt,
+                lineItems);
 
             await _publishEndpoint.Publish(integrationEvent, cancellationToken);
             return;
