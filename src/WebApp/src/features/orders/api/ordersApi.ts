@@ -1,5 +1,16 @@
 import { apiClient } from '@/lib/axios';
 
+export interface OrderItemSummary {
+  productId: string;
+  variantId: string;
+  sku: string;
+  productName: string;
+  units: number;
+  unitPrice: number;
+  discount: number;
+  pictureUrl?: string | null;
+}
+
 export interface OrderSummary {
   orderId: number;
   orderNumber: string;
@@ -8,6 +19,7 @@ export interface OrderSummary {
   paymentMethod: string;
   paymentStatus: string;
   total: number;
+  orderItems: OrderItemSummary[];
 }
 
 export interface OrderDetail {

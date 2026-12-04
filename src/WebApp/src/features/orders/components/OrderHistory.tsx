@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, Loader2, Package, RefreshCw, XCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, CreditCard, Loader2, Package, RefreshCw, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ordersApi, type OrderSummary } from '@/features/orders/api/ordersApi';
+import { ordersApi, type OrderItemSummary, type OrderSummary } from '@/features/orders/api/ordersApi';
 import { paymentApi } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
 
@@ -17,10 +17,36 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   Cancelled: { label: 'Đã hủy', className: 'bg-rose-100 text-rose-700' },
 };
 
+const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
+  <div className="flex items-center gap-3 py-2">
+    {item.pictureUrl ? (
+      <img
+        src={item.pictureUrl}
+        alt={item.productName}
+        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
+      />
+    ) : (
+      <div className="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
+        <Package className="w-5 h-5 text-slate-400" />
+      </div>
+    )}
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold text-slate-900 truncate">{item.productName}</p>
+      <p className="text-xs text-slate-500">
+        SKU: {item.sku} • SL: x{item.units}
+      </p>
+    </div>
+    <div className="text-sm font-semibold text-slate-800 shrink-0">
+      {formatVND(item.unitPrice * item.units - item.discount)}
+    </div>
+  </div>
+);
+
 export const OrderHistory: React.FC = () => {
   const queryClient = useQueryClient();
   const [payingOrderId, setPayingOrderId] = useState<number | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
+  const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data: orders, isLoading, isFetching, refetch } = useQuery({
@@ -31,6 +57,10 @@ export const OrderHistory: React.FC = () => {
       return hasPending ? 1500 : false;
     },
   });
+
+  const toggleExpand = (orderId: number) => {
+    setExpandedOrders((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
+  };
 
   const handlePay = async (order: OrderSummary) => {
     setActionError(null);
@@ -104,7 +134,7 @@ export const OrderHistory: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {orders.map((order) => {
             const badge = STATUS_BADGE[order.status] ?? {
               label: order.status,
@@ -117,12 +147,17 @@ export const OrderHistory: React.FC = () => {
               order.status === 'AwaitingPayment' ||
               order.status === 'StockConfirmed';
 
+            const items = order.orderItems ?? [];
+            const firstItem = items[0];
+            const extraItems = items.slice(1);
+            const isExpanded = !!expandedOrders[order.orderId];
+
             return (
               <div
                 key={order.orderId}
-                className="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-slate-300 transition-colors"
+                className="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors space-y-3"
               >
-                <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900">
                       {order.orderNumber || `#${order.orderId}`}
@@ -135,40 +170,77 @@ export const OrderHistory: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs text-slate-500">
-                    Ngày đặt: {new Date(order.date).toLocaleString('vi-VN')} • Thanh toán: {order.paymentStatus}
+                    {new Date(order.date).toLocaleString('vi-VN')} • {order.paymentStatus}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
-                  <span className="text-base font-extrabold text-[#ff5636] mr-2">
-                    {formatVND(order.total)}
-                  </span>
+                {firstItem && (
+                  <div className="divide-y divide-slate-100">
+                    <OrderItemRow item={firstItem} />
+                    {isExpanded &&
+                      extraItems.map((item) => (
+                        <OrderItemRow key={`${order.orderId}-${item.variantId}`} item={item} />
+                      ))}
+                  </div>
+                )}
 
-                  {canPayStripe && (
-                    <Button
+                {extraItems.length > 0 && (
+                  <div>
+                    <button
                       type="button"
-                      size="sm"
-                      onClick={() => void handlePay(order)}
-                      disabled={payingOrderId === order.orderId}
-                      className="bg-[#ff5636] hover:bg-[#e63e1c] text-white"
+                      onClick={() => toggleExpand(order.orderId)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#ff5636] transition-colors cursor-pointer"
                     >
-                      <CreditCard className="w-3.5 h-3.5 mr-1.5" />
-                      {payingOrderId === order.orderId ? 'Đang chuyển...' : 'Thanh toán Stripe'}
-                    </Button>
-                  )}
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp className="w-3.5 h-3.5" />
+                          <span>Thu gọn</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-3.5 h-3.5" />
+                          <span>Xem thêm {extraItems.length} sản phẩm</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
 
-                  {canCancel && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleCancel(order.orderId)}
-                      disabled={cancellingOrderId === order.orderId}
-                    >
-                      <XCircle className="w-3.5 h-3.5 mr-1.5" />
-                      {cancellingOrderId === order.orderId ? 'Đang hủy...' : 'Hủy đơn'}
-                    </Button>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+                  <div className="text-sm text-slate-600">
+                    Tổng tiền:{' '}
+                    <span className="text-base font-extrabold text-[#ff5636]">
+                      {formatVND(order.total)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canPayStripe && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void handlePay(order)}
+                        disabled={payingOrderId === order.orderId}
+                        className="bg-[#ff5636] hover:bg-[#e63e1c] text-white"
+                      >
+                        <CreditCard className="w-3.5 h-3.5 mr-1.5" />
+                        {payingOrderId === order.orderId ? 'Đang chuyển...' : 'Thanh toán Stripe'}
+                      </Button>
+                    )}
+
+                    {canCancel && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleCancel(order.orderId)}
+                        disabled={cancellingOrderId === order.orderId}
+                      >
+                        <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                        {cancellingOrderId === order.orderId ? 'Đang hủy...' : 'Hủy đơn'}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -178,4 +250,3 @@ export const OrderHistory: React.FC = () => {
     </div>
   );
 };
-
