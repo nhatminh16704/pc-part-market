@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Loader2,
   MapPin,
   Package,
   ShieldCheck,
@@ -25,6 +26,7 @@ import type {
   PaymentMethod,
 } from '@/features/checkout/types';
 import { paymentApi } from '@/features/payment/api/paymentApi';
+import { ordersApi } from '@/features/orders/api/ordersApi';
 import { formatVND } from '@/utils/format';
 
 const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string; desc: string }> = [
@@ -58,6 +60,8 @@ export const Checkout: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmCheckoutResponse | null>(null);
+  const [orderStatus, setOrderStatus] = useState<string | null>(null);
+  const [orderFailReason, setOrderFailReason] = useState<string | null>(null);
   const [isRedirectingStripe, setIsRedirectingStripe] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
@@ -132,6 +136,42 @@ export const Checkout: React.FC = () => {
     );
   }
 
+  useEffect(() => {
+    if (!confirmedOrder || confirmedOrder.orderId <= 0) return;
+    if (orderStatus && orderStatus !== 'Pending') return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const pollOrder = async (attempt = 1) => {
+      try {
+        const detail = await ordersApi.getOrderById(confirmedOrder.orderId);
+        if (cancelled) return;
+        setOrderStatus(detail.status);
+
+        if (detail.status === 'Cancelled') {
+          setOrderFailReason(detail.description || 'Sản phẩm trong đơn không đủ tồn kho.');
+          return;
+        }
+
+        if (detail.status === 'Pending' && attempt < 20) {
+          timer = window.setTimeout(() => void pollOrder(attempt + 1), 700);
+        }
+      } catch {
+        if (!cancelled && attempt < 20) {
+          timer = window.setTimeout(() => void pollOrder(attempt + 1), 700);
+        }
+      }
+    };
+
+    void pollOrder();
+
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [confirmedOrder, orderStatus]);
+
   const handlePayWithStripe = async () => {
     if (!confirmedOrder || confirmedOrder.orderId <= 0) return;
     setPaymentError(null);
@@ -151,7 +191,59 @@ export const Checkout: React.FC = () => {
   };
 
   if (confirmedOrder) {
-    const isStripeOrder = session?.paymentMethod === 'STRIPE' && confirmedOrder.orderId > 0;
+    const isCheckingStock = confirmedOrder.orderId > 0 && (!orderStatus || orderStatus === 'Pending');
+    const isRejected = orderStatus === 'Cancelled';
+    const isStripeReady =
+      session?.paymentMethod === 'STRIPE' &&
+      confirmedOrder.orderId > 0 &&
+      orderStatus === 'AwaitingPayment';
+
+    if (isCheckingStock) {
+      return (
+        <div className="max-w-2xl mx-auto px-6 py-16">
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+            <Loader2 className="w-12 h-12 animate-spin text-[#ff5636] mx-auto mb-4" />
+            <h1 className="text-xl font-extrabold text-slate-900 mb-2">Đang xác nhận tồn kho...</h1>
+            <p className="text-sm text-slate-600">
+              Hệ thống đang kiểm tra và giữ hàng cho đơn{' '}
+              <span className="font-semibold text-slate-900">
+                {confirmedOrder.orderNumber || `#${confirmedOrder.orderId}`}
+              </span>
+              . Vui lòng đợi trong giây lát.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (isRejected) {
+      return (
+        <div className="max-w-2xl mx-auto px-6 py-16">
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-9 h-9" />
+            </div>
+            <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Đặt hàng không thành công</h1>
+            <p className="text-sm text-slate-600 mb-6">
+              {orderFailReason || 'Đơn hàng đã bị hủy do không đủ tồn kho.'}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link to="/">
+                <Button className="bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto">
+                  Quay lại mua sắm
+                </Button>
+              </Link>
+              <Link to="/account?tab=orders">
+                <Button variant="outline" className="w-full sm:w-auto">
+                  Theo dõi đơn hàng
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-2xl mx-auto px-6 py-16">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
@@ -160,9 +252,9 @@ export const Checkout: React.FC = () => {
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Đặt hàng thành công!</h1>
           <p className="text-sm text-slate-600 mb-6">
-            {isStripeOrder
-              ? 'Đơn hàng đã được tạo. Bấm nút bên dưới để thanh toán qua cổng Stripe.'
-              : 'Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được tiếp nhận và đang chờ xử lý.'}
+            {isStripeReady
+              ? 'Đơn hàng đã giữ kho thành công và đang chờ thanh toán. Bấm nút bên dưới để thanh toán qua cổng Stripe.'
+              : 'Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được xác nhận tồn kho và đang chờ xử lý.'}
           </p>
 
           {paymentError && (
@@ -185,7 +277,7 @@ export const Checkout: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            {isStripeOrder && (
+            {isStripeReady && (
               <Button
                 type="button"
                 onClick={() => void handlePayWithStripe()}
@@ -197,7 +289,7 @@ export const Checkout: React.FC = () => {
               </Button>
             )}
             <Link to="/">
-              <Button variant={isStripeOrder ? 'outline' : 'default'} className={isStripeOrder ? 'w-full sm:w-auto' : 'bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto'}>
+              <Button variant={isStripeReady ? 'outline' : 'default'} className={isStripeReady ? 'w-full sm:w-auto' : 'bg-[#ff5636] hover:bg-[#e63e1c] text-white w-full sm:w-auto'}>
                 Tiếp tục mua sắm
               </Button>
             </Link>

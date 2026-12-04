@@ -10,9 +10,25 @@ export interface OrderSummary {
   total: number;
 }
 
+export interface OrderDetail {
+  orderId: number;
+  orderNumber: string;
+  date: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  description?: string | null;
+  total: number;
+}
+
 export const ordersApi = {
   getMyOrders: async (): Promise<OrderSummary[]> => {
     const response = await apiClient.get<OrderSummary[]>('/orders');
+    return response.data;
+  },
+
+  getOrderById: async (orderId: number): Promise<OrderDetail> => {
+    const response = await apiClient.get<OrderDetail>(`/orders/${orderId}`);
     return response.data;
   },
 
@@ -24,3 +40,4 @@ export const ordersApi = {
     );
   },
 };
+
