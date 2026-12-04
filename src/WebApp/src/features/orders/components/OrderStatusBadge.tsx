@@ -1,17 +1,20 @@
 import React from 'react';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 
-const STATUS_MAP: Record<string, { label: string; variant: BadgeProps['variant'] }> = {
-  Pending: { label: 'Đang xử lý kho', variant: 'secondary' },
-  AwaitingPayment: { label: 'Chờ thanh toán', variant: 'orange' },
-  StockConfirmed: { label: 'Đã xác nhận kho', variant: 'outline' },
-  Paid: { label: 'Đã thanh toán', variant: 'emerald' },
-  Shipped: { label: 'Đang giao hàng', variant: 'purple' },
-  Delivered: { label: 'Đã giao', variant: 'emerald' },
-  Cancelled: { label: 'Đã hủy', variant: 'destructive' },
+const STATUS_MAP: Record<string, { label: string; className: string }> = {
+  Pending: { label: 'Đang xử lý kho', className: 'border-transparent bg-slate-500 text-white hover:bg-slate-500' },
+  AwaitingPayment: { label: 'Chờ thanh toán', className: 'border-transparent bg-amber-500 text-white hover:bg-amber-500' },
+  StockConfirmed: { label: 'Đã xác nhận kho', className: 'border-transparent bg-sky-500 text-white hover:bg-sky-500' },
+  Paid: { label: 'Đã thanh toán', className: 'border-transparent bg-emerald-500 text-white hover:bg-emerald-500' },
+  Shipped: { label: 'Đang giao hàng', className: 'border-transparent bg-indigo-500 text-white hover:bg-indigo-500' },
+  Delivered: { label: 'Đã giao', className: 'border-transparent bg-emerald-600 text-white hover:bg-emerald-600' },
+  Cancelled: { label: 'Đã hủy', className: 'border-transparent bg-rose-500 text-white hover:bg-rose-500' },
 };
 
 export const OrderStatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  const config = STATUS_MAP[status] ?? { label: status, variant: 'secondary' as const };
-  return <Badge variant={config.variant}>{config.label}</Badge>;
+  const config = STATUS_MAP[status] ?? {
+    label: status,
+    className: 'border-transparent bg-slate-500 text-white',
+  };
+  return <Badge className={config.className}>{config.label}</Badge>;
 };
