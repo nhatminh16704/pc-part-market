@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.API.Application.Commands;
+namespace eShop.Ordering.API.Application.Commands;
 
 // Regular CommandHandler
 public class SetStockRejectedOrderStatusCommandHandler : IRequestHandler<SetStockRejectedOrderStatusCommand, bool>
@@ -18,9 +18,6 @@ public class SetStockRejectedOrderStatusCommandHandler : IRequestHandler<SetStoc
     /// <returns></returns>
     public async Task<bool> Handle(SetStockRejectedOrderStatusCommand command, CancellationToken cancellationToken)
     {
-        // Simulate a work time for rejecting the stock
-        await Task.Delay(10000, cancellationToken);
-
         var orderToUpdate = await _orderRepository.GetAsync(command.OrderNumber);
         if (orderToUpdate == null)
         {

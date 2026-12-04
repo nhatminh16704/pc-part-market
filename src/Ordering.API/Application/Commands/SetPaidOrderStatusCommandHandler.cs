@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.API.Application.Commands;
+namespace eShop.Ordering.API.Application.Commands;
 
 // Regular CommandHandler
 public class SetPaidOrderStatusCommandHandler : IRequestHandler<SetPaidOrderStatusCommand, bool>
@@ -18,9 +18,6 @@ public class SetPaidOrderStatusCommandHandler : IRequestHandler<SetPaidOrderStat
     /// <returns></returns>
     public async Task<bool> Handle(SetPaidOrderStatusCommand command, CancellationToken cancellationToken)
     {
-        // Simulate a work time for validating the payment
-        await Task.Delay(10000, cancellationToken);
-
         var orderToUpdate = await _orderRepository.GetAsync(command.OrderNumber);
         if (orderToUpdate == null)
         {
