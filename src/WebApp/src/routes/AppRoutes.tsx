@@ -5,6 +5,7 @@ import { ProductDetail } from '@/pages/ProductDetail';
 import { Login } from '@/pages/Login';
 import { Account } from '@/pages/Account';
 import { Checkout } from '@/pages/Checkout';
+import { OrderResult } from '@/pages/OrderResult';
 import { NotFound } from '@/pages/NotFound';
 import { ErrorPage } from '@/pages/ErrorPage';
 
@@ -32,6 +33,10 @@ export const router = createBrowserRouter([
       {
         path: '/checkout/:sessionId',
         element: <Checkout />,
+      },
+      {
+        path: '/orders/:orderId',
+        element: <OrderResult />,
       },
       {
         path: '/products/:id',

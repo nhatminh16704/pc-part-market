@@ -24,11 +24,12 @@ import type {
   ConfirmCheckoutResponse,
   PaymentMethod,
 } from '@/features/checkout/types';
+import { paymentApi } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
 
 const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string; desc: string }> = [
   { value: 'COD', label: 'Thanh toán khi nhận hàng (COD)', desc: 'Trả tiền mặt khi shipper giao hàng' },
-  { value: 'STRIPE', label: 'Thẻ quốc tế / Stripe', desc: 'Thanh toán trực tuyến qua cổng Stripe (sẽ triển khai sau)' },
+  { value: 'STRIPE', label: 'Thẻ quốc tế / Stripe', desc: 'Thanh toán trực tuyến an toàn qua cổng Stripe' },
 ];
 
 const EMPTY_ADDRESS: CheckoutShippingAddress = {
@@ -57,6 +58,7 @@ export const Checkout: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmCheckoutResponse | null>(null);
+  const [isRedirectingStripe, setIsRedirectingStripe] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const initializedAddressRef = useRef(false);
@@ -258,6 +260,19 @@ export const Checkout: React.FC = () => {
       }
 
       const result = await confirmSession.mutateAsync();
+
+      if (session.paymentMethod === 'STRIPE' && result.orderId > 0) {
+        setIsRedirectingStripe(true);
+        try {
+          const { checkoutUrl } = await paymentApi.createStripeCheckoutSessionWithRetry(result.orderId);
+          window.location.assign(checkoutUrl);
+          return;
+        } catch {
+          navigate(`/orders/${result.orderId}`);
+          return;
+        }
+      }
+
       setConfirmedOrder(result);
     } catch (err: any) {
       const message =
@@ -559,11 +574,15 @@ export const Checkout: React.FC = () => {
           <Button
             type="button"
             size="lg"
-            disabled={confirmSession.isPending || updateSession.isPending}
+            disabled={confirmSession.isPending || updateSession.isPending || isRedirectingStripe}
             onClick={() => void handleConfirmOrder()}
             className="w-full mt-5 bg-[#ff5636] hover:bg-[#e63e1c] text-white font-bold shadow-md shadow-orange-500/20"
           >
-            {confirmSession.isPending ? 'Đang đặt hàng...' : 'Đặt hàng'}
+            {isRedirectingStripe
+              ? 'Đang chuyển sang Stripe...'
+              : confirmSession.isPending
+                ? 'Đang đặt hàng...'
+                : 'Đặt hàng'}
           </Button>
 
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-3">
