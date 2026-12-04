@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Loader2, Package, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,7 @@ const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
 );
 
 export const OrderHistory: React.FC = () => {
+  const navigate = useNavigate();
   const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
@@ -155,7 +156,8 @@ export const OrderHistory: React.FC = () => {
             return (
               <div
                 key={order.orderId}
-                className="border border-slate-200 rounded-xl p-3 hover:border-slate-300 transition-colors space-y-1.5"
+                onClick={() => navigate(`/orders/${order.orderId}`)}
+                className="border border-slate-200 rounded-xl p-3 hover:border-slate-300 transition-colors space-y-1.5 cursor-pointer"
               >
                 <div className="flex items-center justify-end pb-1.5 border-b border-slate-100">
                   <OrderStatusBadge status={order.status} />
@@ -175,7 +177,10 @@ export const OrderHistory: React.FC = () => {
                   <div>
                     <button
                       type="button"
-                      onClick={() => toggleExpand(order.orderId)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleExpand(order.orderId);
+                      }}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#ff5636] transition-colors cursor-pointer"
                     >
                       {isExpanded ? (
