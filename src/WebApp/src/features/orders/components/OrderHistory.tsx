@@ -150,6 +150,7 @@ export const OrderHistory: React.FC = () => {
             const items = order.orderItems ?? [];
             const firstItem = items[0];
             const extraItems = items.slice(1);
+            const totalUnits = items.reduce((sum, i) => sum + i.units, 0);
             const isExpanded = !!expandedOrders[order.orderId];
 
             return (
@@ -157,18 +158,10 @@ export const OrderHistory: React.FC = () => {
                 key={order.orderId}
                 className="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors space-y-3"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge.className}`}>
-                      {badge.label}
-                    </span>
-                    <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                      {order.paymentMethod}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {new Date(order.date).toLocaleString('vi-VN')} • {order.paymentStatus}
-                  </div>
+                <div className="flex items-center justify-end pb-2.5 border-b border-slate-100">
+                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge.className}`}>
+                    {badge.label}
+                  </span>
                 </div>
 
                 {firstItem && (
@@ -205,7 +198,7 @@ export const OrderHistory: React.FC = () => {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
                   <div className="text-sm text-slate-600">
-                    Tổng tiền:{' '}
+                    Tổng tiền ({totalUnits} sản phẩm):{' '}
                     <span className="text-base font-extrabold text-[#ff5636]">
                       {formatVND(order.total)}
                     </span>
