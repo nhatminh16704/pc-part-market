@@ -7,6 +7,17 @@ import { ordersApi, type OrderItemSummary } from '@/features/orders/api/ordersAp
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/utils/format';
 
+const STATUS_FILTERS: Array<{ value: string; label: string }> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'AwaitingPayment', label: 'Chờ thanh toán' },
+  { value: 'Pending', label: 'Đang xử lý kho' },
+  { value: 'StockConfirmed', label: 'Đã xác nhận kho' },
+  { value: 'Paid', label: 'Đã thanh toán' },
+  { value: 'Shipped', label: 'Đang giao hàng' },
+  { value: 'Delivered', label: 'Đã giao' },
+  { value: 'Cancelled', label: 'Đã hủy' },
+];
+
 const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
   <div className="flex items-center gap-3 py-2">
     {item.pictureUrl ? (
@@ -34,6 +45,7 @@ const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
 
 export const OrderHistory: React.FC = () => {
   const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const { data: orders, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['orders', 'me'],
@@ -87,8 +99,52 @@ export const OrderHistory: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
+        <>
+          <div className="flex flex-wrap gap-1.5 mb-4 pb-3 border-b border-slate-100">
+            {STATUS_FILTERS.map((f) => {
+              const count =
+                f.value === 'ALL'
+                  ? orders.length
+                  : orders.filter((o) => o.status === f.value).length;
+              const active = statusFilter === f.value;
+
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => setStatusFilter(f.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#ff5636] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                  }`}
+                >
+                  {f.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {(() => {
+            const filteredOrders =
+              statusFilter === 'ALL' ? orders : orders.filter((o) => o.status === statusFilter);
+
+            if (filteredOrders.length === 0) {
+              return (
+                <div className="py-10 text-center">
+                  <p className="text-sm text-slate-500 mb-3">
+                    Không có đơn hàng nào ở trạng thái này.
+                  </p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setStatusFilter('ALL')}>
+                    Xem tất cả đơn hàng
+                  </Button>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-4">
+                {filteredOrders.map((order) => {
             const items = order.orderItems ?? [];
             const firstItem = items[0];
             const extraItems = items.slice(1);
@@ -153,7 +209,10 @@ export const OrderHistory: React.FC = () => {
               </div>
             );
           })}
-        </div>
+              </div>
+            );
+          })()}
+        </>
       )}
     </div>
   );
