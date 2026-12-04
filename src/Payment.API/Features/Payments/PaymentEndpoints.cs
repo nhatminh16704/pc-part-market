@@ -180,11 +180,15 @@ public static class PaymentEndpoints
         Stripe.Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(rawBody, signatureHeader, opts.WebhookSecret);
+            stripeEvent = EventUtility.ConstructEvent(
+                rawBody,
+                signatureHeader,
+                opts.WebhookSecret,
+                throwOnApiVersionMismatch: false);
         }
         catch (StripeException ex)
         {
-            logger.LogWarning(ex, "Invalid Stripe webhook signature.");
+            logger.LogWarning(ex, "Invalid Stripe webhook signature: {Message}", ex.Message);
             return Results.BadRequest("Invalid Stripe signature.");
         }
 
