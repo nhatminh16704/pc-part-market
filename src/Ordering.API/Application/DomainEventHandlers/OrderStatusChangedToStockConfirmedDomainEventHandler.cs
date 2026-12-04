@@ -28,7 +28,7 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
         {
             var integrationEvent = new OrderAwaitingPaymentEvent(
                 order.Id,
-                order.OrderStatus,
+                order.OrderStatus.ToString(),
                 order.Address.ReceiverName,
                 order.CustomerId.ToString(),
                 order.OrderNumber,

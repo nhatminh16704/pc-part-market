@@ -26,7 +26,7 @@ public partial class OrderCancelledDomainEventHandler
 
         var integrationEvent = new OrderCancelledEvent(
             order.Id,
-            order.OrderStatus,
+            order.OrderStatus.ToString(),
             order.Address.ReceiverName,
             order.CustomerId.ToString());
 

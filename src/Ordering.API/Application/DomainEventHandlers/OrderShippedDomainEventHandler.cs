@@ -26,7 +26,7 @@ public class OrderShippedDomainEventHandler
 
         var integrationEvent = new OrderShippedEvent(
             order.Id,
-            order.OrderStatus,
+            order.OrderStatus.ToString(),
             order.Address.ReceiverName,
             order.CustomerId.ToString());
 

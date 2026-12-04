@@ -28,7 +28,7 @@ public class OrderStatusChangedToPaidDomainEventHandler : INotificationHandler<O
 
         var integrationEvent = new OrderPaidEvent(
             domainEvent.OrderId,
-            order.OrderStatus,
+            order.OrderStatus.ToString(),
             order.Address.ReceiverName,
             order.CustomerId.ToString(),
             orderStockList);

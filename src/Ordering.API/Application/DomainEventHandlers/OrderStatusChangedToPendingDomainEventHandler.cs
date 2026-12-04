@@ -29,7 +29,7 @@ public class OrderStatusChangedToPendingDomainEventHandler
 
         var integrationEvent = new OrderCreatedEvent(
             order.Id,
-            order.OrderStatus,
+            order.OrderStatus.ToString(),
             order.Address.ReceiverName,
             order.CustomerId.ToString(),
             orderStockList);
