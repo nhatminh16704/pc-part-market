@@ -6,14 +6,14 @@ import { ProfileForm } from '@/features/customer/components/ProfileForm';
 import { AddressBook } from '@/features/customer/components/AddressBook';
 import { OrderHistory } from '@/features/orders/components/OrderHistory';
 
-type AccountTab = 'profile' | 'addresses' | 'orders';
+type AccountTab = 'orders' | 'profile' | 'addresses';
 
 export const Account: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const activeTab: AccountTab =
-    tabParam === 'addresses' ? 'addresses' : tabParam === 'orders' ? 'orders' : 'profile';
+    tabParam === 'profile' ? 'profile' : tabParam === 'addresses' ? 'addresses' : 'orders';
 
   if (isLoading) {
     return (
@@ -29,7 +29,7 @@ export const Account: React.FC = () => {
   }
 
   const switchTab = (tab: AccountTab) => {
-    setSearchParams(tab === 'profile' ? {} : { tab });
+    setSearchParams(tab === 'orders' ? {} : { tab });
   };
 
   return (
@@ -45,6 +45,19 @@ export const Account: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <aside className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl shadow-sm p-2.5 flex lg:flex-col gap-1.5">
+          <button
+            type="button"
+            onClick={() => switchTab('orders')}
+            className={`flex-1 lg:flex-none flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer text-left ${
+              activeTab === 'orders'
+                ? 'bg-[#ff5636] text-white shadow-sm shadow-orange-500/20'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Package className="w-4 h-4 shrink-0" />
+            <span>Đơn hàng của tôi</span>
+          </button>
+
           <button
             type="button"
             onClick={() => switchTab('profile')}
@@ -69,19 +82,6 @@ export const Account: React.FC = () => {
           >
             <MapPin className="w-4 h-4 shrink-0" />
             <span>Sổ địa chỉ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => switchTab('orders')}
-            className={`flex-1 lg:flex-none flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer text-left ${
-              activeTab === 'orders'
-                ? 'bg-[#ff5636] text-white shadow-sm shadow-orange-500/20'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <Package className="w-4 h-4 shrink-0" />
-            <span>Đơn hàng của tôi</span>
           </button>
         </aside>
 
