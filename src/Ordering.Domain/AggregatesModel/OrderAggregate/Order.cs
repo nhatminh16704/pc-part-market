@@ -119,7 +119,7 @@ public class Order : Entity, IAggregateRoot
             if (PaymentMethod == PaymentMethod.STRIPE)
             {
                 OrderStatus = OrderStatus.AwaitingPayment;
-                PaymentExpiresAt = DateTime.UtcNow.AddMinutes(30);
+                PaymentExpiresAt = DateTime.UtcNow.AddMinutes(35);
                 Description = "Stock confirmed, awaiting payment.";
                 RecordStatusChange(prev, OrderStatus.AwaitingPayment, Description);
             }

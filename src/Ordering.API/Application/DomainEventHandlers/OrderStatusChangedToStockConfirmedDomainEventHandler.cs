@@ -30,7 +30,10 @@ public class OrderStatusChangedToStockConfirmedDomainEventHandler
                 order.Id,
                 order.OrderStatus,
                 order.Address.ReceiverName,
-                order.CustomerId.ToString());
+                order.CustomerId.ToString(),
+                order.OrderNumber,
+                order.GetTotal(),
+                order.PaymentExpiresAt);
 
             await _publishEndpoint.Publish(integrationEvent, cancellationToken);
             return;
