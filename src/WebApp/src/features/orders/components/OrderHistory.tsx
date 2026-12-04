@@ -4,17 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Loader2, Package, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ordersApi, type OrderItemSummary } from '@/features/orders/api/ordersApi';
+import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/utils/format';
-
-const STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  Pending: { label: 'Đang xử lý kho', className: 'bg-slate-100 text-slate-700' },
-  AwaitingPayment: { label: 'Chờ thanh toán', className: 'bg-amber-100 text-amber-800' },
-  StockConfirmed: { label: 'Đã xác nhận kho', className: 'bg-sky-100 text-sky-800' },
-  Paid: { label: 'Đã thanh toán', className: 'bg-emerald-100 text-emerald-800' },
-  Shipped: { label: 'Đang giao hàng', className: 'bg-indigo-100 text-indigo-800' },
-  Delivered: { label: 'Đã giao', className: 'bg-emerald-100 text-emerald-800' },
-  Cancelled: { label: 'Đã hủy', className: 'bg-rose-100 text-rose-700' },
-};
 
 const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
   <div className="flex items-center gap-3 py-2">
@@ -98,11 +89,6 @@ export const OrderHistory: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {orders.map((order) => {
-            const badge = STATUS_BADGE[order.status] ?? {
-              label: order.status,
-              className: 'bg-slate-100 text-slate-700',
-            };
-
             const items = order.orderItems ?? [];
             const firstItem = items[0];
             const extraItems = items.slice(1);
@@ -115,9 +101,7 @@ export const OrderHistory: React.FC = () => {
                 className="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors space-y-3"
               >
                 <div className="flex items-center justify-end pb-2.5 border-b border-slate-100">
-                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${badge.className}`}>
-                    {badge.label}
-                  </span>
+                  <OrderStatusBadge status={order.status} />
                 </div>
 
                 {firstItem && (

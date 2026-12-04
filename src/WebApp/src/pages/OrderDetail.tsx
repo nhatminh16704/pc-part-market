@@ -14,18 +14,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ordersApi } from '@/features/orders/api/ordersApi';
+import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { paymentApi } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
-
-const STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  Pending: { label: 'Đang xử lý kho', className: 'bg-slate-100 text-slate-700' },
-  AwaitingPayment: { label: 'Chờ thanh toán', className: 'bg-amber-100 text-amber-800' },
-  StockConfirmed: { label: 'Đã xác nhận kho', className: 'bg-sky-100 text-sky-800' },
-  Paid: { label: 'Đã thanh toán', className: 'bg-emerald-100 text-emerald-800' },
-  Shipped: { label: 'Đang giao hàng', className: 'bg-indigo-100 text-indigo-800' },
-  Delivered: { label: 'Đã giao', className: 'bg-emerald-100 text-emerald-800' },
-  Cancelled: { label: 'Đã hủy', className: 'bg-rose-100 text-rose-700' },
-};
 
 export const OrderDetail: React.FC = () => {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -112,11 +103,6 @@ export const OrderDetail: React.FC = () => {
       </div>
     );
   }
-
-  const badge = STATUS_BADGE[order.status] ?? {
-    label: order.status,
-    className: 'bg-slate-100 text-slate-700',
-  };
 
   const canPayStripe = order.paymentMethod === 'STRIPE' && order.status === 'AwaitingPayment';
   const canCancel =
@@ -211,9 +197,7 @@ export const OrderDetail: React.FC = () => {
               <h1 className="text-xl font-extrabold text-slate-900">
                 {order.orderNumber || `Đơn hàng #${order.orderId}`}
               </h1>
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${badge.className}`}>
-                {badge.label}
-              </span>
+              <OrderStatusBadge status={order.status} />
             </div>
             <p className="text-xs text-slate-500">
               Ngày đặt: {new Date(order.date).toLocaleString('vi-VN')} • Phương thức: {order.paymentMethod} • Thanh toán: {order.paymentStatus}
