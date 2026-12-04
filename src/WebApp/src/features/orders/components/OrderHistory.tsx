@@ -7,15 +7,13 @@ import { ordersApi, type OrderItemSummary } from '@/features/orders/api/ordersAp
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/utils/format';
 
-const STATUS_FILTERS: Array<{ value: string; label: string }> = [
+const STATUS_FILTERS: Array<{ value: string; label: string; statuses?: string[] }> = [
   { value: 'ALL', label: 'Tất cả' },
-  { value: 'AwaitingPayment', label: 'Chờ thanh toán' },
-  { value: 'Pending', label: 'Đang xử lý kho' },
-  { value: 'StockConfirmed', label: 'Đã xác nhận kho' },
-  { value: 'Paid', label: 'Đã thanh toán' },
-  { value: 'Shipped', label: 'Đang giao hàng' },
-  { value: 'Delivered', label: 'Đã giao' },
-  { value: 'Cancelled', label: 'Đã hủy' },
+  { value: 'AwaitingPayment', label: 'Chờ thanh toán', statuses: ['AwaitingPayment'] },
+  { value: 'WaitingConfirmation', label: 'Chờ xác nhận', statuses: ['Pending', 'StockConfirmed', 'Paid'] },
+  { value: 'Shipped', label: 'Chờ giao hàng', statuses: ['Shipped'] },
+  { value: 'Delivered', label: 'Đã giao', statuses: ['Delivered'] },
+  { value: 'Cancelled', label: 'Đã hủy', statuses: ['Cancelled'] },
 ];
 
 const OrderItemRow: React.FC<{ item: OrderItemSummary }> = ({ item }) => (
@@ -105,7 +103,7 @@ export const OrderHistory: React.FC = () => {
               const count =
                 f.value === 'ALL'
                   ? orders.length
-                  : orders.filter((o) => o.status === f.value).length;
+                  : orders.filter((o) => f.statuses?.includes(o.status)).length;
               const active = statusFilter === f.value;
 
               return (
@@ -126,8 +124,11 @@ export const OrderHistory: React.FC = () => {
           </div>
 
           {(() => {
+            const activeFilter = STATUS_FILTERS.find((f) => f.value === statusFilter);
             const filteredOrders =
-              statusFilter === 'ALL' ? orders : orders.filter((o) => o.status === statusFilter);
+              statusFilter === 'ALL' || !activeFilter?.statuses
+                ? orders
+                : orders.filter((o) => activeFilter.statuses!.includes(o.status));
 
             if (filteredOrders.length === 0) {
               return (
