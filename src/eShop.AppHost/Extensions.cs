@@ -189,7 +189,8 @@ internal static class Extensions
         IResourceBuilder<ProjectResource> orderingApi,
         IResourceBuilder<ProjectResource> identityApi,
         IResourceBuilder<ProjectResource> customerApi,
-        IResourceBuilder<ProjectResource> mediaApi)
+        IResourceBuilder<ProjectResource> mediaApi,
+        IResourceBuilder<ProjectResource> paymentApi)
     {
         return builder.WithConfiguration(yarp =>
         {
@@ -200,6 +201,7 @@ internal static class Extensions
             var identityCluster = yarp.AddCluster(identityApi);
             var customerCluster = yarp.AddCluster(customerApi);
             var mediaCluster = yarp.AddCluster(mediaApi);
+            var paymentCluster = yarp.AddCluster(paymentApi);
 
             // Catalog API routes
             yarp.AddRoute("/api/v1/catalog/{*any}", catalogCluster);
@@ -228,6 +230,9 @@ internal static class Extensions
 
             // Media API routes
             yarp.AddRoute("/api/v1/media/{*any}", mediaCluster);
+
+            // Payment API routes
+            yarp.AddRoute("/api/v1/payments/{*any}", paymentCluster);
             // Mobile / Legacy compatibility routes
             yarp.AddRoute("/catalog-api/{*any}", catalogCluster)
                 .WithTransformPathRemovePrefix("/catalog-api");

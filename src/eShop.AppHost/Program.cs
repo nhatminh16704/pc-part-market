@@ -20,6 +20,7 @@ var identityDb = postgres.AddDatabase("identitydb");
 var customerDb = postgres.AddDatabase("customerdb");
 var inventoryDb = postgres.AddDatabase("inventorydb");
 var orderDb = postgres.AddDatabase("orderingdb");
+var paymentDb = postgres.AddDatabase("paymentdb");
 
 var launchProfileName = ShouldUseHttpForEndpoints() ? "http" : "https";
 
@@ -79,8 +80,11 @@ var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
-builder.AddProject<Projects.PaymentProcessor>("payment-processor")
-    .WithReference(rabbitMq).WaitFor(rabbitMq);
+var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
+    .WithReference(rabbitMq).WaitFor(rabbitMq)
+    .WithReference(paymentDb).WaitFor(paymentDb)
+    .WithHttpHealthCheck("/health")
+    .WithEnvironment("Identity__Url", identityEndpoint);
 
 // AI Service (FastAPI / PydanticAI Chatbot)
 var aiServiceDir = Path.Combine(builder.AppHostDirectory, "../AIService");
@@ -97,7 +101,7 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
 var gateway = builder.AddYarp("gateway")
     .WithEndpoint("http", e => e.Port = 5220)
     .WithExternalHttpEndpoints()
-    .ConfigureApiGatewayRoutes(catalogApi, inventoryApi, basketApi, orderingApi, identityApi, customerApi, mediaApi);
+    .ConfigureApiGatewayRoutes(catalogApi, inventoryApi, basketApi, orderingApi, identityApi, customerApi, mediaApi, paymentApi);
 
 var webApp = builder.AddNpmApp("webapp", "../WebApp", "dev")
     .WithHttpEndpoint(port: 5173, env: "PORT")
