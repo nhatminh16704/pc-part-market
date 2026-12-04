@@ -1,4 +1,4 @@
-﻿namespace eShop.Ordering.API.Application.Behaviors;
+namespace eShop.Ordering.API.Application.Behaviors;
 
 using Microsoft.Extensions.Logging;
 
@@ -21,7 +21,7 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
         try
         {
-            if (_dbContext.HasActiveTransaction)
+            if (_dbContext.HasActiveTransaction || _dbContext.Database.CurrentTransaction is not null)
             {
                 return await next();
             }
