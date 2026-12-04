@@ -1,4 +1,5 @@
 using eShop.Payment.API.Extensions;
+using eShop.Payment.API.Features.Payments;
 using eShop.ServiceDefaults;
 using Scalar.AspNetCore;
 
@@ -20,6 +21,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapPaymentEndpoints();
 
 app.Run();
 

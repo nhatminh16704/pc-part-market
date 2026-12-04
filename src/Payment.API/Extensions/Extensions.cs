@@ -1,4 +1,5 @@
 using eShop.Payment.API.Infrastructure;
+using eShop.Payment.API.IntegrationEvents.EventHandling;
 using eShop.Payment.API.Options;
 using eShop.ServiceDefaults;
 using MassTransit;
@@ -24,6 +25,9 @@ public static class Extensions
                 o.UsePostgres();
                 o.UseBusOutbox();
             });
+
+            x.AddConsumer<OrderAwaitingPaymentConsumer>();
+            x.AddConsumer<OrderCancelledConsumer>();
 
             x.AddConfigureEndpointsCallback((context, name, cfg) =>
             {
