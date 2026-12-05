@@ -132,7 +132,7 @@ export const ProductForm: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button type="button" variant="outline" size="sm" onClick={() => navigate('/products')}>
@@ -342,3 +342,4 @@ export const ProductForm: React.FC = () => {
     </div>
   );
 };
+
