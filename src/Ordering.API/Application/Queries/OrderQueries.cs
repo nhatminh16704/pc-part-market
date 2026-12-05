@@ -70,10 +70,18 @@ public class OrderQueries(OrderingContext context)
 
         var query = context.Orders.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(status) &&
-            Enum.TryParse<OrderStatus>(status, ignoreCase: true, out var parsedStatus))
+        if (!string.IsNullOrWhiteSpace(status))
         {
-            query = query.Where(o => o.OrderStatus == parsedStatus);
+            if (string.Equals(status, "WaitingConfirm", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(o =>
+                    o.OrderStatus == OrderStatus.StockConfirmed ||
+                    o.OrderStatus == OrderStatus.Paid);
+            }
+            else if (Enum.TryParse<OrderStatus>(status, ignoreCase: true, out var parsedStatus))
+            {
+                query = query.Where(o => o.OrderStatus == parsedStatus);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(search))
