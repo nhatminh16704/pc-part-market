@@ -34,6 +34,11 @@ export const adminCustomersApi = {
     return response.data;
   },
 
+  getCustomerById: async (id: string): Promise<CustomerProfileDto> => {
+    const response = await apiClient.get<CustomerProfileDto>(`/admin/customers/${id}`);
+    return response.data;
+  },
+
   updateCustomerStatus: async (id: string, status: UserAccountStatus): Promise<void> => {
     await apiClient.put(`/admin/customers/${id}/status`, { status });
   },

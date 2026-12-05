@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, RefreshCw, Search, Unlock, User } from 'lucide-react';
+import { Eye, Loader2, Lock, RefreshCw, Search, Unlock, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   adminCustomersApi,
@@ -14,6 +15,7 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
 };
 
 export const Customers: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
@@ -136,7 +138,11 @@ export const Customers: React.FC = () => {
                   const isActive = statusKey === 'ACTIVE';
                   const isAdminAccount = (c.userType || '').toUpperCase() === 'ADMIN';
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                    <tr
+                      key={c.id}
+                      onClick={() => navigate(`/customers/${c.id}`)}
+                      className="hover:bg-slate-50 cursor-pointer transition-colors"
+                    >
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2.5">
                           {c.avatarUrl ? (
@@ -169,31 +175,46 @@ export const Customers: React.FC = () => {
                         {new Date(c.createdAt).toLocaleString('vi-VN')}
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        {isAdminAccount ? (
-                          <span className="text-xs text-slate-400">Admin</span>
-                        ) : isActive ? (
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            disabled={busyId === c.id}
-                            onClick={() => void handleToggleStatus(c.id, 'LOCKED')}
+                        <div className="inline-flex items-center gap-1.5">
+                          {!isAdminAccount &&
+                            (isActive ? (
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={busyId === c.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleToggleStatus(c.id, 'LOCKED');
+                                }}
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Khóa</span>
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                disabled={busyId === c.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleToggleStatus(c.id, 'ACTIVE');
+                                }}
+                              >
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Mở khóa</span>
+                              </Button>
+                            ))}
+                          <Link
+                            to={`/customers/${c.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs"
                           >
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Khóa</span>
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="success"
-                            size="sm"
-                            disabled={busyId === c.id}
-                            onClick={() => void handleToggleStatus(c.id, 'ACTIVE')}
-                          >
-                            <Unlock className="w-3.5 h-3.5" />
-                            <span>Mở khóa</span>
-                          </Button>
-                        )}
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Xem</span>
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );

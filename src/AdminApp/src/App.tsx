@@ -10,6 +10,7 @@ import { Orders } from '@/pages/Orders';
 import { OrderDetail } from '@/pages/OrderDetail';
 import { Inventory } from '@/pages/Inventory';
 import { Customers } from '@/pages/Customers';
+import { CustomerDetail } from '@/pages/CustomerDetail';
 import { Products } from '@/pages/Products';
 import { ProductForm } from '@/pages/ProductForm';
 
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
                 <Route path="/products/:productId/edit" element={<ProductForm />} />
                 <Route path="/inventory" element={<Inventory />} />
                 <Route path="/customers" element={<Customers />} />
+                <Route path="/customers/:customerId" element={<CustomerDetail />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -65,6 +65,7 @@ export const adminOrdersApi = {
   getOrders: async (params: {
     status?: string;
     search?: string;
+    customerId?: string;
     page?: number;
     pageSize?: number;
   }): Promise<AdminOrdersPageResult> => {
