@@ -80,7 +80,7 @@ export const Dashboard: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-slate-900">Tổng quan quản trị</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Số liệu hoạt động hiện tại của toàn hệ thống eShop.
+          Số liệu hoạt động hiện tại của toàn hệ thống PC Part Market.
         </p>
       </div>
 

@@ -43,8 +43,8 @@ export const AdminLayout: React.FC = () => {
             <ShieldCheck className="w-5 h-5 text-white" />
           </div>
           <div>
-            <div className="text-sm font-extrabold tracking-tight text-white">eShop Admin</div>
-            <div className="text-[11px] text-slate-400">Backoffice Portal</div>
+            <div className="text-sm font-extrabold tracking-tight text-white">PC Part Market</div>
+            <div className="text-[11px] text-slate-400">Admin Portal</div>
           </div>
         </div>
 

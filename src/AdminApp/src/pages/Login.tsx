@@ -61,7 +61,7 @@ export const Login: React.FC = () => {
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900">eShop Admin</h1>
+            <h1 className="text-xl font-extrabold text-slate-900">PC Part Market Admin</h1>
             <p className="text-xs text-slate-500">Đăng nhập dành cho Nhân viên & Quản trị viên</p>
           </div>
         </div>
