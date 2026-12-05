@@ -1,9 +1,20 @@
+using System.Security.Claims;
+using eShop.ServiceDefaults.Rbac;
+
 namespace eShop.Identity.API;
 
-public class UsersSeed(ILogger<UsersSeed> logger, UserManager<ApplicationUser> userManager) : IDbSeeder<ApplicationDbContext>
+public class UsersSeed(
+    ILogger<UsersSeed> logger,
+    UserManager<ApplicationUser> userManager,
+    RoleManager<IdentityRole> roleManager,
+    RbacCacheService rbacCache) : IDbSeeder<ApplicationDbContext>
 {
     public async Task SeedAsync(ApplicationDbContext context)
     {
+        await EnsureRoleAsync("Admin", Permissions.AdminDefaults);
+        await EnsureRoleAsync("Staff", Permissions.StaffDefaults);
+        await EnsureRoleAsync("Customer", []);
+
         var alice = await userManager.FindByNameAsync("alice");
 
         if (alice == null)
@@ -31,12 +42,10 @@ public class UsersSeed(ILogger<UsersSeed> logger, UserManager<ApplicationUser> u
                 logger.LogDebug("alice created");
             }
         }
-        else
+
+        if (!await userManager.IsInRoleAsync(alice, "Admin"))
         {
-            if (logger.IsEnabled(LogLevel.Debug))
-            {
-                logger.LogDebug("alice already exists");
-            }
+            await userManager.AddToRoleAsync(alice, "Admin");
         }
 
         var bob = await userManager.FindByNameAsync("bob");
@@ -66,11 +75,39 @@ public class UsersSeed(ILogger<UsersSeed> logger, UserManager<ApplicationUser> u
                 logger.LogDebug("bob created");
             }
         }
-        else
+
+        if (!await userManager.IsInRoleAsync(bob, "Customer"))
         {
-            if (logger.IsEnabled(LogLevel.Debug))
+            await userManager.AddToRoleAsync(bob, "Customer");
+        }
+
+        await rbacCache.InvalidateAsync();
+    }
+
+    private async Task EnsureRoleAsync(string roleName, IReadOnlyList<string> defaultPermissions)
+    {
+        var role = await roleManager.FindByNameAsync(roleName);
+        if (role is null)
+        {
+            role = new IdentityRole(roleName);
+            var createRes = await roleManager.CreateAsync(role);
+            if (!createRes.Succeeded)
             {
-                logger.LogDebug("bob already exists");
+                throw new Exception(createRes.Errors.First().Description);
+            }
+        }
+
+        var existingClaims = await roleManager.GetClaimsAsync(role);
+        var existingPerms = existingClaims
+            .Where(c => c.Type == "permission")
+            .Select(c => c.Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (existingPerms.Count == 0 && defaultPermissions.Count > 0)
+        {
+            foreach (var perm in defaultPermissions)
+            {
+                await roleManager.AddClaimAsync(role, new Claim("permission", perm));
             }
         }
     }

@@ -1,3 +1,6 @@
+using eShop.Identity.API.Features.Rbac;
+using eShop.Identity.API.Grpc;
+using eShop.ServiceDefaults.Rbac;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Scalar.AspNetCore;
@@ -52,6 +55,9 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
+builder.AddRbacAuthorization(registerGrpcSource: false);
+builder.Services.AddScoped<IRbacRolePermissionSource, DbRbacRolePermissionSource>();
+
 builder.Services.AddGrpc();
 
 builder.Services.AddOpenApi();
@@ -78,7 +84,9 @@ app.MapDiscoveryEndpoints();
 
 // Map REST Auth Minimal APIs (/api/auth/login, /api/auth/register, /api/auth/me)
 app.MapAuthEndpoints();
+app.MapRbacEndpoints();
 
 app.MapGrpcService<eShop.Identity.API.Grpc.IdentityUsersService>();
+app.MapGrpcService<RbacGrpcService>();
 
 app.Run();

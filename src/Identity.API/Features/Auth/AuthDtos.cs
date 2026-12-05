@@ -9,7 +9,9 @@ public record UserDto(
     string? PhoneNumber,
     string Status,
     string UserType,
-    string? Role
+    string? Role,
+    IReadOnlyList<string>? Roles = null,
+    IReadOnlyList<string>? Permissions = null
 );
 
 public record AuthResponse(

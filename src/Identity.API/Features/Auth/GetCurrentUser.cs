@@ -2,6 +2,7 @@
 
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using eShop.ServiceDefaults.Rbac;
 
 namespace eShop.Identity.API.Features.Auth;
 
@@ -21,7 +22,8 @@ public static class GetCurrentUserEndpoint
 
     public static async Task<IResult> Handle(
         HttpContext context,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        RbacCacheService rbacCache)
     {
         // Extract userId from ClaimsPrincipal or Bearer token
         string? userId = context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value 
@@ -56,6 +58,7 @@ public static class GetCurrentUserEndpoint
 
         var roles = await userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? "Customer";
+        var permissions = await rbacCache.GetPermissionsForRolesAsync(roles);
 
         var userDto = new UserDto(
             Id: user.Id,
@@ -64,7 +67,9 @@ public static class GetCurrentUserEndpoint
             PhoneNumber: user.PhoneNumber,
             Status: user.Status ?? UserStatus.Active,
             UserType: user.UserType ?? UserTypes.Customer,
-            Role: primaryRole
+            Role: primaryRole,
+            Roles: roles.ToArray(),
+            Permissions: permissions
         );
 
         return Results.Ok(userDto);
