@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -49,10 +49,21 @@ export const ProductForm: React.FC = () => {
   const [seoName, setSeoName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
+  const [status, setStatus] = useState('ACTIVE');
   const [specifications, setSpecifications] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Optional initial variant & image on create
+  const [initSku, setInitSku] = useState('');
+  const [initModel, setInitModel] = useState('');
+  const [initPrice, setInitPrice] = useState('');
+  const [initWarranty, setInitWarranty] = useState('12');
+  const [initQty, setInitQty] = useState('0');
+  const [initImageUrl, setInitImageUrl] = useState('');
+  const [initImageFile, setInitImageFile] = useState<File | null>(null);
+  const createFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Variant form state
   const [variantFormOpen, setVariantFormOpen] = useState(false);
@@ -132,17 +143,42 @@ export const ProductForm: React.FC = () => {
           brandId: brandId || null,
           specifications: specifications.trim() || undefined,
           description: description.trim() || undefined,
+          status,
         });
         await invalidateProductQueries();
         navigate('/products');
       } else {
-        await adminCatalogApi.createProduct({
+        const created = await adminCatalogApi.createProduct({
           name: name.trim(),
           seoName: resolvedSlug,
           categoryId,
           brandId: brandId || null,
+          specifications: specifications.trim() || undefined,
           description: description.trim() || undefined,
+          status,
         });
+
+        if (created?.id) {
+          if (initSku.trim()) {
+            const priceNum = Number(initPrice || 0);
+            const warrantyNum = Number(initWarranty || 0);
+            const qtyNum = Number(initQty || 0);
+            await adminCatalogApi.createVariant(created.id, {
+              sku: initSku.trim(),
+              model: initModel.trim() || null,
+              price: Number.isFinite(priceNum) ? priceNum : 0,
+              warrantyMonths: Number.isFinite(warrantyNum) ? warrantyNum : 0,
+              initialQuantity: Number.isFinite(qtyNum) ? qtyNum : 0,
+            });
+          }
+
+          if (initImageFile) {
+            await adminCatalogApi.uploadProductImage(created.id, initImageFile, true);
+          } else if (initImageUrl.trim()) {
+            await adminCatalogApi.addProductImageByUrl(created.id, initImageUrl.trim(), true);
+          }
+        }
+
         await invalidateProductQueries();
         navigate('/products');
       }
@@ -312,10 +348,13 @@ export const ProductForm: React.FC = () => {
   if (isEdit && isDetailError) {
     return (
       <div className="space-y-4 max-w-4xl mx-auto">
-        <Button type="button" variant="outline" size="sm" onClick={() => navigate('/products')}>
+        <Link
+          to="/products"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#ff5636]"
+        >
           <ArrowLeft className="w-4 h-4" />
-          <span>Quay lại danh sách</span>
-        </Button>
+          <span>Quay lại danh sách sản phẩm</span>
+        </Link>
         <div className="bg-white border border-rose-200 rounded-2xl p-6 text-sm text-rose-700">
           Không tìm thấy sản phẩm hoặc không thể tải dữ liệu.
         </div>
@@ -325,23 +364,23 @@ export const ProductForm: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" size="sm" onClick={() => navigate('/products')}>
-            <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại</span>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900">
-              {isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
-            </h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              {isEdit
-                ? 'Cập nhật thông tin cơ bản, biến thể và hình ảnh sản phẩm.'
-                : 'Tạo sản phẩm mới trong danh mục hệ thống.'}
-            </p>
-          </div>
-        </div>
+      <Link
+        to="/products"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#ff5636]"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>Quay lại danh sách sản phẩm</span>
+      </Link>
+
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">
+          {isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
+        </h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          {isEdit
+            ? 'Cập nhật thông tin cơ bản, biến thể và hình ảnh sản phẩm.'
+            : 'Nhập đầy đủ thông tin sản phẩm, biến thể mặc định và hình ảnh.'}
+        </p>
       </div>
 
       <form
@@ -389,7 +428,7 @@ export const ProductForm: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Danh mục
@@ -426,22 +465,34 @@ export const ProductForm: React.FC = () => {
               ))}
             </select>
           </div>
-        </div>
 
-        {isEdit && (
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Thông số kỹ thuật
+              Trạng thái
             </label>
-            <textarea
-              rows={4}
-              value={specifications}
-              onChange={(e) => setSpecifications(e.target.value)}
-              placeholder="JSON hoặc mô tả thông số..."
-              className="w-full p-3 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-            />
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+            >
+              <option value="ACTIVE">Đang bán (ACTIVE)</option>
+              <option value="INACTIVE">Ẩn / Ngừng bán (INACTIVE)</option>
+            </select>
           </div>
-        )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            Thông số kỹ thuật
+          </label>
+          <textarea
+            rows={4}
+            value={specifications}
+            onChange={(e) => setSpecifications(e.target.value)}
+            placeholder="JSON hoặc mô tả thông số..."
+            className="w-full p-3 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+          />
+        </div>
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">Mô tả</label>
@@ -453,6 +504,128 @@ export const ProductForm: React.FC = () => {
             className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
           />
         </div>
+
+        {!isEdit && (
+          <div className="pt-2 border-t border-slate-100 space-y-5">
+            <div className="space-y-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Biến thể mặc định (tùy chọn)</h2>
+                <p className="text-xs text-slate-500">
+                  Nhập SKU và giá bán để tạo luôn biến thể đầu tiên cho sản phẩm.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">SKU</label>
+                  <input
+                    type="text"
+                    value={initSku}
+                    onChange={(e) => setInitSku(e.target.value)}
+                    placeholder="VD: ASUS-4070S-OC"
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Model</label>
+                  <input
+                    type="text"
+                    value={initModel}
+                    onChange={(e) => setInitModel(e.target.value)}
+                    placeholder="VD: Dual OC 12GB"
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Giá bán (VND)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={initPrice}
+                    onChange={(e) => setInitPrice(e.target.value)}
+                    placeholder="0"
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Bảo hành (tháng)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={initWarranty}
+                    onChange={(e) => setInitWarranty(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tồn kho ban đầu
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={initQty}
+                    onChange={(e) => setInitQty(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Hình ảnh chính (tùy chọn)</h2>
+                <p className="text-xs text-slate-500">
+                  Chọn file ảnh từ máy hoặc dán URL hình ảnh sản phẩm.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={createFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  onChange={(e) => setInitImageFile(e.target.files?.[0] ?? null)}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => createFileInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{initImageFile ? initImageFile.name : 'Chọn file ảnh'}</span>
+                </Button>
+                <input
+                  type="text"
+                  value={initImageUrl}
+                  onChange={(e) => setInitImageUrl(e.target.value)}
+                  disabled={Boolean(initImageFile)}
+                  placeholder="Hoặc dán URL hình ảnh (https://...)"
+                  className="flex-1 min-w-[220px] h-9 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                />
+                {initImageFile && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setInitImageFile(null);
+                      if (createFileInputRef.current) createFileInputRef.current.value = '';
+                    }}
+                  >
+                    Bỏ chọn file
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
           <Button type="button" variant="outline" size="md" onClick={() => navigate('/products')}>

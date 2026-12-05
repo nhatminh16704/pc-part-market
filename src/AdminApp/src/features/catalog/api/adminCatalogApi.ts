@@ -41,7 +41,9 @@ export interface CreateProductPayload {
   seoName: string;
   categoryId: string;
   brandId?: string | null;
+  specifications?: string;
   description?: string;
+  status?: string;
 }
 
 export interface UpdateProductPayload {
@@ -51,6 +53,7 @@ export interface UpdateProductPayload {
   brandId?: string | null;
   specifications?: string;
   description?: string;
+  status?: string;
 }
 
 export interface ProductVariantItem {
@@ -129,8 +132,9 @@ export const adminCatalogApi = {
     return response.data;
   },
 
-  createProduct: async (payload: CreateProductPayload): Promise<void> => {
-    await apiClient.post('/admin/catalog/products', payload);
+  createProduct: async (payload: CreateProductPayload): Promise<{ id: string }> => {
+    const response = await apiClient.post<{ id: string }>('/admin/catalog/products', payload);
+    return response.data;
   },
 
   updateProduct: async (id: string, payload: UpdateProductPayload): Promise<void> => {
