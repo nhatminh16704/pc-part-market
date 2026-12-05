@@ -187,9 +187,26 @@ public class OrderQueries(OrderingContext context)
 
         var vnTzOffset = TimeSpan.FromHours(7);
         var todayLocal = DateTime.UtcNow.Add(vnTzOffset).Date;
+        var weekStart = todayLocal.AddDays(-6);
         var todayRevenue = validOrders
             .Where(o => o.OrderDate.Add(vnTzOffset).Date == todayLocal)
             .Sum(o => o.Total);
+
+        var weekOrders = orders
+            .Where(o => o.OrderDate.Add(vnTzOffset).Date >= weekStart)
+            .ToList();
+
+        var weeklyBreakdown = new OrderBreakdownStats(
+            weekOrders.Count,
+            weekOrders.Count(o =>
+                string.Equals(o.OrderStatus, nameof(OrderStatus.StockConfirmed), StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(o.OrderStatus, nameof(OrderStatus.Paid), StringComparison.OrdinalIgnoreCase)),
+            weekOrders.Count(o =>
+                string.Equals(o.OrderStatus, nameof(OrderStatus.Shipped), StringComparison.OrdinalIgnoreCase)),
+            weekOrders.Count(o =>
+                string.Equals(o.OrderStatus, nameof(OrderStatus.Delivered), StringComparison.OrdinalIgnoreCase)),
+            weekOrders.Count(o =>
+                string.Equals(o.OrderStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase)));
 
         var dailyPoints = new List<DailyRevenuePoint>();
         for (int i = 6; i >= 0; i--)
@@ -211,6 +228,7 @@ public class OrderQueries(OrderingContext context)
             shippedOrders,
             deliveredOrders,
             cancelledOrders,
+            weeklyBreakdown,
             dailyPoints);
     }
 

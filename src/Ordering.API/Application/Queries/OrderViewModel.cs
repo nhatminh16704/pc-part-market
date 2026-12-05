@@ -91,6 +91,13 @@ public record DailyRevenuePoint(
     long Revenue,
     int OrderCount);
 
+public record OrderBreakdownStats(
+    int TotalOrders,
+    int WaitingConfirmOrders,
+    int ShippedOrders,
+    int DeliveredOrders,
+    int CancelledOrders);
+
 public record AdminDashboardStats(
     long TotalRevenue,
     long TodayRevenue,
@@ -99,4 +106,5 @@ public record AdminDashboardStats(
     int ShippedOrders,
     int DeliveredOrders,
     int CancelledOrders,
+    OrderBreakdownStats WeeklyBreakdown,
     IReadOnlyList<DailyRevenuePoint> DailyRevenue);
