@@ -1,5 +1,6 @@
 using eShop.Customer.API.Extensions;
 using eShop.Customer.API.Infrastructure;
+using eShop.ServiceDefaults.Rbac;
 using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Customer.API.Features.Customers;
@@ -16,7 +17,7 @@ public static class GetCustomersEndpoint
     public static RouteHandlerBuilder MapGetCustomers(this IEndpointRouteBuilder endpoints)
     {
         return endpoints.MapGet("/", Handle)
-            .RequireAuthorization(Extensions.Extensions.StaffOrAdminPolicy)
+            .RequireAuthorization(Permissions.CustomersRead)
             .WithName("GetCustomers")
             .WithSummary("List customers (Staff/Admin)")
             .WithDescription("Returns a paginated list of customers with optional search by email, name, or phone.")

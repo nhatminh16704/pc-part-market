@@ -1,5 +1,6 @@
 using eShop.Catalog.API.Common;
 using eShop.Catalog.API.Services;
+using eShop.ServiceDefaults.Rbac;
 using FluentValidation;
 using MassTransit;
 
@@ -8,10 +9,7 @@ public static class Extensions
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.AddDefaultAuthentication();
-
-        builder.Services.AddAuthorizationBuilder()
-            .AddPolicy("StaffOrAdmin", policy =>
-                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+        builder.AddRbacAuthorization();
 
         // Avoid loading full database config and migrations if startup
         // is being invoked from build-time OpenAPI generation

@@ -1,4 +1,5 @@
 using eShop.BuildingBlocks.Web.Validation;
+using eShop.ServiceDefaults.Rbac;
 
 namespace eShop.Catalog.API.Features.Variants;
 
@@ -26,22 +27,24 @@ public static class VariantsEndpoints
             .WithTags("Variants");
 
         var adminApi = app.MapGroup("api/v1/admin/catalog")
-            .WithValidation()
-            .RequireAuthorization("StaffOrAdmin");
+            .WithValidation();
 
         adminApi.MapPost("/products/{productId:guid}/variants", CreateVariantHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("CreateVariant")
             .WithSummary("Create product variant")
             .WithDescription("Add a new variant to a product.")
             .WithTags("Variants");
 
         adminApi.MapPut("/variants/{id:guid}", UpdateVariantHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("UpdateVariant")
             .WithSummary("Update variant")
             .WithDescription("Update details of a product variant.")
             .WithTags("Variants");
 
         adminApi.MapDelete("/variants/{id:guid}", DeleteVariantHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsDelete)
             .WithName("DeleteVariant")
             .WithSummary("Soft-delete variant")
             .WithDescription("Mark a product variant as deleted.")

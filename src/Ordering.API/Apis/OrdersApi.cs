@@ -1,5 +1,6 @@
 #nullable enable
 
+using eShop.ServiceDefaults.Rbac;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Order = eShop.Ordering.API.Application.Queries.Order;
 
@@ -17,15 +18,14 @@ public static class OrdersApi
         api.MapPost("/draft", CreateOrderDraftAsync);
 
         var adminApi = app.MapGroup("api/v1/admin/orders")
-            .HasApiVersion(1.0)
-            .RequireAuthorization("StaffOrAdmin");
-        adminApi.MapGet("/", GetAdminOrdersAsync);
-        adminApi.MapGet("/dashboard-stats", GetAdminDashboardStatsAsync);
-        adminApi.MapGet("/customer-stats/{customerId:guid}", GetCustomerOrderStatsAsync);
-        adminApi.MapGet("{orderId:int}", GetOrderAsync);
-        adminApi.MapPut("/ship", ShipOrderAsync);
-        adminApi.MapPut("/deliver", DeliverOrderAsync);
-        adminApi.MapPut("/cancel", CancelOrderAsync);
+            .HasApiVersion(1.0);
+        adminApi.MapGet("/", GetAdminOrdersAsync).RequireAuthorization(Permissions.OrdersRead);
+        adminApi.MapGet("/dashboard-stats", GetAdminDashboardStatsAsync).RequireAuthorization(Permissions.DashboardView);
+        adminApi.MapGet("/customer-stats/{customerId:guid}", GetCustomerOrderStatsAsync).RequireAuthorization(Permissions.CustomersRead);
+        adminApi.MapGet("{orderId:int}", GetOrderAsync).RequireAuthorization(Permissions.OrdersRead);
+        adminApi.MapPut("/ship", ShipOrderAsync).RequireAuthorization(Permissions.OrdersManage);
+        adminApi.MapPut("/deliver", DeliverOrderAsync).RequireAuthorization(Permissions.OrdersManage);
+        adminApi.MapPut("/cancel", CancelOrderAsync).RequireAuthorization(Permissions.OrdersManage);
 
         return api;
     }

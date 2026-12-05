@@ -1,6 +1,7 @@
 using eShop.BuildingBlocks.Web.Validation;
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.Model;
+using eShop.ServiceDefaults.Rbac;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -75,22 +76,25 @@ public static class InventoryEndpoints
 
         var adminApi = app.MapGroup("api/v1/admin/inventory")
             .WithTags("Inventory")
-            .WithValidation()
-            .RequireAuthorization("StaffOrAdmin");
+            .WithValidation();
 
         adminApi.MapGet("/", GetStockItems)
+            .RequireAuthorization(Permissions.InventoryRead)
             .WithName("ListInventory")
             .WithSummary("List inventory stock items");
 
         adminApi.MapGet("/{variantId:guid}/movements", GetStockMovements)
+            .RequireAuthorization(Permissions.InventoryRead)
             .WithName("ListStockMovements")
             .WithSummary("List stock movement audit logs for a variant");
 
         adminApi.MapPost("/{variantId:guid}/inbound", InboundStock)
+            .RequireAuthorization(Permissions.InventoryManage)
             .WithName("InboundStock")
             .WithSummary("Add inbound stock for a variant");
 
         adminApi.MapPost("/{variantId:guid}/adjust", AdjustStock)
+            .RequireAuthorization(Permissions.InventoryManage)
             .WithName("AdjustStock")
             .WithSummary("Adjust quantity on hand or min threshold for a variant");
 

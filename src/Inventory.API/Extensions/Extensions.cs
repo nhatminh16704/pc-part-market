@@ -1,6 +1,7 @@
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.IntegrationEvents.EventHandling;
 using eShop.ServiceDefaults;
+using eShop.ServiceDefaults.Rbac;
 using FluentValidation;
 using MassTransit;
 
@@ -11,10 +12,7 @@ public static class Extensions
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.AddDefaultAuthentication();
-
-        builder.Services.AddAuthorizationBuilder()
-            .AddPolicy("StaffOrAdmin", policy =>
-                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+        builder.AddRbacAuthorization();
 
         builder.AddNpgsqlDbContext<InventoryContext>("inventorydb");
         builder.Services.AddMigration<InventoryContext, InventoryContextSeed>();

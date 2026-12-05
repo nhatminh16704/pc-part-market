@@ -30,6 +30,7 @@ var identityApi = builder.AddProject<Projects.Identity_API>("identity-api", laun
     .WithExternalHttpEndpoints()
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(identityDb)
+    .WithReference(redis)
     .WithHttpHealthCheck("/health");
 
 identityApi
@@ -43,6 +44,7 @@ var identityEndpoint = identityApi.GetEndpoint(launchProfileName);
 var customerApi = builder.AddProject<Projects.Customer_API>("customer-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(customerDb)
+    .WithReference(redis)
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint)
     .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
@@ -56,7 +58,8 @@ var catalogApi = builder.AddProject<Projects.Catalog_API>("catalog-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(catalogDb)
     .WithReference(redis)
-    .WithEnvironment("Identity__Url", identityEndpoint);
+    .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
 
 catalogApi
     .WithEnvironment("Kestrel__Endpoints__http__Url",
@@ -68,10 +71,12 @@ var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
     .WithEndpoint("http", e => e.IsProxied = false)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(inventoryDb).WaitFor(inventoryDb)
+    .WithReference(redis)
     .WithReference(catalogApi).WaitFor(catalogApi)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
-    .WithEnvironment("Identity__Url", identityEndpoint);
+    .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
 
 var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
     .WithReference(redis)
@@ -89,7 +94,8 @@ var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
     .WithReference(inventoryApi)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
-    .WithEnvironment("Identity__Url", identityEndpoint);
+    .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
 
 var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)

@@ -1,4 +1,5 @@
 using eShop.Customer.API.Infrastructure;
+using eShop.ServiceDefaults.Rbac;
 using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Customer.API.Features.Customers;
@@ -8,7 +9,7 @@ public static class GetCustomerByIdEndpoint
     public static RouteHandlerBuilder MapGetCustomerById(this IEndpointRouteBuilder endpoints)
     {
         return endpoints.MapGet("/{id:guid}", Handle)
-            .RequireAuthorization(Extensions.Extensions.StaffOrAdminPolicy)
+            .RequireAuthorization(Permissions.CustomersRead)
             .WithName("GetCustomerById")
             .WithSummary("Get customer by ID (Staff/Admin)")
             .WithDescription("Retrieves a specific customer's profile by their ID. Requires Staff or Admin role.")

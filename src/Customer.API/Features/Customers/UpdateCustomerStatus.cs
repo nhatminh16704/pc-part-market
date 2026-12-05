@@ -1,4 +1,5 @@
 using eShop.Identity.API.Grpc;
+using eShop.ServiceDefaults.Rbac;
 using Grpc.Core;
 
 namespace eShop.Customer.API.Features.Customers;
@@ -12,7 +13,7 @@ public static class UpdateCustomerStatusEndpoint
     public static RouteHandlerBuilder MapUpdateCustomerStatus(this IEndpointRouteBuilder endpoints)
     {
         return endpoints.MapPut("/{id:guid}/status", Handle)
-            .RequireAuthorization(Extensions.Extensions.StaffOrAdminPolicy)
+            .RequireAuthorization(Permissions.CustomersLock)
             .WithName("UpdateCustomerStatus")
             .WithSummary("Update user account status (Staff/Admin)")
             .WithDescription("Locks, bans, or reactivates a customer account via Identity.API gRPC.")
@@ -52,3 +53,4 @@ public static class UpdateCustomerStatusEndpoint
         }
     }
 }
+

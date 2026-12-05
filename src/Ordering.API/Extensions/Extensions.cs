@@ -1,3 +1,4 @@
+using eShop.ServiceDefaults.Rbac;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -9,10 +10,7 @@ internal static class Extensions
         
         // Add the authentication services to DI
         builder.AddDefaultAuthentication();
-
-        services.AddAuthorizationBuilder()
-            .AddPolicy("StaffOrAdmin", policy =>
-                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+        builder.AddRbacAuthorization();
 
         services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
 

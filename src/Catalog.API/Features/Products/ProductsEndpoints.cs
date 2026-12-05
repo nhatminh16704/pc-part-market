@@ -1,4 +1,5 @@
 using eShop.BuildingBlocks.Web.Validation;
+using eShop.ServiceDefaults.Rbac;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -33,22 +34,24 @@ public static class ProductsEndpoints
             .WithTags("Products");
 
         var adminApi = app.MapGroup("api/v1/admin/catalog")
-            .WithValidation()
-            .RequireAuthorization("StaffOrAdmin");
+            .WithValidation();
 
         adminApi.MapPost("/products", CreateProductHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("CreateProduct")
             .WithSummary("Create a new product")
             .WithDescription("Create a new product in the catalog.")
             .WithTags("Products");
 
         adminApi.MapPut("/products/{id:guid}", UpdateProductHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("UpdateProduct")
             .WithSummary("Update a product")
             .WithDescription("Update details of an existing product.")
             .WithTags("Products");
 
         adminApi.MapDelete("/products/{id:guid}", DeleteProductHandler.Handle)
+            .RequireAuthorization(Permissions.ProductsDelete)
             .WithName("DeleteProduct")
             .WithSummary("Soft-delete a product")
             .WithDescription("Mark a product as deleted.")

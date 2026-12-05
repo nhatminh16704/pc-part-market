@@ -1,6 +1,7 @@
 using eShop.Customer.API.Infrastructure;
 using eShop.Customer.API.IntegrationEvents.EventHandling;
 using eShop.ServiceDefaults;
+using eShop.ServiceDefaults.Rbac;
 using FluentValidation;
 using MassTransit;
 
@@ -13,6 +14,7 @@ public static class Extensions
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.AddDefaultAuthentication();
+        builder.AddRbacAuthorization();
 
         var identityGrpcUrl = builder.Configuration["Identity:GrpcUrl"] ?? "http://localhost:5244";
 #pragma warning disable EXTEXP0001
@@ -22,12 +24,6 @@ public static class Extensions
         })
         .RemoveAllResilienceHandlers();
 #pragma warning restore EXTEXP0001
-
-        builder.Services.AddAuthorization(options =>
-        {
-            options.AddPolicy(StaffOrAdminPolicy, policy =>
-                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
-        });
 
         builder.AddNpgsqlDbContext<CustomerContext>("customerdb");
         builder.Services.AddMigration<CustomerContext>();

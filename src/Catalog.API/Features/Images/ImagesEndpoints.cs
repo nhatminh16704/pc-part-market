@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using eShop.Catalog.API.Common;
+using eShop.ServiceDefaults.Rbac;
 
 namespace eShop.Catalog.API.Features.Images;
 
@@ -18,7 +19,7 @@ public static class ImagesEndpoints
             .WithTags("Images");
 
         var adminApi = app.MapGroup("api/v1/admin/catalog")
-            .RequireAuthorization("StaffOrAdmin");
+            .RequireAuthorization(Permissions.ProductsWrite);
 
         adminApi.MapPost("/products/{productId:guid}/images", AddImageByUrl)
             .WithName("AddProductImageByUrl")

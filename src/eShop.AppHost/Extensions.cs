@@ -204,6 +204,7 @@ internal static class Extensions
             var paymentCluster = yarp.AddCluster(paymentApi);
 
             // Admin API routes
+            yarp.AddRoute("/api/v1/admin/rbac/{*any}", identityCluster);
             yarp.AddRoute("/api/v1/admin/catalog/{*any}", catalogCluster);
             yarp.AddRoute("/api/v1/admin/inventory/{*any}", inventoryCluster);
             yarp.AddRoute("/api/v1/admin/orders/{*any}", orderingCluster);
