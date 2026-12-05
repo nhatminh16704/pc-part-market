@@ -55,3 +55,23 @@ public record OrderSummary
     public long Total { get; init; }
     public List<Orderitem> OrderItems { get; init; } = [];
 }
+
+public record AdminOrderSummary
+{
+    public int OrderId { get; init; }
+    public string OrderNumber { get; init; } = string.Empty;
+    public DateTime Date { get; init; }
+    public string Status { get; init; } = string.Empty;
+    public string PaymentMethod { get; init; } = string.Empty;
+    public string PaymentStatus { get; init; } = string.Empty;
+    public string ReceiverName { get; init; } = string.Empty;
+    public string ReceiverPhone { get; init; } = string.Empty;
+    public long Total { get; init; }
+    public int TotalUnits { get; init; }
+}
+
+public record AdminOrdersPageResult(
+    IReadOnlyList<AdminOrderSummary> Items,
+    int TotalCount,
+    int Page,
+    int PageSize);

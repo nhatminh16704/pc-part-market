@@ -1,3 +1,5 @@
+#nullable enable
+
 namespace eShop.Ordering.API.Application.Queries;
 
 public class OrderQueries(OrderingContext context)
@@ -59,6 +61,52 @@ public class OrderQueries(OrderingContext context)
                 }).ToList()
             })
             .ToListAsync();
+    }
+
+    public async Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = context.Orders.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(status) &&
+            Enum.TryParse<OrderStatus>(status, ignoreCase: true, out var parsedStatus))
+        {
+            query = query.Where(o => o.OrderStatus == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(o =>
+                EF.Functions.ILike(o.OrderNumber, $"%{term}%") ||
+                EF.Functions.ILike(o.Address.ReceiverName, $"%{term}%") ||
+                EF.Functions.ILike(o.Address.ReceiverPhone, $"%{term}%"));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(o => o.OrderDate)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(o => new AdminOrderSummary
+            {
+                OrderId = o.Id,
+                OrderNumber = o.OrderNumber,
+                Date = o.OrderDate,
+                Status = o.OrderStatus.ToString(),
+                PaymentMethod = o.PaymentMethod.ToString(),
+                PaymentStatus = o.PaymentStatus.ToString(),
+                ReceiverName = o.Address.ReceiverName,
+                ReceiverPhone = o.Address.ReceiverPhone,
+                Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount),
+                TotalUnits = o.OrderItems.Sum(oi => oi.Units)
+            })
+            .ToListAsync();
+
+        return new AdminOrdersPageResult(items, totalCount, page, pageSize);
     }
 
     private static Order MapToOrderViewModel(Domain.AggregatesModel.OrderAggregate.Order order)

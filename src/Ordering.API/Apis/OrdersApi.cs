@@ -16,6 +16,13 @@ public static class OrdersApi
         api.MapGet("/", GetOrdersByUserAsync);
         api.MapPost("/draft", CreateOrderDraftAsync);
 
+        var adminApi = api.MapGroup("/admin").RequireAuthorization("StaffOrAdmin");
+        adminApi.MapGet("/", GetAdminOrdersAsync);
+        adminApi.MapGet("{orderId:int}", GetOrderAsync);
+        adminApi.MapPut("/ship", ShipOrderAsync);
+        adminApi.MapPut("/deliver", DeliverOrderAsync);
+        adminApi.MapPut("/cancel", CancelOrderAsync);
+
         return api;
     }
 
@@ -75,6 +82,46 @@ public static class OrdersApi
         }
 
         return TypedResults.Ok();
+    }
+
+    public static async Task<Results<Ok, BadRequest<string>, ProblemHttpResult>> DeliverOrderAsync(
+        [FromHeader(Name = "x-requestid")] Guid requestId,
+        DeliverOrderCommand command,
+        [AsParameters] OrderServices services)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return TypedResults.BadRequest("Empty GUID is not valid for request ID");
+        }
+
+        var requestDeliverOrder = new IdentifiedCommand<DeliverOrderCommand, bool>(command, requestId);
+
+        services.Logger.LogInformation(
+            "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
+            requestDeliverOrder.GetGenericTypeName(),
+            nameof(requestDeliverOrder.Command.OrderNumber),
+            requestDeliverOrder.Command.OrderNumber,
+            requestDeliverOrder);
+
+        var commandResult = await services.Mediator.Send(requestDeliverOrder);
+
+        if (!commandResult)
+        {
+            return TypedResults.Problem(detail: "Deliver order failed to process.", statusCode: 500);
+        }
+
+        return TypedResults.Ok();
+    }
+
+    public static async Task<Ok<AdminOrdersPageResult>> GetAdminOrdersAsync(
+        string? status,
+        string? search,
+        int page = 1,
+        int pageSize = 20,
+        [AsParameters] OrderServices services = default!)
+    {
+        var result = await services.Queries.GetAdminOrdersAsync(status, search, page, pageSize);
+        return TypedResults.Ok(result);
     }
 
     public static async Task<Results<Ok<Order>, NotFound>> GetOrderAsync(int orderId, [AsParameters] OrderServices services)

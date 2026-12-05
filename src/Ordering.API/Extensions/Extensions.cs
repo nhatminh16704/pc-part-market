@@ -10,6 +10,10 @@ internal static class Extensions
         // Add the authentication services to DI
         builder.AddDefaultAuthentication();
 
+        services.AddAuthorizationBuilder()
+            .AddPolicy("StaffOrAdmin", policy =>
+                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+
         services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
 
         services.AddDbContext<OrderingContext>((sp, options) =>

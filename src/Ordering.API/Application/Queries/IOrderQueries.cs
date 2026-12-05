@@ -1,3 +1,5 @@
+#nullable enable
+
 namespace eShop.Ordering.API.Application.Queries;
 
 public interface IOrderQueries
@@ -7,4 +9,6 @@ public interface IOrderQueries
     Task<Order> GetOrderByNumberAsync(string orderNumber);
 
     Task<IEnumerable<OrderSummary>> GetOrdersFromUserAsync(Guid customerId);
+
+    Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20);
 }
