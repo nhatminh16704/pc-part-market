@@ -1,5 +1,5 @@
 using eShop.Identity.API.Grpc;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using Grpc.Core;
 
 namespace eShop.Customer.API.Features.Customers;

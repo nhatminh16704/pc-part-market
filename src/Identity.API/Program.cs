@@ -1,6 +1,6 @@
 using eShop.Identity.API.Features.Rbac;
 using eShop.Identity.API.Grpc;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Scalar.AspNetCore;

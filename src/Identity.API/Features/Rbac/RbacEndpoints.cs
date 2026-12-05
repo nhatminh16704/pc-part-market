@@ -3,7 +3,7 @@
 using System.Security.Claims;
 using eShop.Identity.API.Data;
 using eShop.Identity.API.Models;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 

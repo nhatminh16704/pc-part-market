@@ -1,4 +1,4 @@
-namespace eShop.ServiceDefaults.Rbac;
+namespace eShop.BuildingBlocks.Web.Rbac;
 
 public record PermissionDefinition(string Key, string Group, string Label);
 

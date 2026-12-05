@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using eShop.Catalog.API.Common;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 
 namespace eShop.Catalog.API.Features.Images;
 

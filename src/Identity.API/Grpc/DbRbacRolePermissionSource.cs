@@ -1,5 +1,5 @@
 using eShop.Identity.API.Data;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Identity.API.Grpc;
@@ -37,3 +37,4 @@ public sealed class DbRbacRolePermissionSource(ApplicationDbContext dbContext) :
         return result;
     }
 }
+

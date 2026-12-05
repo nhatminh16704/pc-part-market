@@ -1,5 +1,5 @@
 using eShop.BuildingBlocks.Web.Validation;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 
 namespace eShop.Catalog.API.Features.Variants;
 

@@ -33,3 +33,4 @@ message UpdateUserStatusResponse {
     string status = 2;
     string message = 3;
 }
+

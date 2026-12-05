@@ -12,3 +12,4 @@ public class StockItem
 
     public int AvailableQuantity => QuantityOnHand - ReservedQuantity;
 }
+

@@ -1,6 +1,6 @@
 #nullable enable
 
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Order = eShop.Ordering.API.Application.Queries.Order;
 

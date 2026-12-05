@@ -1,7 +1,7 @@
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.IntegrationEvents.EventHandling;
 using eShop.ServiceDefaults;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using FluentValidation;
 using MassTransit;
 

@@ -1,5 +1,5 @@
-using eShop.ServiceDefaults.Rbac;
-using eShop.ServiceDefaults.Rbac.Grpc;
+using eShop.BuildingBlocks.Web.Rbac;
+using eShop.BuildingBlocks.Web.Rbac.Grpc;
 using Grpc.Core;
 
 namespace eShop.Identity.API.Grpc;
@@ -23,3 +23,4 @@ public sealed class RbacGrpcService(RbacCacheService rbacCache) : Rbac.RbacBase
         return response;
     }
 }
+

@@ -1,4 +1,4 @@
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

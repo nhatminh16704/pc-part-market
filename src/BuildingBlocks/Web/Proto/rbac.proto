@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-option csharp_namespace = "eShop.ServiceDefaults.Rbac.Grpc";
+option csharp_namespace = "eShop.BuildingBlocks.Web.Rbac.Grpc";
 
 package RbacApi;
 

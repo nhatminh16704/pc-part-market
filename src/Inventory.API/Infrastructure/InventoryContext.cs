@@ -24,3 +24,4 @@ public class InventoryContext(DbContextOptions<InventoryContext> options) : DbCo
         builder.AddOutboxStateEntity();
     }
 }
+

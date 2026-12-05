@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace eShop.ServiceDefaults.Rbac;
+namespace eShop.BuildingBlocks.Web.Rbac;
 
 public sealed class PermissionRequirement(string permission) : IAuthorizationRequirement
 {
@@ -96,13 +96,10 @@ public static class RbacServiceCollectionExtensions
         if (registerGrpcSource)
         {
             var identityGrpcUrl = builder.Configuration["Identity:GrpcUrl"] ?? "http://localhost:5244";
-#pragma warning disable EXTEXP0001
             builder.Services.AddGrpcClient<Grpc.Rbac.RbacClient>(client =>
             {
                 client.Address = new(identityGrpcUrl);
-            })
-            .RemoveAllResilienceHandlers();
-#pragma warning restore EXTEXP0001
+            });
             builder.Services.AddScoped<IRbacRolePermissionSource, GrpcRbacRolePermissionSource>();
         }
 

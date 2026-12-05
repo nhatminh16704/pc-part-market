@@ -22,3 +22,4 @@ public class StockMovement
     public Guid? CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+

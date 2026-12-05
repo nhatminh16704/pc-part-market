@@ -1,6 +1,6 @@
 using eShop.Customer.API.Extensions;
 using eShop.Customer.API.Infrastructure;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Customer.API.Features.Customers;

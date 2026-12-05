@@ -1,7 +1,7 @@
 using eShop.BuildingBlocks.Web.Validation;
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.Model;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;

@@ -1,11 +1,11 @@
-using eShop.ServiceDefaults.Rbac.Grpc;
+using eShop.BuildingBlocks.Web.Rbac.Grpc;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 
-namespace eShop.ServiceDefaults.Rbac;
+namespace eShop.BuildingBlocks.Web.Rbac;
 
 public interface IRbacRolePermissionSource
 {

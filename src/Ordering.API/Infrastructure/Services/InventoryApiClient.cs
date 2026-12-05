@@ -27,3 +27,4 @@ public sealed class InventoryHttpClient(HttpClient httpClient) : IInventoryApiCl
             ?? new Dictionary<Guid, int>();
     }
 }
+

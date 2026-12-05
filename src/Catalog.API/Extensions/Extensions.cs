@@ -1,6 +1,6 @@
 using eShop.Catalog.API.Common;
 using eShop.Catalog.API.Services;
-using eShop.ServiceDefaults.Rbac;
+using eShop.BuildingBlocks.Web.Rbac;
 using FluentValidation;
 using MassTransit;
 
