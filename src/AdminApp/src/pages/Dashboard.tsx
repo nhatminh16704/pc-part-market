@@ -20,7 +20,12 @@ export const Dashboard: React.FC = () => {
 
   const { data: lowStock } = useQuery({
     queryKey: ['admin', 'dashboard', 'low-stock'],
-    queryFn: () => adminInventoryApi.getStockItems(true),
+    queryFn: () =>
+      adminInventoryApi.getStockItems({
+        status: 'low_stock',
+        pageIndex: 0,
+        pageSize: 1,
+      }),
   });
 
   const { data: customers } = useQuery({
@@ -48,7 +53,7 @@ export const Dashboard: React.FC = () => {
     {
       to: '/inventory',
       title: 'SKU sắp hết hàng',
-      value: lowStock?.length ?? '...',
+      value: lowStock?.count ?? '...',
       desc: 'Số SKU dưới ngưỡng cảnh báo tồn kho',
       icon: AlertTriangle,
       color: 'bg-amber-50 text-amber-600',

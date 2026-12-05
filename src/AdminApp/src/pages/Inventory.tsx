@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -15,7 +15,10 @@ import { Button } from '@/components/ui/button';
 import {
   adminInventoryApi,
   type StockItemDto,
+  type StockSortOption,
+  type StockStatusFilter,
 } from '@/features/inventory/api/adminInventoryApi';
+import { adminCatalogApi } from '@/features/catalog/api/adminCatalogApi';
 
 type ModalState =
   | { type: 'inbound'; item: StockItemDto }
@@ -34,8 +37,14 @@ const MOVEMENT_BADGE: Record<string, string> = {
 
 export const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [status, setStatus] = useState<StockStatusFilter>('all');
+  const [categoryId, setCategoryId] = useState('');
+  const [brandId, setBrandId] = useState('');
+  const [sort, setSort] = useState<StockSortOption>('sku');
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageSize = 20;
   const [modal, setModal] = useState<ModalState>(null);
 
   const [qtyInput, setQtyInput] = useState('10');
@@ -44,9 +53,28 @@ export const Inventory: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const { data: items, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['admin', 'inventory', { lowStockOnly }],
-    queryFn: () => adminInventoryApi.getStockItems(lowStockOnly),
+  const { data: categories } = useQuery({
+    queryKey: ['admin', 'catalog', 'categories'],
+    queryFn: adminCatalogApi.getCategories,
+  });
+
+  const { data: brands } = useQuery({
+    queryKey: ['admin', 'catalog', 'brands'],
+    queryFn: adminCatalogApi.getBrands,
+  });
+
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ['admin', 'inventory', { status, categoryId, brandId, sort, search, pageIndex, pageSize }],
+    queryFn: () =>
+      adminInventoryApi.getStockItems({
+        pageIndex,
+        pageSize,
+        status,
+        search: search || undefined,
+        categoryId: categoryId || undefined,
+        brandId: brandId || undefined,
+        sort,
+      }),
   });
 
   const { data: movements, isLoading: loadingMovements } = useQuery({
@@ -56,17 +84,14 @@ export const Inventory: React.FC = () => {
     enabled: modal?.type === 'movements',
   });
 
-  const filteredItems = useMemo(() => {
-    if (!items) return [];
-    const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter(
-      (i) =>
-        i.sku.toLowerCase().includes(term) ||
-        (i.productName && i.productName.toLowerCase().includes(term)) ||
-        i.variantId.toLowerCase().includes(term)
-    );
-  }, [items, search]);
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPageIndex(0);
+    setSearch(searchInput.trim());
+  };
+
+  const items = data?.data ?? [];
+  const totalPages = data ? Math.max(1, Math.ceil(data.count / data.pageSize)) : 1;
 
   const openInbound = (item: StockItemDto) => {
     setFormError(null);
@@ -150,38 +175,97 @@ export const Inventory: React.FC = () => {
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex gap-1 bg-slate-100 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setLowStockOnly(false)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                !lowStockOnly ? 'bg-white text-[#ff5636] shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tất cả SKU
-            </button>
-            <button
-              type="button"
-              onClick={() => setLowStockOnly(true)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                lowStockOnly ? 'bg-white text-[#ff5636] shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Sắp hết hàng</span>
-            </button>
+          <div className="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl">
+            {(
+              [
+                { value: 'all', label: 'Tất cả' },
+                { value: 'in_stock', label: 'Còn hàng' },
+                { value: 'low_stock', label: 'Sắp hết hàng', icon: true },
+                { value: 'out_of_stock', label: 'Hết hàng' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setStatus(tab.value);
+                  setPageIndex(0);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                  status === tab.value
+                    ? 'bg-white text-[#ff5636] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {'icon' in tab && tab.icon && <AlertTriangle className="w-3.5 h-3.5" />}
+                <span>{tab.label}</span>
+              </button>
+            ))}
           </div>
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên sản phẩm, SKU..."
-              className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-            />
-          </div>
+          <form onSubmit={handleSearch} className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Tìm tên sản phẩm, SKU..."
+                className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+              />
+            </div>
+            <Button type="submit" variant="dark" size="sm">
+              Tìm
+            </Button>
+          </form>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={categoryId}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+              setPageIndex(0);
+            }}
+            className="h-9 px-3 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+          >
+            <option value="">Tất cả danh mục</option>
+            {categories?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={brandId}
+            onChange={(e) => {
+              setBrandId(e.target.value);
+              setPageIndex(0);
+            }}
+            className="h-9 px-3 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+          >
+            <option value="">Tất cả thương hiệu</option>
+            {brands?.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as StockSortOption);
+              setPageIndex(0);
+            }}
+            className="h-9 px-3 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+          >
+            <option value="sku">Sắp xếp: SKU (A-Z)</option>
+            <option value="available_asc">Sắp xếp: Khả dụng tăng dần</option>
+            <option value="available_desc">Sắp xếp: Khả dụng giảm dần</option>
+            <option value="updated_desc">Sắp xếp: Mới cập nhật</option>
+          </select>
         </div>
 
         {isLoading ? (
@@ -189,7 +273,7 @@ export const Inventory: React.FC = () => {
             <Loader2 className="w-6 h-6 animate-spin text-[#ff5636] mr-2" />
             <span className="text-sm text-slate-500">Đang tải dữ liệu tồn kho...</span>
           </div>
-        ) : filteredItems.length === 0 ? (
+        ) : items.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">
             Không có SKU nào khớp bộ lọc.
           </div>
@@ -208,7 +292,7 @@ export const Inventory: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredItems.map((item) => (
+                {items.map((item) => (
                   <tr key={item.variantId} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-3">
@@ -293,6 +377,34 @@ export const Inventory: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {data && data.count > pageSize && (
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-600">
+            <span>
+              Tổng {data.count} SKU • Trang {pageIndex + 1}/{totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pageIndex <= 0}
+                onClick={() => setPageIndex((p) => p - 1)}
+              >
+                Trước
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pageIndex + 1 >= totalPages}
+                onClick={() => setPageIndex((p) => p + 1)}
+              >
+                Sau
+              </Button>
+            </div>
           </div>
         )}
       </div>

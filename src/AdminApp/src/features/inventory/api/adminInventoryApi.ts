@@ -13,6 +13,16 @@ export interface StockItemDto {
   imageUrl?: string | null;
 }
 
+export interface PaginatedStockItems {
+  pageIndex: number;
+  pageSize: number;
+  count: number;
+  data: StockItemDto[];
+}
+
+export type StockStatusFilter = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
+export type StockSortOption = 'sku' | 'available_asc' | 'available_desc' | 'updated_desc';
+
 export interface StockMovementDto {
   id: string;
   variantId: string;
@@ -25,9 +35,17 @@ export interface StockMovementDto {
 }
 
 export const adminInventoryApi = {
-  getStockItems: async (lowStockOnly = false): Promise<StockItemDto[]> => {
-    const response = await apiClient.get<StockItemDto[]>('/admin/inventory', {
-      params: { lowStockOnly },
+  getStockItems: async (params: {
+    pageIndex?: number;
+    pageSize?: number;
+    status?: StockStatusFilter;
+    search?: string;
+    categoryId?: string;
+    brandId?: string;
+    sort?: StockSortOption;
+  }): Promise<PaginatedStockItems> => {
+    const response = await apiClient.get<PaginatedStockItems>('/admin/inventory', {
+      params,
     });
     return response.data;
   },
