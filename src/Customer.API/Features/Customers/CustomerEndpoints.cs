@@ -13,8 +13,10 @@ public static class CustomerEndpoints
         group.MapGetMyProfile();
         group.MapUpdateMyProfile();
         group.MapUpdateMyAvatar();
-        group.MapGetCustomers();
-        group.MapGetCustomerById();
+
+        var adminGroup = group.MapGroup("/admin");
+        adminGroup.MapGetCustomers();
+        adminGroup.MapGetCustomerById();
 
         return app;
     }
