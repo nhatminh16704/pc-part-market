@@ -20,7 +20,7 @@ export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState('WaitingConfirm');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -216,7 +216,7 @@ export const Orders: React.FC = () => {
                         {canDeliver(o) && (
                           <Button
                             type="button"
-                            variant="dark"
+                            variant="success"
                             size="sm"
                             disabled={busyOrderId === o.orderId}
                             onClick={(e) => void runAction(e, o.orderId, adminOrdersApi.deliverOrder)}

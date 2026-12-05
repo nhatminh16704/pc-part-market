@@ -122,7 +122,7 @@ export const OrderDetail: React.FC = () => {
             {canDeliver && (
               <Button
                 type="button"
-                variant="dark"
+                variant="success"
                 size="md"
                 disabled={busy}
                 onClick={() => void runAction(adminOrdersApi.deliverOrder)}
