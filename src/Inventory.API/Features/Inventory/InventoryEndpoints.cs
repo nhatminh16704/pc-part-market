@@ -61,23 +61,26 @@ public static class InventoryEndpoints
             .WithTags("Inventory")
             .WithValidation();
 
-        api.MapGet("/", GetStockItems)
-            .WithName("ListInventory")
-            .WithSummary("List inventory stock items");
-
         api.MapPost("/availability", GetAvailability)
             .WithName("GetVariantAvailability")
             .WithSummary("Get live available quantities for a batch of variants");
 
-        api.MapGet("/{variantId:guid}/movements", GetStockMovements)
+        var adminApi = api.MapGroup("/admin")
+            .RequireAuthorization("StaffOrAdmin");
+
+        adminApi.MapGet("/", GetStockItems)
+            .WithName("ListInventory")
+            .WithSummary("List inventory stock items");
+
+        adminApi.MapGet("/{variantId:guid}/movements", GetStockMovements)
             .WithName("ListStockMovements")
             .WithSummary("List stock movement audit logs for a variant");
 
-        api.MapPost("/{variantId:guid}/inbound", InboundStock)
+        adminApi.MapPost("/{variantId:guid}/inbound", InboundStock)
             .WithName("InboundStock")
             .WithSummary("Add inbound stock for a variant");
 
-        api.MapPost("/{variantId:guid}/adjust", AdjustStock)
+        adminApi.MapPost("/{variantId:guid}/adjust", AdjustStock)
             .WithName("AdjustStock")
             .WithSummary("Adjust quantity on hand or min threshold for a variant");
 
@@ -295,3 +298,4 @@ public static class InventoryEndpoints
             stockItem.UpdatedAt));
     }
 }
+

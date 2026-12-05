@@ -12,6 +12,10 @@ public static class Extensions
     {
         builder.AddDefaultAuthentication();
 
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy("StaffOrAdmin", policy =>
+                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+
         builder.AddNpgsqlDbContext<InventoryContext>("inventorydb");
         builder.Services.AddMigration<InventoryContext, InventoryContextSeed>();
 
