@@ -124,7 +124,9 @@ public static class InventoryEndpoints
         query = effectiveStatus switch
         {
             "out_of_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= 0),
-            "low_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold),
+            "low_stock" => query.Where(s =>
+                (s.QuantityOnHand - s.ReservedQuantity) > 0 &&
+                (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold),
             "in_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) > s.MinThreshold),
             _ => query
         };
