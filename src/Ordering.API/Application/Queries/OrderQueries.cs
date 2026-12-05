@@ -130,16 +130,19 @@ public class OrderQueries(OrderingContext context)
             .Where(o => o.CustomerId == customerId)
             .Select(o => new
             {
-                o.OrderStatus,
+                OrderStatus = o.OrderStatus.ToString(),
                 o.OrderDate,
                 Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount)
             })
             .ToListAsync();
 
         var totalOrders = orders.Count;
-        var completedOrders = orders.Count(o => o.OrderStatus == OrderStatus.Delivered);
-        var cancelledOrders = orders.Count(o => o.OrderStatus == OrderStatus.Cancelled);
-        var validOrders = orders.Where(o => o.OrderStatus != OrderStatus.Cancelled).ToList();
+        var completedOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Delivered), StringComparison.OrdinalIgnoreCase));
+        var cancelledOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase));
+        var validOrders = orders.Where(o =>
+            !string.Equals(o.OrderStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase)).ToList();
         var totalSpent = validOrders.Sum(o => o.Total);
         var averageOrderValue = validOrders.Count > 0 ? totalSpent / validOrders.Count : 0L;
         var lastOrderDate = orders.Count > 0 ? orders.Max(o => o.OrderDate) : (DateTime?)null;
