@@ -65,6 +65,7 @@ catalogApi
     .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
+    .WithEndpoint("http", e => e.IsProxied = false)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(inventoryDb).WaitFor(inventoryDb)
     .WithReference(catalogApi).WaitFor(catalogApi)
