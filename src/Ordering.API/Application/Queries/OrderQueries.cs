@@ -109,6 +109,7 @@ public class OrderQueries(OrderingContext context)
                 PaymentStatus = o.PaymentStatus.ToString(),
                 ReceiverName = o.Address.ReceiverName,
                 ReceiverPhone = o.Address.ReceiverPhone,
+                ShortAddress = o.Address.District + ", " + o.Address.Province,
                 Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount),
                 TotalUnits = o.OrderItems.Sum(oi => oi.Units)
             })

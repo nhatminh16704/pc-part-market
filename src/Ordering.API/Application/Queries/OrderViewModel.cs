@@ -66,6 +66,7 @@ public record AdminOrderSummary
     public string PaymentStatus { get; init; } = string.Empty;
     public string ReceiverName { get; init; } = string.Empty;
     public string ReceiverPhone { get; init; } = string.Empty;
+    public string ShortAddress { get; init; } = string.Empty;
     public long Total { get; init; }
     public int TotalUnits { get; init; }
 }
