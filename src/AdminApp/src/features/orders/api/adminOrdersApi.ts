@@ -70,6 +70,24 @@ export interface CustomerOrderStats {
   lastOrderDate?: string | null;
 }
 
+export interface DailyRevenuePoint {
+  date: string;
+  label: string;
+  revenue: number;
+  orderCount: number;
+}
+
+export interface AdminDashboardStats {
+  totalRevenue: number;
+  todayRevenue: number;
+  totalOrders: number;
+  waitingConfirmOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  dailyRevenue: DailyRevenuePoint[];
+}
+
 export const adminOrdersApi = {
   getOrders: async (params: {
     status?: string;
@@ -91,6 +109,11 @@ export const adminOrdersApi = {
     const response = await apiClient.get<CustomerOrderStats>(
       `/admin/orders/customer-stats/${customerId}`
     );
+    return response.data;
+  },
+
+  getDashboardStats: async (): Promise<AdminDashboardStats> => {
+    const response = await apiClient.get<AdminDashboardStats>('/admin/orders/dashboard-stats');
     return response.data;
   },
 
