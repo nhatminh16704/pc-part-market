@@ -2360,6 +2360,18 @@
           },
           "status": {
             "type": "string"
+          },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

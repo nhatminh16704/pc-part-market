@@ -4,7 +4,12 @@ using eShop.Catalog.API.Common;
 
 namespace eShop.Catalog.API.Features.Variants;
 
-public record VariantSyncDto(Guid VariantId, string Sku, string Status);
+public record VariantSyncDto(
+    Guid VariantId,
+    string Sku,
+    string Status,
+    string? ProductName = null,
+    string? ImageUrl = null);
 
 public static class GetVariantsHandler
 {
@@ -53,7 +58,14 @@ public static class GetVariantsHandler
             .AsNoTracking()
             .Where(v => v.Status != EntityStatus.Deleted)
             .OrderBy(v => v.Id)
-            .Select(v => new VariantSyncDto(v.Id, v.Sku, v.Status))
+            .Select(v => new VariantSyncDto(
+                v.Id,
+                v.Sku,
+                v.Status,
+                v.Product.Name,
+                v.ImageUrl
+                    ?? v.Product.Images.Where(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault()
+                    ?? v.Product.Images.Select(i => i.ImageUrl).FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(variants);
