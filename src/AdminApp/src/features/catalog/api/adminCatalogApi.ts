@@ -44,6 +44,25 @@ export interface CreateProductPayload {
   description?: string;
 }
 
+export interface UpdateProductPayload {
+  name: string;
+  seoName: string;
+  categoryId: string;
+  brandId?: string | null;
+  specifications?: string;
+  description?: string;
+}
+
+export interface ProductDetail {
+  id: string;
+  name: string;
+  seoName: string;
+  brand?: CatalogRef | null;
+  category: CatalogRef;
+  specifications?: string | null;
+  description?: string | null;
+}
+
 export const adminCatalogApi = {
   getProducts: async (params: {
     pageIndex?: number;
@@ -68,11 +87,21 @@ export const adminCatalogApi = {
     return response.data;
   },
 
+  getProductById: async (id: string): Promise<ProductDetail> => {
+    const response = await apiClient.get<ProductDetail>(`/catalog/products/${id}`);
+    return response.data;
+  },
+
   createProduct: async (payload: CreateProductPayload): Promise<void> => {
     await apiClient.post('/catalog/products', payload);
+  },
+
+  updateProduct: async (id: string, payload: UpdateProductPayload): Promise<void> => {
+    await apiClient.put(`/catalog/products/${id}`, payload);
   },
 
   deleteProduct: async (id: string): Promise<void> => {
     await apiClient.delete(`/catalog/products/${id}`);
   },
 };
+
