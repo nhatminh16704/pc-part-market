@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calendar,
-  Clock,
+  CheckCircle2,
   DollarSign,
   Eye,
   Loader2,
@@ -12,7 +12,6 @@ import {
   Mail,
   Phone,
   ShoppingBag,
-  TrendingUp,
   Unlock,
   User,
 } from 'lucide-react';
@@ -214,7 +213,7 @@ export const CustomerDetail: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">Tổng chi tiêu</span>
@@ -239,42 +238,21 @@ export const CustomerDetail: React.FC = () => {
             {stats ? stats.totalOrders : '...'}
           </div>
           <p className="text-[11px] text-slate-400">
-            {stats ? `${stats.completedOrders} đã giao • ${stats.cancelledOrders} đã hủy` : '...'}
+            {stats ? `${stats.cancelledOrders} đơn đã hủy` : '...'}
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Trung bình / đơn</span>
+            <span className="text-xs font-semibold text-slate-500">Tổng đơn hoàn thành</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+              <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl font-extrabold text-slate-900">
-            {stats ? formatVND(stats.averageOrderValue) : '...'}
+          <div className="text-xl font-extrabold text-emerald-600">
+            {stats ? stats.completedOrders : '...'}
           </div>
-          <p className="text-[11px] text-slate-400">Giá trị đơn hợp lệ trung bình</p>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Đơn gần nhất</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-xl font-extrabold text-slate-900">
-            {stats
-              ? stats.lastOrderDate
-                ? new Date(stats.lastOrderDate).toLocaleDateString('vi-VN')
-                : 'Chưa có'
-              : '...'}
-          </div>
-          <p className="text-[11px] text-slate-400">
-            {stats?.lastOrderDate
-              ? new Date(stats.lastOrderDate).toLocaleTimeString('vi-VN')
-              : 'Chưa phát sinh giao dịch'}
-          </p>
+          <p className="text-[11px] text-slate-400">Đơn đã giao thành công</p>
         </div>
       </div>
 
