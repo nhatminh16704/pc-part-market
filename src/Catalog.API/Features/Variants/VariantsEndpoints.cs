@@ -25,7 +25,8 @@ public static class VariantsEndpoints
             .WithDescription("Get a specific variant by its UUID.")
             .WithTags("Variants");
 
-        var adminApi = api.MapGroup("/admin")
+        var adminApi = app.MapGroup("api/v1/admin/catalog")
+            .WithValidation()
             .RequireAuthorization("StaffOrAdmin");
 
         adminApi.MapPost("/products/{productId:guid}/variants", CreateVariantHandler.Handle)

@@ -14,7 +14,9 @@ public static class CustomerEndpoints
         group.MapUpdateMyProfile();
         group.MapUpdateMyAvatar();
 
-        var adminGroup = group.MapGroup("/admin");
+        var adminGroup = app.MapGroup("/api/v1/admin/customers")
+            .WithTags("Customers")
+            .WithValidation();
         adminGroup.MapGetCustomers();
         adminGroup.MapGetCustomerById();
 

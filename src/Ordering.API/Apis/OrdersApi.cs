@@ -16,7 +16,9 @@ public static class OrdersApi
         api.MapGet("/", GetOrdersByUserAsync);
         api.MapPost("/draft", CreateOrderDraftAsync);
 
-        var adminApi = api.MapGroup("/admin").RequireAuthorization("StaffOrAdmin");
+        var adminApi = app.MapGroup("api/v1/admin/orders")
+            .HasApiVersion(1.0)
+            .RequireAuthorization("StaffOrAdmin");
         adminApi.MapGet("/", GetAdminOrdersAsync);
         adminApi.MapGet("{orderId:int}", GetOrderAsync);
         adminApi.MapPut("/ship", ShipOrderAsync);

@@ -189,7 +189,7 @@
         }
       }
     },
-    "/api/v1/catalog/admin/products": {
+    "/api/v1/admin/catalog/products": {
       "post": {
         "tags": [
           "Products"
@@ -240,7 +240,7 @@
         ]
       }
     },
-    "/api/v1/catalog/admin/products/{id}": {
+    "/api/v1/admin/catalog/products/{id}": {
       "put": {
         "tags": [
           "Products"
@@ -437,7 +437,7 @@
         }
       }
     },
-    "/api/v1/catalog/admin/products/{productId}/variants": {
+    "/api/v1/admin/catalog/products/{productId}/variants": {
       "post": {
         "tags": [
           "Variants"
@@ -502,7 +502,7 @@
         ]
       }
     },
-    "/api/v1/catalog/admin/variants/{id}": {
+    "/api/v1/admin/catalog/variants/{id}": {
       "put": {
         "tags": [
           "Variants"
@@ -987,7 +987,7 @@
         }
       }
     },
-    "/api/v1/catalog/admin/products/{productId}/images": {
+    "/api/v1/admin/catalog/products/{productId}/images": {
       "post": {
         "tags": [
           "Images"
@@ -1051,7 +1051,7 @@
         ]
       }
     },
-    "/api/v1/catalog/admin/products/{productId}/images/upload": {
+    "/api/v1/admin/catalog/products/{productId}/images/upload": {
       "post": {
         "tags": [
           "Images"
@@ -1137,7 +1137,7 @@
         ]
       }
     },
-    "/api/v1/catalog/admin/products/{productId}/images/{imageId}/main": {
+    "/api/v1/admin/catalog/products/{productId}/images/{imageId}/main": {
       "put": {
         "tags": [
           "Images"
@@ -1183,7 +1183,7 @@
         ]
       }
     },
-    "/api/v1/catalog/admin/products/{productId}/images/{imageId}": {
+    "/api/v1/admin/catalog/products/{productId}/images/{imageId}": {
       "delete": {
         "tags": [
           "Images"

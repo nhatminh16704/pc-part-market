@@ -17,7 +17,7 @@ public static class ImagesEndpoints
             .WithSummary("Get image file")
             .WithTags("Images");
 
-        var adminApi = api.MapGroup("/admin")
+        var adminApi = app.MapGroup("api/v1/admin/catalog")
             .RequireAuthorization("StaffOrAdmin");
 
         adminApi.MapPost("/products/{productId:guid}/images", AddImageByUrl)

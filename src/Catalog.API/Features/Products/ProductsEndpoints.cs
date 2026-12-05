@@ -32,7 +32,8 @@ public static class ProductsEndpoints
             .WithDescription("Search products with structured filter criteria including keyword, category, brand, price range, and specs.")
             .WithTags("Products");
 
-        var adminApi = api.MapGroup("/admin")
+        var adminApi = app.MapGroup("api/v1/admin/catalog")
+            .WithValidation()
             .RequireAuthorization("StaffOrAdmin");
 
         adminApi.MapPost("/products", CreateProductHandler.Handle)

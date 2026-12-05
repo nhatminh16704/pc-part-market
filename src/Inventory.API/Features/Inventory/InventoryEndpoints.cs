@@ -65,7 +65,9 @@ public static class InventoryEndpoints
             .WithName("GetVariantAvailability")
             .WithSummary("Get live available quantities for a batch of variants");
 
-        var adminApi = api.MapGroup("/admin")
+        var adminApi = app.MapGroup("api/v1/admin/inventory")
+            .WithTags("Inventory")
+            .WithValidation()
             .RequireAuthorization("StaffOrAdmin");
 
         adminApi.MapGet("/", GetStockItems)
