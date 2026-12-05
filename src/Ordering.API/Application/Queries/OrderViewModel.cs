@@ -30,6 +30,7 @@ public record Order
     public string Status { get; init; } = string.Empty;
     public string PaymentMethod { get; init; } = string.Empty;
     public string PaymentStatus { get; init; } = string.Empty;
+    public DateTime? PaymentExpiresAt { get; init; }
     public string? Description { get; init; }
     public string ReceiverName { get; init; } = string.Empty;
     public string ReceiverPhone { get; init; } = string.Empty;

@@ -72,6 +72,7 @@ public class OrderQueries(OrderingContext context)
             Status = order.OrderStatus.ToString(),
             PaymentMethod = order.PaymentMethod.ToString(),
             PaymentStatus = order.PaymentStatus.ToString(),
+            PaymentExpiresAt = order.PaymentExpiresAt,
             ReceiverName = order.Address.ReceiverName,
             ReceiverPhone = order.Address.ReceiverPhone,
             Province = order.Address.Province,
