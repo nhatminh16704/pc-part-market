@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option csharp_namespace = "eShop.ServiceDefaults.Rbac.Grpc";
+
+package RbacApi;
+
+service Rbac {
+    rpc GetAllRolePermissions(GetAllRolePermissionsRequest) returns (GetAllRolePermissionsResponse) {}
+}
+
+message GetAllRolePermissionsRequest {}
+
+message RolePermissionEntry {
+    string role_name = 1;
+    repeated string permissions = 2;
+}
+
+message GetAllRolePermissionsResponse {
+    repeated RolePermissionEntry roles = 1;
+}
