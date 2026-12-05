@@ -9,6 +9,7 @@ export interface AdminOrderSummary {
   paymentStatus: string;
   receiverName: string;
   receiverPhone: string;
+  shortAddress: string;
   total: number;
   totalUnits: number;
 }
@@ -100,3 +101,4 @@ export const adminOrdersApi = {
     );
   },
 };
+

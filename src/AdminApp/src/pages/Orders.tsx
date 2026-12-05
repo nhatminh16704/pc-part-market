@@ -157,6 +157,7 @@ export const Orders: React.FC = () => {
                 <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
                   <th className="py-2.5 px-3 font-semibold">Mã đơn</th>
                   <th className="py-2.5 px-3 font-semibold">Khách hàng</th>
+                  <th className="py-2.5 px-3 font-semibold">Địa chỉ</th>
                   <th className="py-2.5 px-3 font-semibold">Thanh toán</th>
                   <th className="py-2.5 px-3 font-semibold">Trạng thái</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Tổng tiền</th>
@@ -178,11 +179,13 @@ export const Orders: React.FC = () => {
                       <div className="font-medium text-slate-800">{o.receiverName}</div>
                       <div className="text-xs text-slate-500">{o.receiverPhone}</div>
                     </td>
+                    <td className="py-3 px-3 text-xs text-slate-600 max-w-[180px] truncate" title={o.shortAddress}>
+                      {o.shortAddress || '-'}
+                    </td>
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-1.5">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                         {o.paymentMethod}
                       </span>
-                      <span className="text-xs text-slate-500">{o.paymentStatus}</span>
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <OrderStatusBadge status={o.status} />
