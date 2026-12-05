@@ -20,6 +20,7 @@ public static class OrdersApi
             .HasApiVersion(1.0)
             .RequireAuthorization("StaffOrAdmin");
         adminApi.MapGet("/", GetAdminOrdersAsync);
+        adminApi.MapGet("/customer-stats/{customerId:guid}", GetCustomerOrderStatsAsync);
         adminApi.MapGet("{orderId:int}", GetOrderAsync);
         adminApi.MapPut("/ship", ShipOrderAsync);
         adminApi.MapPut("/deliver", DeliverOrderAsync);
@@ -125,6 +126,14 @@ public static class OrdersApi
     {
         var result = await services.Queries.GetAdminOrdersAsync(status, search, page, pageSize, customerId);
         return TypedResults.Ok(result);
+    }
+
+    public static async Task<Ok<CustomerOrderStats>> GetCustomerOrderStatsAsync(
+        Guid customerId,
+        [AsParameters] OrderServices services)
+    {
+        var stats = await services.Queries.GetCustomerOrderStatsAsync(customerId);
+        return TypedResults.Ok(stats);
     }
 
     public static async Task<Results<Ok<Order>, NotFound>> GetOrderAsync(int orderId, [AsParameters] OrderServices services)

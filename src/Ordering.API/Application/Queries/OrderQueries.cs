@@ -123,6 +123,36 @@ public class OrderQueries(OrderingContext context)
         return new AdminOrdersPageResult(items, totalCount, page, pageSize);
     }
 
+    public async Task<CustomerOrderStats> GetCustomerOrderStatsAsync(Guid customerId)
+    {
+        var orders = await context.Orders
+            .AsNoTracking()
+            .Where(o => o.CustomerId == customerId)
+            .Select(o => new
+            {
+                o.OrderStatus,
+                o.OrderDate,
+                Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount)
+            })
+            .ToListAsync();
+
+        var totalOrders = orders.Count;
+        var completedOrders = orders.Count(o => o.OrderStatus == OrderStatus.Delivered);
+        var cancelledOrders = orders.Count(o => o.OrderStatus == OrderStatus.Cancelled);
+        var validOrders = orders.Where(o => o.OrderStatus != OrderStatus.Cancelled).ToList();
+        var totalSpent = validOrders.Sum(o => o.Total);
+        var averageOrderValue = validOrders.Count > 0 ? totalSpent / validOrders.Count : 0L;
+        var lastOrderDate = orders.Count > 0 ? orders.Max(o => o.OrderDate) : (DateTime?)null;
+
+        return new CustomerOrderStats(
+            totalOrders,
+            completedOrders,
+            cancelledOrders,
+            totalSpent,
+            averageOrderValue,
+            lastOrderDate);
+    }
+
     private static Order MapToOrderViewModel(Domain.AggregatesModel.OrderAggregate.Order order)
     {
         return new Order

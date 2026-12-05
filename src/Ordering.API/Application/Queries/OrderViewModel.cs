@@ -76,3 +76,11 @@ public record AdminOrdersPageResult(
     int TotalCount,
     int Page,
     int PageSize);
+
+public record CustomerOrderStats(
+    int TotalOrders,
+    int CompletedOrders,
+    int CancelledOrders,
+    long TotalSpent,
+    long AverageOrderValue,
+    DateTime? LastOrderDate);
