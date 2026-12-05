@@ -8,13 +8,11 @@ import { formatVND } from '@/lib/format';
 
 const STATUS_TABS = [
   { value: '', label: 'Tất cả' },
-  { value: 'StockConfirmed', label: 'Chờ giao (COD)' },
-  { value: 'Paid', label: 'Đã thanh toán' },
+  { value: 'WaitingConfirm', label: 'Chờ xác nhận' },
   { value: 'AwaitingPayment', label: 'Chờ thanh toán' },
-  { value: 'Shipped', label: 'Đang giao' },
+  { value: 'Shipped', label: 'Chờ giao hàng' },
   { value: 'Delivered', label: 'Đã giao' },
   { value: 'Cancelled', label: 'Đã hủy' },
-  { value: 'Pending', label: 'Pending' },
 ];
 
 export const Orders: React.FC = () => {
@@ -206,7 +204,7 @@ export const Orders: React.FC = () => {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
                         >
                           <Truck className="w-3.5 h-3.5" />
-                          <span>Giao hàng</span>
+                          <span>Xác nhận đơn</span>
                         </button>
                       )}
                       {canDeliver(o) && (
@@ -265,3 +263,4 @@ export const Orders: React.FC = () => {
     </div>
   );
 };
+
