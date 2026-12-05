@@ -114,6 +114,12 @@ var webApp = builder.AddNpmApp("webapp", "../WebApp", "dev")
     .WithReference(mediaApi)
     .PublishAsDockerFile();
 
+builder.AddNpmApp("adminapp", "../AdminApp", "dev")
+    .WithHttpEndpoint(port: 5174, env: "PORT")
+    .WithExternalHttpEndpoints()
+    .WithReference(gateway)
+    .PublishAsDockerFile();
+
 // Identity has a reference to all of the apps for callback urls
 identityApi.WithEnvironment("BasketApiClient", basketApi.GetEndpoint("http"))
            .WithEnvironment("OrderingApiClient", orderingApi.GetEndpoint("http"))
