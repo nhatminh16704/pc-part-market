@@ -11,6 +11,7 @@ import { OrderDetail } from '@/pages/OrderDetail';
 import { Inventory } from '@/pages/Inventory';
 import { Customers } from '@/pages/Customers';
 import { Products } from '@/pages/Products';
+import { ProductForm } from '@/pages/ProductForm';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,6 +35,8 @@ export const App: React.FC = () => {
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/orders/:orderId" element={<OrderDetail />} />
                 <Route path="/products" element={<Products />} />
+                <Route path="/products/new" element={<ProductForm />} />
+                <Route path="/products/:productId/edit" element={<ProductForm />} />
                 <Route path="/inventory" element={<Inventory />} />
                 <Route path="/customers" element={<Customers />} />
               </Route>

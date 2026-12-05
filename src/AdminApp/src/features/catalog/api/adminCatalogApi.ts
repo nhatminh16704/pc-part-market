@@ -53,6 +53,22 @@ export interface UpdateProductPayload {
   description?: string;
 }
 
+export interface ProductVariantItem {
+  id: string;
+  sku: string;
+  model?: string | null;
+  price: number;
+  imageUrl?: string | null;
+  warrantyMonths: number;
+  description?: string | null;
+}
+
+export interface ProductImageItem {
+  id: string;
+  imageUrl: string;
+  isMain: boolean;
+}
+
 export interface ProductDetail {
   id: string;
   name: string;
@@ -61,6 +77,8 @@ export interface ProductDetail {
   category: CatalogRef;
   specifications?: string | null;
   description?: string | null;
+  variants?: ProductVariantItem[];
+  images?: ProductImageItem[];
 }
 
 export const adminCatalogApi = {

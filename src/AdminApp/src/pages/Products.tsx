@@ -1,20 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Package, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { Loader2, Package, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { adminCatalogApi, type ProductListItem } from '@/features/catalog/api/adminCatalogApi';
+import { adminCatalogApi } from '@/features/catalog/api/adminCatalogApi';
 import { formatVND } from '@/lib/format';
 
-const toSlug = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-
 export const Products: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [searchInput, setSearchInput] = useState('');
@@ -24,17 +17,6 @@ export const Products: React.FC = () => {
   const [pageIndex, setPageIndex] = useState(0);
   const pageSize = 20;
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-  const [formName, setFormName] = useState('');
-  const [formSeoName, setFormSeoName] = useState('');
-  const [formCategoryId, setFormCategoryId] = useState('');
-  const [formBrandId, setFormBrandId] = useState('');
-  const [formSpecs, setFormSpecs] = useState('');
-  const [formDesc, setFormDesc] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const { data: categories } = useQuery({
@@ -63,85 +45,6 @@ export const Products: React.FC = () => {
     e.preventDefault();
     setPageIndex(0);
     setName(searchInput.trim());
-  };
-
-  const openCreateModal = () => {
-    setEditingId(null);
-    setFormError(null);
-    setFormName('');
-    setFormSeoName('');
-    setFormCategoryId(categories?.[0]?.id ?? '');
-    setFormBrandId('');
-    setFormSpecs('');
-    setFormDesc('');
-    setModalOpen(true);
-  };
-
-  const openEditModal = async (product: ProductListItem) => {
-    setEditingId(product.id);
-    setFormError(null);
-    setFormName(product.name);
-    setFormSeoName(product.seoName);
-    setFormCategoryId(product.category?.id ?? '');
-    setFormBrandId(product.brand?.id ?? '');
-    setFormSpecs('');
-    setFormDesc('');
-    setModalOpen(true);
-    setLoadingDetail(true);
-    try {
-      const detail = await adminCatalogApi.getProductById(product.id);
-      setFormName(detail.name);
-      setFormSeoName(detail.seoName);
-      setFormCategoryId(detail.category?.id ?? '');
-      setFormBrandId(detail.brand?.id ?? '');
-      setFormSpecs(detail.specifications ?? '');
-      setFormDesc(detail.description ?? '');
-    } catch {
-      setFormError('Không thể tải chi tiết sản phẩm.');
-    } finally {
-      setLoadingDetail(false);
-    }
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setSubmitting(true);
-    try {
-      const seoName = formSeoName.trim() || toSlug(formName);
-      if (editingId) {
-        await adminCatalogApi.updateProduct(editingId, {
-          name: formName.trim(),
-          seoName,
-          categoryId: formCategoryId,
-          brandId: formBrandId || null,
-          specifications: formSpecs.trim() || undefined,
-          description: formDesc.trim() || undefined,
-        });
-      } else {
-        await adminCatalogApi.createProduct({
-          name: formName.trim(),
-          seoName,
-          categoryId: formCategoryId,
-          brandId: formBrandId || null,
-          description: formDesc.trim() || undefined,
-        });
-      }
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'products'] });
-      setModalOpen(false);
-      setEditingId(null);
-    } catch (err: any) {
-      const errors = err?.response?.data?.errors;
-      const fallback = editingId ? 'Cập nhật sản phẩm thất bại.' : 'Tạo sản phẩm thất bại.';
-      if (errors && typeof errors === 'object') {
-        const firstMsg = Object.values(errors).flat()[0];
-        setFormError(typeof firstMsg === 'string' ? firstMsg : fallback);
-      } else {
-        setFormError(fallback);
-      }
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const handleDelete = async (id: string) => {
@@ -182,7 +85,7 @@ export const Products: React.FC = () => {
             type="button"
             variant="default"
             size="sm"
-            onClick={openCreateModal}
+            onClick={() => navigate('/products/new')}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm sản phẩm</span>
@@ -305,7 +208,7 @@ export const Products: React.FC = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => void openEditModal(p)}
+                          onClick={() => navigate(`/products/${p.id}/edit`)}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           <span>Sửa</span>
@@ -357,142 +260,6 @@ export const Products: React.FC = () => {
           </div>
         )}
       </div>
-
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
-                {editingId ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handleSave(e)} className="p-5 space-y-4">
-              {loadingDetail && (
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#ff5636]" />
-                  <span>Đang tải thông tin chi tiết...</span>
-                </div>
-              )}
-
-              {formError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {formError}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Tên sản phẩm</label>
-                <input
-                  type="text"
-                  required
-                  value={formName}
-                  onChange={(e) => {
-                    setFormName(e.target.value);
-                    if (!editingId) {
-                      setFormSeoName(toSlug(e.target.value));
-                    }
-                  }}
-                  placeholder="VD: Card đồ họa ASUS ROG Strix..."
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">SEO Slug</label>
-                <input
-                  type="text"
-                  required
-                  value={formSeoName}
-                  onChange={(e) => setFormSeoName(e.target.value)}
-                  placeholder="card-do-hoa-asus-rog-strix"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Danh mục</label>
-                  <select
-                    required
-                    value={formCategoryId}
-                    onChange={(e) => setFormCategoryId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                  >
-                    <option value="">Chọn danh mục</option>
-                    {categories?.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Thương hiệu</label>
-                  <select
-                    value={formBrandId}
-                    onChange={(e) => setFormBrandId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                  >
-                    <option value="">Không chọn</option>
-                    {brands?.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {editingId && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Thông số kỹ thuật</label>
-                  <textarea
-                    rows={2}
-                    value={formSpecs}
-                    onChange={(e) => setFormSpecs(e.target.value)}
-                    placeholder="JSON hoặc mô tả thông số..."
-                    className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Mô tả</label>
-                <textarea
-                  rows={3}
-                  value={formDesc}
-                  onChange={(e) => setFormDesc(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" size="md" onClick={() => setModalOpen(false)}>
-                  Hủy
-                </Button>
-                <Button type="submit" variant="default" size="md" disabled={submitting || loadingDetail}>
-                  {submitting
-                    ? editingId
-                      ? 'Đang lưu...'
-                      : 'Đang tạo...'
-                    : editingId
-                      ? 'Lưu thay đổi'
-                      : 'Tạo sản phẩm'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
