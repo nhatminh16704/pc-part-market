@@ -13,4 +13,6 @@ public interface IOrderQueries
     Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20, Guid? customerId = null);
 
     Task<CustomerOrderStats> GetCustomerOrderStatsAsync(Guid customerId);
+
+    Task<AdminDashboardStats> GetAdminDashboardStatsAsync();
 }

@@ -156,6 +156,64 @@ public class OrderQueries(OrderingContext context)
             lastOrderDate);
     }
 
+    public async Task<AdminDashboardStats> GetAdminDashboardStatsAsync()
+    {
+        var orders = await context.Orders
+            .AsNoTracking()
+            .Select(o => new
+            {
+                OrderStatus = o.OrderStatus.ToString(),
+                o.OrderDate,
+                Total = o.OrderItems.Sum(oi => (oi.UnitPrice * oi.Units) - oi.Discount)
+            })
+            .ToListAsync();
+
+        var totalOrders = orders.Count;
+        var waitingConfirmOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.StockConfirmed), StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Paid), StringComparison.OrdinalIgnoreCase));
+        var shippedOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Shipped), StringComparison.OrdinalIgnoreCase));
+        var deliveredOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Delivered), StringComparison.OrdinalIgnoreCase));
+        var cancelledOrders = orders.Count(o =>
+            string.Equals(o.OrderStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase));
+
+        var validOrders = orders
+            .Where(o => !string.Equals(o.OrderStatus, nameof(OrderStatus.Cancelled), StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        var totalRevenue = validOrders.Sum(o => o.Total);
+
+        var vnTzOffset = TimeSpan.FromHours(7);
+        var todayLocal = DateTime.UtcNow.Add(vnTzOffset).Date;
+        var todayRevenue = validOrders
+            .Where(o => o.OrderDate.Add(vnTzOffset).Date == todayLocal)
+            .Sum(o => o.Total);
+
+        var dailyPoints = new List<DailyRevenuePoint>();
+        for (int i = 6; i >= 0; i--)
+        {
+            var day = todayLocal.AddDays(-i);
+            var dayOrders = validOrders.Where(o => o.OrderDate.Add(vnTzOffset).Date == day).ToList();
+            dailyPoints.Add(new DailyRevenuePoint(
+                day.ToString("yyyy-MM-dd"),
+                day.ToString("dd/MM"),
+                dayOrders.Sum(o => o.Total),
+                dayOrders.Count));
+        }
+
+        return new AdminDashboardStats(
+            totalRevenue,
+            todayRevenue,
+            totalOrders,
+            waitingConfirmOrders,
+            shippedOrders,
+            deliveredOrders,
+            cancelledOrders,
+            dailyPoints);
+    }
+
     private static Order MapToOrderViewModel(Domain.AggregatesModel.OrderAggregate.Order order)
     {
         return new Order

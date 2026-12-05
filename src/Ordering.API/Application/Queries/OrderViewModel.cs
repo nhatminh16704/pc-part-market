@@ -84,3 +84,19 @@ public record CustomerOrderStats(
     long TotalSpent,
     long AverageOrderValue,
     DateTime? LastOrderDate);
+
+public record DailyRevenuePoint(
+    string Date,
+    string Label,
+    long Revenue,
+    int OrderCount);
+
+public record AdminDashboardStats(
+    long TotalRevenue,
+    long TodayRevenue,
+    int TotalOrders,
+    int WaitingConfirmOrders,
+    int ShippedOrders,
+    int DeliveredOrders,
+    int CancelledOrders,
+    IReadOnlyList<DailyRevenuePoint> DailyRevenue);
