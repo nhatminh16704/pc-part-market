@@ -10,8 +10,8 @@ export const Login: React.FC = () => {
   const location = useLocation();
   const { accessToken, user, setAccessToken, setUser, clearAuth } = useAuthStore();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('alice');
+  const [password, setPassword] = useState('Pass123$');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,6 +108,24 @@ export const Login: React.FC = () => {
             <span>{submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}</span>
           </button>
         </form>
+
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between gap-2">
+          <div>
+            <span className="font-semibold text-slate-800">Tài khoản test (Admin):</span>{' '}
+            <code className="font-mono text-slate-900">alice</code> /{' '}
+            <code className="font-mono text-slate-900">Pass123$</code>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('alice');
+              setPassword('Pass123$');
+            }}
+            className="text-[#ff5636] font-semibold hover:underline shrink-0 cursor-pointer"
+          >
+            Điền nhanh
+          </button>
+        </div>
       </div>
     </div>
   );
