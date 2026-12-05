@@ -203,6 +203,12 @@ internal static class Extensions
             var mediaCluster = yarp.AddCluster(mediaApi);
             var paymentCluster = yarp.AddCluster(paymentApi);
 
+            // Admin API routes
+            yarp.AddRoute("/api/v1/admin/catalog/{*any}", catalogCluster);
+            yarp.AddRoute("/api/v1/admin/inventory/{*any}", inventoryCluster);
+            yarp.AddRoute("/api/v1/admin/orders/{*any}", orderingCluster);
+            yarp.AddRoute("/api/v1/admin/customers/{*any}", customerCluster);
+
             // Catalog API routes
             yarp.AddRoute("/api/v1/catalog/{*any}", catalogCluster);
             yarp.AddRoute("/api/catalog/{*any}", catalogCluster);
