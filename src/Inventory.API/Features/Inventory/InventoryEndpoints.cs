@@ -15,7 +15,16 @@ public record StockItemDto(
     int AvailableQuantity,
     int MinThreshold,
     bool IsLowStock,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? ProductName = null,
+    string? ImageUrl = null);
+
+file record CatalogVariantSyncDto(
+    Guid VariantId,
+    string Sku,
+    string Status,
+    string? ProductName,
+    string? ImageUrl);
 
 public record InboundStockRequest(
     int Quantity,
@@ -91,6 +100,7 @@ public static class InventoryEndpoints
 
     private static async Task<Ok<List<StockItemDto>>> GetStockItems(
         InventoryContext context,
+        IHttpClientFactory httpClientFactory,
         bool lowStockOnly = false,
         CancellationToken cancellationToken = default)
     {
@@ -101,18 +111,60 @@ public static class InventoryEndpoints
             query = query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold);
         }
 
-        var items = await query
+        var rawItems = await query
             .OrderBy(s => s.Sku)
-            .Select(s => new StockItemDto(
+            .Select(s => new
+            {
                 s.VariantId,
                 s.Sku,
                 s.QuantityOnHand,
                 s.ReservedQuantity,
-                s.QuantityOnHand - s.ReservedQuantity,
+                AvailableQuantity = s.QuantityOnHand - s.ReservedQuantity,
                 s.MinThreshold,
-                (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold,
-                s.UpdatedAt))
+                IsLowStock = (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold,
+                s.UpdatedAt
+            })
             .ToListAsync(cancellationToken);
+
+        var catalogInfoByVariantId = new Dictionary<Guid, CatalogVariantSyncDto>();
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromSeconds(5));
+            var client = httpClientFactory.CreateClient("catalog-api");
+            var catalogVariants = await client.GetFromJsonAsync<List<CatalogVariantSyncDto>>(
+                "/api/v1/catalog/variants/sync",
+                cts.Token);
+            if (catalogVariants is not null)
+            {
+                foreach (var cv in catalogVariants)
+                {
+                    catalogInfoByVariantId[cv.VariantId] = cv;
+                }
+            }
+        }
+        catch
+        {
+            // Fallback gracefully if catalog-api is temporarily unavailable
+        }
+
+        var items = rawItems
+            .Select(s =>
+            {
+                catalogInfoByVariantId.TryGetValue(s.VariantId, out var info);
+                return new StockItemDto(
+                    s.VariantId,
+                    s.Sku,
+                    s.QuantityOnHand,
+                    s.ReservedQuantity,
+                    s.AvailableQuantity,
+                    s.MinThreshold,
+                    s.IsLowStock,
+                    s.UpdatedAt,
+                    info?.ProductName,
+                    info?.ImageUrl);
+            })
+            .ToList();
 
         return TypedResults.Ok(items);
     }
