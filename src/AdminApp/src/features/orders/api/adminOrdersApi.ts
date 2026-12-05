@@ -68,18 +68,18 @@ export const adminOrdersApi = {
     page?: number;
     pageSize?: number;
   }): Promise<AdminOrdersPageResult> => {
-    const response = await apiClient.get<AdminOrdersPageResult>('/orders/admin', { params });
+    const response = await apiClient.get<AdminOrdersPageResult>('/admin/orders', { params });
     return response.data;
   },
 
   getOrderById: async (orderId: number): Promise<AdminOrderDetail> => {
-    const response = await apiClient.get<AdminOrderDetail>(`/orders/admin/${orderId}`);
+    const response = await apiClient.get<AdminOrderDetail>(`/admin/orders/${orderId}`);
     return response.data;
   },
 
   shipOrder: async (orderId: number): Promise<void> => {
     await apiClient.put(
-      '/orders/admin/ship',
+      '/admin/orders/ship',
       { orderNumber: orderId },
       { headers: { 'x-requestid': crypto.randomUUID() } }
     );
@@ -87,7 +87,7 @@ export const adminOrdersApi = {
 
   deliverOrder: async (orderId: number): Promise<void> => {
     await apiClient.put(
-      '/orders/admin/deliver',
+      '/admin/orders/deliver',
       { orderNumber: orderId },
       { headers: { 'x-requestid': crypto.randomUUID() } }
     );
@@ -95,7 +95,7 @@ export const adminOrdersApi = {
 
   cancelOrder: async (orderId: number): Promise<void> => {
     await apiClient.put(
-      '/orders/admin/cancel',
+      '/admin/orders/cancel',
       { orderNumber: orderId },
       { headers: { 'x-requestid': crypto.randomUUID() } }
     );

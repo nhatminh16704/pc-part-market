@@ -26,7 +26,7 @@ export const adminCustomersApi = {
     pageIndex?: number;
     pageSize?: number;
   }): Promise<CustomerListResponse> => {
-    const response = await apiClient.get<CustomerListResponse>('/customers/admin', { params });
+    const response = await apiClient.get<CustomerListResponse>('/admin/customers', { params });
     return response.data;
   },
 };
