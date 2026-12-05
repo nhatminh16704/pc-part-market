@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Eye, Loader2, RefreshCw, Search, Truck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { adminOrdersApi, type AdminOrderSummary } from '@/features/orders/api/adminOrdersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/lib/format';
@@ -195,37 +196,41 @@ export const Orders: React.FC = () => {
                     <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
                       {new Date(o.date).toLocaleString('vi-VN')}
                     </td>
-                    <td className="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
-                      {canShip(o) && (
-                        <button
-                          type="button"
-                          disabled={busyOrderId === o.orderId}
-                          onClick={(e) => void runAction(e, o.orderId, adminOrdersApi.shipOrder)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {canShip(o) && (
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            disabled={busyOrderId === o.orderId}
+                            onClick={(e) => void runAction(e, o.orderId, adminOrdersApi.shipOrder)}
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>Xác nhận đơn</span>
+                          </Button>
+                        )}
+                        {canDeliver(o) && (
+                          <Button
+                            type="button"
+                            variant="dark"
+                            size="sm"
+                            disabled={busyOrderId === o.orderId}
+                            onClick={(e) => void runAction(e, o.orderId, adminOrdersApi.deliverOrder)}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Đã giao</span>
+                          </Button>
+                        )}
+                        <Link
+                          to={`/orders/${o.orderId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs"
                         >
-                          <Truck className="w-3.5 h-3.5" />
-                          <span>Xác nhận đơn</span>
-                        </button>
-                      )}
-                      {canDeliver(o) && (
-                        <button
-                          type="button"
-                          disabled={busyOrderId === o.orderId}
-                          onClick={(e) => void runAction(e, o.orderId, adminOrdersApi.deliverOrder)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Đã giao</span>
-                        </button>
-                      )}
-                      <Link
-                        to={`/orders/${o.orderId}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Xem</span>
-                      </Link>
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Xem</span>
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

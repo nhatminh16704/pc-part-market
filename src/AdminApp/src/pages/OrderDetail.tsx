@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Loader2, MapPin, Package, Truck, XCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { adminOrdersApi } from '@/features/orders/api/adminOrdersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/lib/format';
@@ -105,39 +106,42 @@ export const OrderDetail: React.FC = () => {
             {order.description && <p className="text-xs text-slate-600">{order.description}</p>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {canShip && (
-              <button
+              <Button
                 type="button"
+                variant="default"
+                size="md"
                 disabled={busy}
                 onClick={() => void runAction(adminOrdersApi.shipOrder)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
               >
                 <Truck className="w-4 h-4" />
                 <span>Xác nhận đơn</span>
-              </button>
+              </Button>
             )}
             {canDeliver && (
-              <button
+              <Button
                 type="button"
+                variant="dark"
+                size="md"
                 disabled={busy}
                 onClick={() => void runAction(adminOrdersApi.deliverOrder)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Xác nhận đã giao</span>
-              </button>
+              </Button>
             )}
             {canCancel && (
-              <button
+              <Button
                 type="button"
+                variant="destructive"
+                size="md"
                 disabled={busy}
                 onClick={() => void runAction(adminOrdersApi.cancelOrder)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold disabled:opacity-50 cursor-pointer"
               >
                 <XCircle className="w-4 h-4" />
                 <span>Hủy đơn</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
