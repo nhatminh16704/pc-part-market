@@ -77,6 +77,14 @@ export interface DailyRevenuePoint {
   orderCount: number;
 }
 
+export interface OrderBreakdownStats {
+  totalOrders: number;
+  waitingConfirmOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+}
+
 export interface AdminDashboardStats {
   totalRevenue: number;
   todayRevenue: number;
@@ -85,6 +93,7 @@ export interface AdminDashboardStats {
   shippedOrders: number;
   deliveredOrders: number;
   cancelledOrders: number;
+  weeklyBreakdown: OrderBreakdownStats;
   dailyRevenue: DailyRevenuePoint[];
 }
 

@@ -68,28 +68,29 @@ export const Dashboard: React.FC = () => {
   const dailyRevenue = stats?.dailyRevenue ?? [];
   const maxDailyRevenue = Math.max(1, ...dailyRevenue.map((d) => d.revenue));
 
+  const weekly = stats?.weeklyBreakdown;
   const statusSegments = [
     {
       label: 'Đã giao',
-      count: stats?.deliveredOrders ?? 0,
+      count: weekly?.deliveredOrders ?? 0,
       color: '#10b981',
       dotClass: 'bg-emerald-500',
     },
     {
       label: 'Đang giao',
-      count: stats?.shippedOrders ?? 0,
+      count: weekly?.shippedOrders ?? 0,
       color: '#6366f1',
       dotClass: 'bg-indigo-500',
     },
     {
       label: 'Chờ xác nhận',
-      count: stats?.waitingConfirmOrders ?? 0,
+      count: weekly?.waitingConfirmOrders ?? 0,
       color: '#f59e0b',
       dotClass: 'bg-amber-500',
     },
     {
       label: 'Đã hủy',
-      count: stats?.cancelledOrders ?? 0,
+      count: weekly?.cancelledOrders ?? 0,
       color: '#f43f5e',
       dotClass: 'bg-rose-500',
     },
@@ -286,7 +287,7 @@ export const Dashboard: React.FC = () => {
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-5">
           <div>
             <h2 className="text-base font-bold text-slate-900">Phân bổ đơn hàng</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Tỷ lệ theo trạng thái xử lý</p>
+            <p className="text-xs text-slate-500 mt-0.5">Tỷ lệ xử lý trong 7 ngày qua</p>
           </div>
 
           <div className="flex items-center justify-center py-2">
@@ -327,9 +328,9 @@ export const Dashboard: React.FC = () => {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <div className="text-2xl font-extrabold text-slate-900">
-                  {stats ? stats.totalOrders : '...'}
+                  {weekly ? weekly.totalOrders : '...'}
                 </div>
-                <div className="text-[11px] text-slate-400">Tổng đơn</div>
+                <div className="text-[11px] text-slate-400">7 ngày qua</div>
               </div>
             </div>
           </div>
