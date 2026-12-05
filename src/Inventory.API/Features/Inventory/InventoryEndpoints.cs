@@ -19,6 +19,12 @@ public record StockItemDto(
     string? ProductName = null,
     string? ImageUrl = null);
 
+public record PaginatedStockItemsDto(
+    int PageIndex,
+    int PageSize,
+    long Count,
+    List<StockItemDto> Data);
+
 public record InboundStockRequest(
     int Quantity,
     string? Sku = null,
@@ -91,21 +97,95 @@ public static class InventoryEndpoints
         return app;
     }
 
-    private static async Task<Ok<List<StockItemDto>>> GetStockItems(
+    private static async Task<Ok<PaginatedStockItemsDto>> GetStockItems(
         InventoryContext context,
         eShop.Catalog.API.Grpc.Catalog.CatalogClient catalogClient,
+        int pageIndex = 0,
+        int pageSize = 20,
+        string? status = null,
+        string? search = null,
+        Guid? categoryId = null,
+        Guid? brandId = null,
+        string? sort = null,
         bool lowStockOnly = false,
         CancellationToken cancellationToken = default)
     {
+        pageIndex = Math.Max(0, pageIndex);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         var query = context.StockItems.AsNoTracking();
 
-        if (lowStockOnly)
+        var effectiveStatus = status?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(effectiveStatus) && lowStockOnly)
         {
-            query = query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold);
+            effectiveStatus = "low_stock";
         }
 
+        query = effectiveStatus switch
+        {
+            "out_of_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= 0),
+            "low_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) <= s.MinThreshold),
+            "in_stock" => query.Where(s => (s.QuantityOnHand - s.ReservedQuantity) > s.MinThreshold),
+            _ => query
+        };
+
+        var hasCatalogFilter = !string.IsNullOrWhiteSpace(search) || categoryId.HasValue || brandId.HasValue;
+        if (hasCatalogFilter)
+        {
+            try
+            {
+                var searchReq = new eShop.Catalog.API.Grpc.SearchVariantIdsRequest
+                {
+                    Query = search?.Trim() ?? string.Empty,
+                    CategoryId = categoryId?.ToString() ?? string.Empty,
+                    BrandId = brandId?.ToString() ?? string.Empty,
+                };
+
+                var searchRes = await catalogClient.SearchVariantIdsAsync(
+                    searchReq,
+                    deadline: DateTime.UtcNow.AddSeconds(5),
+                    cancellationToken: cancellationToken);
+
+                var matchedIds = searchRes.Ids
+                    .Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty)
+                    .Where(id => id != Guid.Empty)
+                    .ToHashSet();
+
+                if (!string.IsNullOrWhiteSpace(search) && !categoryId.HasValue && !brandId.HasValue)
+                {
+                    var pattern = $"%{search.Trim()}%";
+                    query = query.Where(s =>
+                        matchedIds.Contains(s.VariantId) ||
+                        EF.Functions.ILike(s.Sku, pattern));
+                }
+                else
+                {
+                    query = query.Where(s => matchedIds.Contains(s.VariantId));
+                }
+            }
+            catch
+            {
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    var pattern = $"%{search.Trim()}%";
+                    query = query.Where(s => EF.Functions.ILike(s.Sku, pattern));
+                }
+            }
+        }
+
+        var totalCount = await query.LongCountAsync(cancellationToken);
+
+        query = sort?.Trim().ToLowerInvariant() switch
+        {
+            "available_asc" => query.OrderBy(s => s.QuantityOnHand - s.ReservedQuantity).ThenBy(s => s.Sku),
+            "available_desc" => query.OrderByDescending(s => s.QuantityOnHand - s.ReservedQuantity).ThenBy(s => s.Sku),
+            "updated_desc" => query.OrderByDescending(s => s.UpdatedAt).ThenBy(s => s.Sku),
+            _ => query.OrderBy(s => s.Sku)
+        };
+
         var rawItems = await query
-            .OrderBy(s => s.Sku)
+            .Skip(pageIndex * pageSize)
+            .Take(pageSize)
             .Select(s => new
             {
                 s.VariantId,
@@ -161,7 +241,7 @@ public static class InventoryEndpoints
             })
             .ToList();
 
-        return TypedResults.Ok(items);
+        return TypedResults.Ok(new PaginatedStockItemsDto(pageIndex, pageSize, totalCount, items));
     }
 
     private static async Task<Ok<Dictionary<Guid, int>>> GetAvailability(
