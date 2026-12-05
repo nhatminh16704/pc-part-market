@@ -5,6 +5,7 @@ import {
   ArrowDownToLine,
   History,
   Loader2,
+  Package,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -60,7 +61,10 @@ export const Inventory: React.FC = () => {
     const term = search.trim().toLowerCase();
     if (!term) return items;
     return items.filter(
-      (i) => i.sku.toLowerCase().includes(term) || i.variantId.toLowerCase().includes(term)
+      (i) =>
+        i.sku.toLowerCase().includes(term) ||
+        (i.productName && i.productName.toLowerCase().includes(term)) ||
+        i.variantId.toLowerCase().includes(term)
     );
   }, [items, search]);
 
@@ -174,8 +178,8 @@ export const Inventory: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo SKU..."
-              className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+              placeholder="Tìm tên sản phẩm, SKU..."
+              className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
             />
           </div>
         </div>
@@ -194,7 +198,7 @@ export const Inventory: React.FC = () => {
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                  <th className="py-2.5 px-3 font-semibold">SKU</th>
+                  <th className="py-2.5 px-3 font-semibold">Sản phẩm / SKU</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Thực tế</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Đang giữ</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Khả dụng</th>
@@ -206,8 +210,28 @@ export const Inventory: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {filteredItems.map((item) => (
                   <tr key={item.variantId} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">
-                      {item.sku}
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-3">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.productName || item.sku}
+                            className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
+                            <Package className="w-4 h-4 text-slate-400" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate max-w-[280px]">
+                            {item.productName || item.sku}
+                          </div>
+                          <div className="text-xs font-medium text-slate-500 truncate max-w-[280px]">
+                            SKU: {item.sku}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 px-3 text-right font-medium text-slate-800">
                       {item.quantityOnHand}
@@ -408,3 +432,4 @@ export const Inventory: React.FC = () => {
     </div>
   );
 };
+

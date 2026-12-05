@@ -9,6 +9,8 @@ export interface StockItemDto {
   minThreshold: number;
   isLowStock: boolean;
   updatedAt: string;
+  productName?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface StockMovementDto {
