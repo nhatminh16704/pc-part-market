@@ -33,8 +33,8 @@ var identityApi = builder.AddProject<Projects.Identity_API>("identity-api", laun
     .WithHttpHealthCheck("/health");
 
 identityApi
-    .WithEnvironment("Kestrel__Endpoints__http__Url",
-        ReferenceExpression.Create($"http://localhost:{identityApi.GetEndpoint(launchProfileName).Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment($"Kestrel__Endpoints__{launchProfileName}__Url",
+        ReferenceExpression.Create($"{launchProfileName}://localhost:{identityApi.GetEndpoint(launchProfileName).Property(EndpointProperty.TargetPort)}"))
     .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5244")
     .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
