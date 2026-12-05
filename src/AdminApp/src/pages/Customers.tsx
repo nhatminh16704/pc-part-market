@@ -1,13 +1,25 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Loader2, RefreshCw, Search, User } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, Lock, RefreshCw, Search, Unlock, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { adminCustomersApi } from '@/features/customers/api/adminCustomersApi';
+import {
+  adminCustomersApi,
+  type UserAccountStatus,
+} from '@/features/customers/api/adminCustomersApi';
+
+const STATUS_BADGE: Record<string, { label: string; className: string }> = {
+  ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
+  LOCKED: { label: 'Đã khóa', className: 'bg-amber-500 text-white' },
+  BANNED: { label: 'Bị cấm', className: 'bg-rose-500 text-white' },
+};
 
 export const Customers: React.FC = () => {
+  const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const pageSize = 20;
 
   const { data, isLoading, isFetching, refetch } = useQuery({
@@ -24,6 +36,21 @@ export const Customers: React.FC = () => {
     e.preventDefault();
     setPageIndex(0);
     setQ(searchInput.trim());
+  };
+
+  const handleToggleStatus = async (id: string, nextStatus: UserAccountStatus) => {
+    const label = nextStatus === 'LOCKED' ? 'khóa' : 'mở khóa';
+    if (!window.confirm(`Bạn có chắc muốn ${label} tài khoản này?`)) return;
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await adminCustomersApi.updateCustomerStatus(id, nextStatus);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'customers'] });
+    } catch (err: any) {
+      setActionError(err?.response?.data?.detail || `Không thể ${label} tài khoản.`);
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const totalPages = data ? Math.max(1, Math.ceil(data.count / data.pageSize)) : 1;
@@ -49,6 +76,12 @@ export const Customers: React.FC = () => {
           <span>Làm mới</span>
         </Button>
       </div>
+
+      {actionError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {actionError}
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
         <div className="flex justify-end">
@@ -87,12 +120,21 @@ export const Customers: React.FC = () => {
                   <th className="py-2.5 px-3 font-semibold">Email</th>
                   <th className="py-2.5 px-3 font-semibold">Số điện thoại</th>
                   <th className="py-2.5 px-3 font-semibold">Giới tính</th>
+                  <th className="py-2.5 px-3 font-semibold">Trạng thái</th>
                   <th className="py-2.5 px-3 font-semibold">Ngày tham gia</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {data.data.map((c) => {
                   const fullName = [c.lastName, c.firstName].filter(Boolean).join(' ').trim();
+                  const statusKey = (c.status || 'ACTIVE').toUpperCase();
+                  const badge = STATUS_BADGE[statusKey] ?? {
+                    label: statusKey,
+                    className: 'bg-slate-500 text-white',
+                  };
+                  const isActive = statusKey === 'ACTIVE';
+                  const isAdminAccount = (c.userType || '').toUpperCase() === 'ADMIN';
                   return (
                     <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                       <td className="py-3 px-3">
@@ -116,8 +158,42 @@ export const Customers: React.FC = () => {
                       <td className="py-3 px-3 text-slate-700">{c.email}</td>
                       <td className="py-3 px-3 text-slate-600">{c.phoneNumber || '-'}</td>
                       <td className="py-3 px-3 text-xs text-slate-500">{c.gender || '-'}</td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </td>
                       <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
                         {new Date(c.createdAt).toLocaleString('vi-VN')}
+                      </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        {isAdminAccount ? (
+                          <span className="text-xs text-slate-400">Admin</span>
+                        ) : isActive ? (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={busyId === c.id}
+                            onClick={() => void handleToggleStatus(c.id, 'LOCKED')}
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Khóa</span>
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="success"
+                            size="sm"
+                            disabled={busyId === c.id}
+                            onClick={() => void handleToggleStatus(c.id, 'ACTIVE')}
+                          >
+                            <Unlock className="w-3.5 h-3.5" />
+                            <span>Mở khóa</span>
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -158,3 +234,4 @@ export const Customers: React.FC = () => {
     </div>
   );
 };
+

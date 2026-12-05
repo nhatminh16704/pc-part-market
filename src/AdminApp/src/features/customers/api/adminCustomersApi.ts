@@ -1,5 +1,7 @@
 import { apiClient } from '@/lib/axios';
 
+export type UserAccountStatus = 'ACTIVE' | 'LOCKED' | 'BANNED';
+
 export interface CustomerProfileDto {
   id: string;
   email: string;
@@ -11,6 +13,8 @@ export interface CustomerProfileDto {
   dateOfBirth: string | null;
   createdAt: string;
   updatedAt: string | null;
+  status: UserAccountStatus | string;
+  userType: string;
 }
 
 export interface CustomerListResponse {
@@ -28,6 +32,10 @@ export const adminCustomersApi = {
   }): Promise<CustomerListResponse> => {
     const response = await apiClient.get<CustomerListResponse>('/admin/customers', { params });
     return response.data;
+  },
+
+  updateCustomerStatus: async (id: string, status: UserAccountStatus): Promise<void> => {
+    await apiClient.put(`/admin/customers/${id}/status`, { status });
   },
 };
 
