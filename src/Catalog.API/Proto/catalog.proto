@@ -7,6 +7,7 @@ package CatalogApi;
 service Catalog {
     rpc GetVariantById(GetVariantByIdRequest) returns (CatalogVariantResponse) {}
     rpc GetProductById(GetProductByIdRequest) returns (CatalogProductResponse) {}
+    rpc GetVariantsByIds(GetVariantsByIdsRequest) returns (GetVariantsByIdsResponse) {}
 }
 
 message GetVariantByIdRequest {
@@ -30,5 +31,21 @@ message CatalogProductResponse {
     string id = 1;
     string name = 2;
     string description = 3;
+}
+
+message GetVariantsByIdsRequest {
+    repeated string ids = 1;
+}
+
+message CatalogVariantSummary {
+    string id = 1;
+    string product_id = 2;
+    string sku = 3;
+    string product_name = 4;
+    string image_url = 5;
+}
+
+message GetVariantsByIdsResponse {
+    repeated CatalogVariantSummary items = 1;
 }
 

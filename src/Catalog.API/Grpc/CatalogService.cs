@@ -56,4 +56,50 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             Description = product.Description ?? string.Empty
         };
     }
+
+    public override async Task<GetVariantsByIdsResponse> GetVariantsByIds(
+        GetVariantsByIdsRequest request,
+        ServerCallContext context)
+    {
+        var ids = request.Ids
+            .Select(id => Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty)
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        var response = new GetVariantsByIdsResponse();
+        if (ids.Count == 0)
+        {
+            return response;
+        }
+
+        var variants = await dbContext.ProductVariants
+            .AsNoTracking()
+            .Where(v => ids.Contains(v.Id))
+            .Select(v => new
+            {
+                v.Id,
+                v.ProductId,
+                v.Sku,
+                ProductName = v.Product.Name,
+                ImageUrl = v.ImageUrl
+                    ?? v.Product.Images.Where(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault()
+                    ?? v.Product.Images.Select(i => i.ImageUrl).FirstOrDefault()
+            })
+            .ToListAsync(context.CancellationToken);
+
+        foreach (var v in variants)
+        {
+            response.Items.Add(new CatalogVariantSummary
+            {
+                Id = v.Id.ToString(),
+                ProductId = v.ProductId.ToString(),
+                Sku = v.Sku ?? string.Empty,
+                ProductName = v.ProductName ?? string.Empty,
+                ImageUrl = v.ImageUrl ?? string.Empty
+            });
+        }
+
+        return response;
+    }
 }
