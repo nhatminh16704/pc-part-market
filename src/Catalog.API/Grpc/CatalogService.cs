@@ -102,4 +102,39 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
 
         return response;
     }
+
+    public override async Task<SearchVariantIdsResponse> SearchVariantIds(
+        SearchVariantIdsRequest request,
+        ServerCallContext context)
+    {
+        var query = dbContext.ProductVariants
+            .AsNoTracking()
+            .Where(v => v.Status != "DELETED" && v.Product.Status != "DELETED");
+
+        if (!string.IsNullOrWhiteSpace(request.Query))
+        {
+            var pattern = $"%{request.Query.Trim()}%";
+            query = query.Where(v =>
+                EF.Functions.ILike(v.Sku, pattern) ||
+                EF.Functions.ILike(v.Product.Name, pattern));
+        }
+
+        if (Guid.TryParse(request.CategoryId, out var categoryId))
+        {
+            query = query.Where(v => v.Product.CategoryId == categoryId);
+        }
+
+        if (Guid.TryParse(request.BrandId, out var brandId))
+        {
+            query = query.Where(v => v.Product.BrandId == brandId);
+        }
+
+        var ids = await query
+            .Select(v => v.Id.ToString())
+            .ToListAsync(context.CancellationToken);
+
+        var response = new SearchVariantIdsResponse();
+        response.Ids.AddRange(ids);
+        return response;
+    }
 }

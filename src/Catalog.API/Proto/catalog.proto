@@ -8,6 +8,7 @@ service Catalog {
     rpc GetVariantById(GetVariantByIdRequest) returns (CatalogVariantResponse) {}
     rpc GetProductById(GetProductByIdRequest) returns (CatalogProductResponse) {}
     rpc GetVariantsByIds(GetVariantsByIdsRequest) returns (GetVariantsByIdsResponse) {}
+    rpc SearchVariantIds(SearchVariantIdsRequest) returns (SearchVariantIdsResponse) {}
 }
 
 message GetVariantByIdRequest {
@@ -47,5 +48,15 @@ message CatalogVariantSummary {
 
 message GetVariantsByIdsResponse {
     repeated CatalogVariantSummary items = 1;
+}
+
+message SearchVariantIdsRequest {
+    string query = 1;
+    string category_id = 2;
+    string brand_id = 3;
+}
+
+message SearchVariantIdsResponse {
+    repeated string ids = 1;
 }
 
