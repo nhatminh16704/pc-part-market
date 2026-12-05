@@ -10,5 +10,5 @@ public interface IOrderQueries
 
     Task<IEnumerable<OrderSummary>> GetOrdersFromUserAsync(Guid customerId);
 
-    Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20);
+    Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20, Guid? customerId = null);
 }

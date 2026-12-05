@@ -63,12 +63,17 @@ public class OrderQueries(OrderingContext context)
             .ToListAsync();
     }
 
-    public async Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20)
+    public async Task<AdminOrdersPageResult> GetAdminOrdersAsync(string? status, string? search, int page = 1, int pageSize = 20, Guid? customerId = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var query = context.Orders.AsNoTracking();
+
+        if (customerId.HasValue)
+        {
+            query = query.Where(o => o.CustomerId == customerId.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
         {

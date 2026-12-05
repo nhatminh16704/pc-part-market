@@ -118,11 +118,12 @@ public static class OrdersApi
     public static async Task<Ok<AdminOrdersPageResult>> GetAdminOrdersAsync(
         string? status,
         string? search,
+        Guid? customerId = null,
         int page = 1,
         int pageSize = 20,
         [AsParameters] OrderServices services = default!)
     {
-        var result = await services.Queries.GetAdminOrdersAsync(status, search, page, pageSize);
+        var result = await services.Queries.GetAdminOrdersAsync(status, search, page, pageSize, customerId);
         return TypedResults.Ok(result);
     }
 
