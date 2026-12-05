@@ -1,9 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Package } from 'lucide-react';
+import {
+  ArrowLeft,
+  ImagePlus,
+  Loader2,
+  Package,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { adminCatalogApi } from '@/features/catalog/api/adminCatalogApi';
+import {
+  adminCatalogApi,
+  type ProductVariantItem,
+} from '@/features/catalog/api/adminCatalogApi';
 import { formatVND } from '@/lib/format';
 
 const toSlug = (text: string) =>
@@ -15,12 +28,23 @@ const toSlug = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+const extractErrorMessage = (err: any, fallback: string) => {
+  const errors = err?.response?.data?.errors;
+  if (errors && typeof errors === 'object') {
+    const firstMsg = Object.values(errors).flat()[0];
+    if (typeof firstMsg === 'string') return firstMsg;
+  }
+  return err?.response?.data?.detail || fallback;
+};
+
 export const ProductForm: React.FC = () => {
   const { productId } = useParams<{ productId?: string }>();
   const isEdit = Boolean(productId);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Product base fields
   const [name, setName] = useState('');
   const [seoName, setSeoName] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -29,6 +53,26 @@ export const ProductForm: React.FC = () => {
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Variant form state
+  const [variantFormOpen, setVariantFormOpen] = useState(false);
+  const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [vSku, setVSku] = useState('');
+  const [vModel, setVModel] = useState('');
+  const [vPrice, setVPrice] = useState('0');
+  const [vWarranty, setVWarranty] = useState('12');
+  const [vInitialQty, setVInitialQty] = useState('0');
+  const [vImageUrl, setVImageUrl] = useState('');
+  const [vDesc, setVDesc] = useState('');
+  const [variantSubmitting, setVariantSubmitting] = useState(false);
+  const [variantError, setVariantError] = useState<string | null>(null);
+  const [deletingVariantId, setDeletingVariantId] = useState<string | null>(null);
+
+  // Image management state
+  const [newImageUrl, setNewImageUrl] = useState('');
+  const [imageSubmitting, setImageSubmitting] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [busyImageId, setBusyImageId] = useState<string | null>(null);
 
   const { data: categories } = useQuery({
     queryKey: ['admin', 'catalog', 'categories'],
@@ -67,6 +111,13 @@ export const ProductForm: React.FC = () => {
     }
   }, [productDetail]);
 
+  const invalidateProductQueries = async () => {
+    if (productId) {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'product', productId] });
+    }
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'products'] });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -82,7 +133,8 @@ export const ProductForm: React.FC = () => {
           specifications: specifications.trim() || undefined,
           description: description.trim() || undefined,
         });
-        await queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'product', productId] });
+        await invalidateProductQueries();
+        navigate('/products');
       } else {
         await adminCatalogApi.createProduct({
           name: name.trim(),
@@ -91,20 +143,160 @@ export const ProductForm: React.FC = () => {
           brandId: brandId || null,
           description: description.trim() || undefined,
         });
+        await invalidateProductQueries();
+        navigate('/products');
       }
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'products'] });
-      navigate('/products');
     } catch (err: any) {
-      const errors = err?.response?.data?.errors;
-      const fallback = isEdit ? 'Cập nhật sản phẩm thất bại.' : 'Tạo sản phẩm thất bại.';
-      if (errors && typeof errors === 'object') {
-        const firstMsg = Object.values(errors).flat()[0];
-        setError(typeof firstMsg === 'string' ? firstMsg : fallback);
-      } else {
-        setError(fallback);
-      }
+      setError(
+        extractErrorMessage(
+          err,
+          isEdit ? 'Cập nhật sản phẩm thất bại.' : 'Tạo sản phẩm thất bại.',
+        ),
+      );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openCreateVariant = () => {
+    setEditingVariantId(null);
+    setVariantError(null);
+    setVSku('');
+    setVModel('');
+    setVPrice('0');
+    setVWarranty('12');
+    setVInitialQty('0');
+    setVImageUrl('');
+    setVDesc('');
+    setVariantFormOpen(true);
+  };
+
+  const openEditVariant = (v: ProductVariantItem) => {
+    setEditingVariantId(v.id);
+    setVariantError(null);
+    setVSku(v.sku);
+    setVModel(v.model ?? '');
+    setVPrice(String(v.price));
+    setVWarranty(String(v.warrantyMonths));
+    setVImageUrl(v.imageUrl ?? '');
+    setVDesc(v.description ?? '');
+    setVariantFormOpen(true);
+  };
+
+  const handleSaveVariant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productId) return;
+    setVariantError(null);
+    setVariantSubmitting(true);
+    try {
+      const priceNum = Number(vPrice);
+      const warrantyNum = Number(vWarranty);
+      if (editingVariantId) {
+        await adminCatalogApi.updateVariant(editingVariantId, {
+          sku: vSku.trim(),
+          price: Number.isFinite(priceNum) ? priceNum : 0,
+          warrantyMonths: Number.isFinite(warrantyNum) ? warrantyNum : 0,
+          model: vModel.trim() || null,
+          imageUrl: vImageUrl.trim() || null,
+          description: vDesc.trim() || null,
+        });
+      } else {
+        const qtyNum = Number(vInitialQty);
+        await adminCatalogApi.createVariant(productId, {
+          sku: vSku.trim(),
+          price: Number.isFinite(priceNum) ? priceNum : 0,
+          initialQuantity: Number.isFinite(qtyNum) ? qtyNum : 0,
+          warrantyMonths: Number.isFinite(warrantyNum) ? warrantyNum : 0,
+          model: vModel.trim() || null,
+          imageUrl: vImageUrl.trim() || null,
+          description: vDesc.trim() || null,
+        });
+      }
+      await invalidateProductQueries();
+      setVariantFormOpen(false);
+      setEditingVariantId(null);
+    } catch (err: any) {
+      setVariantError(
+        extractErrorMessage(
+          err,
+          editingVariantId ? 'Cập nhật biến thể thất bại.' : 'Thêm biến thể thất bại.',
+        ),
+      );
+    } finally {
+      setVariantSubmitting(false);
+    }
+  };
+
+  const handleDeleteVariant = async (variantId: string) => {
+    if (!window.confirm('Xóa biến thể này?')) return;
+    setDeletingVariantId(variantId);
+    try {
+      await adminCatalogApi.deleteVariant(variantId);
+      await invalidateProductQueries();
+    } finally {
+      setDeletingVariantId(null);
+    }
+  };
+
+  const handleAddImageUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productId || !newImageUrl.trim()) return;
+    setImageError(null);
+    setImageSubmitting(true);
+    try {
+      await adminCatalogApi.addProductImageByUrl(productId, newImageUrl.trim());
+      setNewImageUrl('');
+      await invalidateProductQueries();
+    } catch (err: any) {
+      setImageError(extractErrorMessage(err, 'Không thể thêm ảnh từ URL.'));
+    } finally {
+      setImageSubmitting(false);
+    }
+  };
+
+  const handleUploadImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !productId) return;
+    setImageError(null);
+    setImageSubmitting(true);
+    try {
+      await adminCatalogApi.uploadProductImage(productId, file);
+      await invalidateProductQueries();
+    } catch (err: any) {
+      setImageError(extractErrorMessage(err, 'Tải ảnh lên thất bại.'));
+    } finally {
+      setImageSubmitting(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleSetMainImage = async (imageId: string) => {
+    if (!productId) return;
+    setBusyImageId(imageId);
+    setImageError(null);
+    try {
+      await adminCatalogApi.setMainProductImage(productId, imageId);
+      await invalidateProductQueries();
+    } catch (err: any) {
+      setImageError(extractErrorMessage(err, 'Không thể đặt làm ảnh chính.'));
+    } finally {
+      setBusyImageId(null);
+    }
+  };
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (!productId || !window.confirm('Xóa hình ảnh này?')) return;
+    setBusyImageId(imageId);
+    setImageError(null);
+    try {
+      await adminCatalogApi.deleteProductImage(productId, imageId);
+      await invalidateProductQueries();
+    } catch (err: any) {
+      setImageError(extractErrorMessage(err, 'Không thể xóa hình ảnh.'));
+    } finally {
+      setBusyImageId(null);
     }
   };
 
@@ -119,7 +311,7 @@ export const ProductForm: React.FC = () => {
 
   if (isEdit && isDetailError) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 max-w-4xl mx-auto">
         <Button type="button" variant="outline" size="sm" onClick={() => navigate('/products')}>
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại danh sách</span>
@@ -132,7 +324,7 @@ export const ProductForm: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button type="button" variant="outline" size="sm" onClick={() => navigate('/products')}>
@@ -145,7 +337,7 @@ export const ProductForm: React.FC = () => {
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
               {isEdit
-                ? 'Cập nhật thông tin cơ bản, danh mục, thương hiệu và thông số sản phẩm.'
+                ? 'Cập nhật thông tin cơ bản, biến thể và hình ảnh sản phẩm.'
                 : 'Tạo sản phẩm mới trong danh mục hệ thống.'}
             </p>
           </div>
@@ -254,7 +446,7 @@ export const ProductForm: React.FC = () => {
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">Mô tả</label>
           <textarea
-            rows={5}
+            rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Nhập mô tả chi tiết sản phẩm..."
@@ -279,67 +471,331 @@ export const ProductForm: React.FC = () => {
       </form>
 
       {isEdit && productDetail && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">
-              Biến thể ({productDetail.variants?.length ?? 0})
-            </h2>
+        <>
+          {/* Variants management */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Biến thể sản phẩm ({productDetail.variants?.length ?? 0})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Quản lý SKU, giá bán và thời gian bảo hành cho từng phiên bản.
+                </p>
+              </div>
+              <Button type="button" variant="default" size="sm" onClick={openCreateVariant}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Thêm biến thể</span>
+              </Button>
+            </div>
+
+            {variantFormOpen && (
+              <form
+                onSubmit={(e) => void handleSaveVariant(e)}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+              >
+                <div className="text-xs font-bold text-slate-800">
+                  {editingVariantId ? 'Cập nhật biến thể' : 'Thêm biến thể mới'}
+                </div>
+
+                {variantError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {variantError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">SKU *</label>
+                    <input
+                      type="text"
+                      required
+                      value={vSku}
+                      onChange={(e) => setVSku(e.target.value)}
+                      placeholder="VD: ASUS-4070S-OC"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Model</label>
+                    <input
+                      type="text"
+                      value={vModel}
+                      onChange={(e) => setVModel(e.target.value)}
+                      placeholder="VD: Dual OC 12GB"
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Giá bán (VND) *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={vPrice}
+                      onChange={(e) => setVPrice(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Bảo hành (tháng)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      value={vWarranty}
+                      onChange={(e) => setVWarranty(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                    />
+                  </div>
+                  {!editingVariantId && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Tồn kho ban đầu
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={vInitialQty}
+                        onChange={(e) => setVInitialQty(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                      />
+                    </div>
+                  )}
+                  <div className={!editingVariantId ? '' : 'md:col-span-2'}>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      URL ảnh biến thể
+                    </label>
+                    <input
+                      type="text"
+                      value={vImageUrl}
+                      onChange={(e) => setVImageUrl(e.target.value)}
+                      placeholder="https://... hoặc /api/v1/catalog/images/..."
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Mô tả biến thể
+                  </label>
+                  <input
+                    type="text"
+                    value={vDesc}
+                    onChange={(e) => setVDesc(e.target.value)}
+                    placeholder="Ghi chú thêm về biến thể..."
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVariantFormOpen(false)}
+                  >
+                    Hủy
+                  </Button>
+                  <Button type="submit" variant="default" size="sm" disabled={variantSubmitting}>
+                    {variantSubmitting
+                      ? 'Đang lưu...'
+                      : editingVariantId
+                        ? 'Lưu biến thể'
+                        : 'Tạo biến thể'}
+                  </Button>
+                </div>
+              </form>
+            )}
+
             {!productDetail.variants || productDetail.variants.length === 0 ? (
               <p className="text-xs text-slate-400">Chưa có biến thể nào.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {productDetail.variants.map((v) => (
-                  <div key={v.id} className="py-2.5 flex items-center justify-between text-xs">
-                    <div>
-                      <div className="font-semibold text-slate-800">{v.sku}</div>
-                      {v.model && <div className="text-slate-400">{v.model}</div>}
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold text-[#ff5636]">{formatVND(v.price)}</div>
-                      <div className="text-slate-400">BH {v.warrantyMonths} tháng</div>
-                    </div>
-                  </div>
-                ))}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                      <th className="py-2 px-2 font-semibold">SKU / Model</th>
+                      <th className="py-2 px-2 font-semibold text-right">Giá bán</th>
+                      <th className="py-2 px-2 font-semibold text-right">Bảo hành</th>
+                      <th className="py-2 px-2 font-semibold text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {productDetail.variants.map((v) => (
+                      <tr key={v.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-2">
+                          <div className="font-semibold text-slate-900">{v.sku}</div>
+                          {v.model && <div className="text-slate-400">{v.model}</div>}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-bold text-[#ff5636]">
+                          {formatVND(v.price)}
+                        </td>
+                        <td className="py-2.5 px-2 text-right text-slate-500">
+                          {v.warrantyMonths} tháng
+                        </td>
+                        <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEditVariant(v)}
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Sửa</span>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={deletingVariantId === v.id}
+                              onClick={() => void handleDeleteVariant(v.id)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Xóa</span>
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">
-              Hình ảnh ({productDetail.images?.length ?? 0})
-            </h2>
+          {/* Images management */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Hình ảnh sản phẩm ({productDetail.images?.length ?? 0})
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Tải ảnh từ máy lên hoặc thêm qua URL, chọn ảnh chính hiển thị ở danh sách.
+                </p>
+              </div>
+
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                  onChange={(e) => void handleUploadImageFile(e)}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  disabled={imageSubmitting}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{imageSubmitting ? 'Đang tải...' : 'Tải ảnh lên'}</span>
+                </Button>
+              </div>
+            </div>
+
+            {imageError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {imageError}
+              </div>
+            )}
+
+            <form onSubmit={(e) => void handleAddImageUrl(e)} className="flex gap-2">
+              <input
+                type="text"
+                value={newImageUrl}
+                onChange={(e) => setNewImageUrl(e.target.value)}
+                placeholder="Hoặc dán URL hình ảnh (https://...)"
+                className="flex-1 h-9 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+              />
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                disabled={imageSubmitting || !newImageUrl.trim()}
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                <span>Thêm URL</span>
+              </Button>
+            </form>
+
             {!productDetail.images || productDetail.images.length === 0 ? (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+              <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
                 <Package className="w-4 h-4" />
-                <span>Chưa có hình ảnh.</span>
+                <span>Chưa có hình ảnh nào cho sản phẩm này.</span>
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-2">
-                {productDetail.images.map((img) => (
-                  <div
-                    key={img.id}
-                    className={`relative rounded-xl overflow-hidden border ${
-                      img.isMain ? 'border-[#ff5636]' : 'border-slate-200'
-                    } bg-slate-50 aspect-square`}
-                  >
-                    <img
-                      src={img.imageUrl}
-                      alt={productDetail.name}
-                      className="w-full h-full object-cover"
-                    />
-                    {img.isMain && (
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#ff5636] text-white text-[10px] font-semibold">
-                        Chính
-                      </span>
-                    )}
-                  </div>
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {productDetail.images.map((img) => {
+                  const isBusy = busyImageId === img.id;
+                  return (
+                    <div
+                      key={img.id}
+                      className={`rounded-xl overflow-hidden border bg-slate-50 flex flex-col ${
+                        img.isMain ? 'border-[#ff5636] ring-1 ring-[#ff5636]' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="relative aspect-square bg-white">
+                        <img
+                          src={img.imageUrl}
+                          alt={productDetail.name}
+                          className="w-full h-full object-cover"
+                        />
+                        {img.isMain && (
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#ff5636] text-white text-[10px] font-semibold">
+                            Ảnh chính
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2 flex items-center justify-between gap-1 bg-white border-t border-slate-100">
+                        {!img.isMain ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => void handleSetMainImage(img.id)}
+                            className="flex-1 text-[11px] h-7 px-2"
+                          >
+                            <Star className="w-3 h-3" />
+                            <span>Đặt chính</span>
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] font-medium text-[#ff5636] px-1">
+                            Đang hiển thị
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          disabled={isBusy}
+                          onClick={() => void handleDeleteImage(img.id)}
+                          className="h-7 px-2"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );
 };
-

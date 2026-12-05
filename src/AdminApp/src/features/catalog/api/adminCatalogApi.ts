@@ -81,6 +81,25 @@ export interface ProductDetail {
   images?: ProductImageItem[];
 }
 
+export interface CreateVariantPayload {
+  sku: string;
+  price: number;
+  initialQuantity: number;
+  model?: string | null;
+  imageUrl?: string | null;
+  description?: string | null;
+  warrantyMonths: number;
+}
+
+export interface UpdateVariantPayload {
+  sku: string;
+  price: number;
+  model?: string | null;
+  imageUrl?: string | null;
+  description?: string | null;
+  warrantyMonths: number;
+}
+
 export const adminCatalogApi = {
   getProducts: async (params: {
     pageIndex?: number;
@@ -120,6 +139,43 @@ export const adminCatalogApi = {
 
   deleteProduct: async (id: string): Promise<void> => {
     await apiClient.delete(`/catalog/products/${id}`);
+  },
+
+  createVariant: async (productId: string, payload: CreateVariantPayload): Promise<void> => {
+    await apiClient.post(`/catalog/products/${productId}/variants`, payload);
+  },
+
+  updateVariant: async (variantId: string, payload: UpdateVariantPayload): Promise<void> => {
+    await apiClient.put(`/catalog/variants/${variantId}`, payload);
+  },
+
+  deleteVariant: async (variantId: string): Promise<void> => {
+    await apiClient.delete(`/catalog/variants/${variantId}`);
+  },
+
+  addProductImageByUrl: async (
+    productId: string,
+    imageUrl: string,
+    isMain = false,
+  ): Promise<void> => {
+    await apiClient.post(`/catalog/products/${productId}/images`, { imageUrl, isMain });
+  },
+
+  uploadProductImage: async (productId: string, file: File, isMain = false): Promise<void> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('isMain', String(isMain));
+    await apiClient.post(`/catalog/products/${productId}/images/upload`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
+
+  setMainProductImage: async (productId: string, imageId: string): Promise<void> => {
+    await apiClient.put(`/catalog/products/${productId}/images/${imageId}/main`);
+  },
+
+  deleteProductImage: async (productId: string, imageId: string): Promise<void> => {
+    await apiClient.delete(`/catalog/products/${productId}/images/${imageId}`);
   },
 };
 
