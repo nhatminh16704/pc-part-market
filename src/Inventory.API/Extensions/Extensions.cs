@@ -24,6 +24,15 @@ public static class Extensions
             client.BaseAddress = new Uri("http://catalog-api");
         });
 
+        var catalogGrpcUrl = builder.Configuration["Catalog:GrpcUrl"] ?? "http://_grpc.catalog-api";
+#pragma warning disable EXTEXP0001
+        builder.Services.AddGrpcClient<eShop.Catalog.API.Grpc.Catalog.CatalogClient>(client =>
+        {
+            client.Address = new(catalogGrpcUrl);
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
         builder.AddMassTransitEventBus("eventbus", x =>
         {
             x.AddEntityFrameworkOutbox<InventoryContext>(o =>

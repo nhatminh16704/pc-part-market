@@ -19,13 +19,6 @@ public record StockItemDto(
     string? ProductName = null,
     string? ImageUrl = null);
 
-file record CatalogVariantSyncDto(
-    Guid VariantId,
-    string Sku,
-    string Status,
-    string? ProductName,
-    string? ImageUrl);
-
 public record InboundStockRequest(
     int Quantity,
     string? Sku = null,
@@ -100,7 +93,7 @@ public static class InventoryEndpoints
 
     private static async Task<Ok<List<StockItemDto>>> GetStockItems(
         InventoryContext context,
-        IHttpClientFactory httpClientFactory,
+        eShop.Catalog.API.Grpc.Catalog.CatalogClient catalogClient,
         bool lowStockOnly = false,
         CancellationToken cancellationToken = default)
     {
@@ -126,32 +119,34 @@ public static class InventoryEndpoints
             })
             .ToListAsync(cancellationToken);
 
-        var catalogInfoByVariantId = new Dictionary<Guid, CatalogVariantSyncDto>();
-        try
+        var catalogInfoByVariantId = new Dictionary<string, eShop.Catalog.API.Grpc.CatalogVariantSummary>();
+        if (rawItems.Count > 0)
         {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            cts.CancelAfter(TimeSpan.FromSeconds(5));
-            var client = httpClientFactory.CreateClient("catalog-api");
-            var catalogVariants = await client.GetFromJsonAsync<List<CatalogVariantSyncDto>>(
-                "/api/v1/catalog/variants/sync",
-                cts.Token);
-            if (catalogVariants is not null)
+            try
             {
-                foreach (var cv in catalogVariants)
+                var grpcRequest = new eShop.Catalog.API.Grpc.GetVariantsByIdsRequest();
+                grpcRequest.Ids.AddRange(rawItems.Select(x => x.VariantId.ToString()));
+
+                var grpcResponse = await catalogClient.GetVariantsByIdsAsync(
+                    grpcRequest,
+                    deadline: DateTime.UtcNow.AddSeconds(5),
+                    cancellationToken: cancellationToken);
+
+                foreach (var item in grpcResponse.Items)
                 {
-                    catalogInfoByVariantId[cv.VariantId] = cv;
+                    catalogInfoByVariantId[item.Id] = item;
                 }
             }
-        }
-        catch
-        {
-            // Fallback gracefully if catalog-api is temporarily unavailable
+            catch
+            {
+                // Fallback gracefully if catalog-api gRPC is temporarily unavailable
+            }
         }
 
         var items = rawItems
             .Select(s =>
             {
-                catalogInfoByVariantId.TryGetValue(s.VariantId, out var info);
+                catalogInfoByVariantId.TryGetValue(s.VariantId.ToString(), out var info);
                 return new StockItemDto(
                     s.VariantId,
                     s.Sku,
@@ -161,8 +156,8 @@ public static class InventoryEndpoints
                     s.MinThreshold,
                     s.IsLowStock,
                     s.UpdatedAt,
-                    info?.ProductName,
-                    info?.ImageUrl);
+                    string.IsNullOrWhiteSpace(info?.ProductName) ? null : info.ProductName,
+                    string.IsNullOrWhiteSpace(info?.ImageUrl) ? null : info.ImageUrl);
             })
             .ToList();
 

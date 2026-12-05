@@ -60,6 +60,7 @@ var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(inventoryDb).WaitFor(inventoryDb)
     .WithReference(catalogApi).WaitFor(catalogApi)
+    .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
