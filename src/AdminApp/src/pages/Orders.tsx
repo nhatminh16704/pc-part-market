@@ -160,8 +160,8 @@ export const Orders: React.FC = () => {
                   <th className="py-2.5 px-3 font-semibold">Địa chỉ</th>
                   <th className="py-2.5 px-3 font-semibold">Thanh toán</th>
                   <th className="py-2.5 px-3 font-semibold">Trạng thái</th>
-                  <th className="py-2.5 px-3 font-semibold text-right">Tổng tiền</th>
-                  <th className="py-2.5 px-3 font-semibold">Ngày đặt</th>
+                  <th className="py-2.5 px-3 pr-5 font-semibold text-right">Tổng tiền</th>
+                  <th className="py-2.5 px-3 pl-5 font-semibold">Ngày đặt</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -190,13 +190,13 @@ export const Orders: React.FC = () => {
                     <td className="py-3 px-3 whitespace-nowrap">
                       <OrderStatusBadge status={o.status} />
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-[#ff5636] whitespace-nowrap">
+                    <td className="py-3 px-3 pr-5 text-right font-bold text-[#ff5636] whitespace-nowrap">
                       {formatVND(o.total)}
                       <div className="text-[11px] font-normal text-slate-500">
                         {o.totalUnits} sản phẩm
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="py-3 px-3 pl-5 text-xs text-slate-500 whitespace-nowrap">
                       {new Date(o.date).toLocaleString('vi-VN')}
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
