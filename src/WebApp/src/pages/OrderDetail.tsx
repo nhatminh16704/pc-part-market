@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ordersApi } from '@/features/orders/api/ordersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
+import { PaymentCountdown } from '@/features/orders/components/PaymentCountdown';
 import { paymentApi } from '@/features/payment/api/paymentApi';
 import { formatVND } from '@/utils/format';
 
@@ -229,6 +230,9 @@ export const OrderDetail: React.FC = () => {
                 {order.orderNumber || `Đơn hàng #${order.orderId}`}
               </h1>
               <OrderStatusBadge status={order.status} />
+              {canPayStripe && order.paymentExpiresAt && (
+                <PaymentCountdown expiresAt={order.paymentExpiresAt} />
+              )}
             </div>
             <p className="text-xs text-slate-500">
               Ngày đặt: {new Date(order.date).toLocaleString('vi-VN')} • Phương thức: {order.paymentMethod} • Thanh toán: {order.paymentStatus}

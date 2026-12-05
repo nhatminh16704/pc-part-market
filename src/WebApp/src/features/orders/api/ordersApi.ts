@@ -37,6 +37,7 @@ export interface OrderDetail {
   status: string;
   paymentMethod: string;
   paymentStatus: string;
+  paymentExpiresAt?: string | null;
   description?: string | null;
   receiverName: string;
   receiverPhone: string;

@@ -27,6 +27,7 @@ import type {
 } from '@/features/checkout/types';
 import { paymentApi } from '@/features/payment/api/paymentApi';
 import { ordersApi } from '@/features/orders/api/ordersApi';
+import { PaymentCountdown } from '@/features/orders/components/PaymentCountdown';
 import { formatVND } from '@/utils/format';
 
 const PAYMENT_METHODS: Array<{ value: PaymentMethod; label: string; desc: string }> = [
@@ -61,6 +62,7 @@ export const Checkout: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmCheckoutResponse | null>(null);
   const [orderStatus, setOrderStatus] = useState<string | null>(null);
+  const [orderPaymentExpiresAt, setOrderPaymentExpiresAt] = useState<string | null>(null);
   const [orderFailReason, setOrderFailReason] = useState<string | null>(null);
   const [isRedirectingStripe, setIsRedirectingStripe] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -148,6 +150,7 @@ export const Checkout: React.FC = () => {
         const detail = await ordersApi.getOrderById(confirmedOrder.orderId);
         if (cancelled) return;
         setOrderStatus(detail.status);
+        setOrderPaymentExpiresAt(detail.paymentExpiresAt ?? null);
 
         if (detail.status === 'Cancelled') {
           setOrderFailReason(detail.description || 'Sản phẩm trong đơn không đủ tồn kho.');
@@ -251,11 +254,17 @@ export const Checkout: React.FC = () => {
             <CheckCircle2 className="w-9 h-9" />
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-2">Đặt hàng thành công!</h1>
-          <p className="text-sm text-slate-600 mb-6">
+          <p className="text-sm text-slate-600 mb-4">
             {isStripeReady
               ? 'Đơn hàng đã giữ kho thành công và đang chờ thanh toán. Bấm nút bên dưới để tiến hành thanh toán.'
               : 'Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được xác nhận tồn kho và đang chờ xử lý.'}
           </p>
+
+          {isStripeReady && orderPaymentExpiresAt && (
+            <div className="mb-5">
+              <PaymentCountdown expiresAt={orderPaymentExpiresAt} />
+            </div>
+          )}
 
           {paymentError && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
