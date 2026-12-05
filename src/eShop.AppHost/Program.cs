@@ -47,7 +47,8 @@ var catalogApi = builder.AddProject<Projects.Catalog_API>("catalog-api")
     .WithHttpEndpoint(port: 5232, targetPort: 5232, name: "grpc", isProxied: false)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(catalogDb)
-    .WithReference(redis);
+    .WithReference(redis)
+    .WithEnvironment("Identity__Url", identityEndpoint);
 
 catalogApi
     .WithEnvironment("Kestrel__Endpoints__http__Url",
