@@ -9,7 +9,7 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-[#ff5636] text-white shadow-sm hover:bg-[#e63e1c]',
         dark: 'bg-slate-900 text-white shadow-sm hover:bg-slate-800',
-        success: 'border border-emerald-300 bg-emerald-50 text-emerald-700 shadow-xs hover:bg-emerald-100',
+        success: 'bg-emerald-500 text-white shadow-sm hover:bg-emerald-600',
         outline: 'border border-slate-300 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900',
         destructive: 'border border-rose-300 bg-white text-rose-600 shadow-xs hover:bg-rose-50',
       },
