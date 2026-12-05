@@ -19,6 +19,8 @@ import {
   type StockStatusFilter,
 } from '@/features/inventory/api/adminInventoryApi';
 import { adminCatalogApi } from '@/features/catalog/api/adminCatalogApi';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 type ModalState =
   | { type: 'inbound'; item: StockItemDto }
@@ -37,6 +39,8 @@ const MOVEMENT_BADGE: Record<string, string> = {
 
 export const Inventory: React.FC = () => {
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canManageInventory = hasPermission(user, 'inventory.manage');
   const [status, setStatus] = useState<StockStatusFilter>('all');
   const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
@@ -344,24 +348,28 @@ export const Inventory: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="sm"
-                          onClick={() => openInbound(item)}
-                        >
-                          <ArrowDownToLine className="w-3.5 h-3.5" />
-                          <span>Nhập kho</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openAdjust(item)}
-                        >
-                          <SlidersHorizontal className="w-3.5 h-3.5" />
-                          <span>Điều chỉnh</span>
-                        </Button>
+                        {canManageInventory && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="default"
+                              size="sm"
+                              onClick={() => openInbound(item)}
+                            >
+                              <ArrowDownToLine className="w-3.5 h-3.5" />
+                              <span>Nhập kho</span>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openAdjust(item)}
+                            >
+                              <SlidersHorizontal className="w-3.5 h-3.5" />
+                              <span>Điều chỉnh</span>
+                            </Button>
+                          </>
+                        )}
                         <Button
                           type="button"
                           variant="outline"

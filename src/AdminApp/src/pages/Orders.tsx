@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { adminOrdersApi, type AdminOrderSummary } from '@/features/orders/api/adminOrdersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/lib/format';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 const STATUS_TABS = [
   { value: '', label: 'Tất cả' },
@@ -19,6 +21,8 @@ const STATUS_TABS = [
 export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canManageOrders = hasPermission(user, 'orders.manage');
 
   const [status, setStatus] = useState('WaitingConfirm');
   const [searchInput, setSearchInput] = useState('');
@@ -201,7 +205,7 @@ export const Orders: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-2">
-                        {canShip(o) && (
+                        {canManageOrders && canShip(o) && (
                           <Button
                             type="button"
                             variant="default"
@@ -213,7 +217,7 @@ export const Orders: React.FC = () => {
                             <span>Xác nhận đơn</span>
                           </Button>
                         )}
-                        {canDeliver(o) && (
+                        {canManageOrders && canDeliver(o) && (
                           <Button
                             type="button"
                             variant="success"

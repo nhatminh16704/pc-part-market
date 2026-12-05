@@ -23,6 +23,8 @@ import {
 import { adminOrdersApi } from '@/features/orders/api/adminOrdersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/lib/format';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
@@ -34,6 +36,8 @@ export const CustomerDetail: React.FC = () => {
   const { customerId } = useParams<{ customerId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canLockCustomer = hasPermission(user, 'customers.lock');
 
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -183,7 +187,7 @@ export const CustomerDetail: React.FC = () => {
             </div>
           </div>
 
-          {!isAdminAccount && (
+          {canLockCustomer && !isAdminAccount && (
             <div>
               {isActive ? (
                 <Button

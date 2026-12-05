@@ -7,6 +7,8 @@ import {
   adminCustomersApi,
   type UserAccountStatus,
 } from '@/features/customers/api/adminCustomersApi';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
@@ -17,6 +19,8 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
 export const Customers: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canLockCustomer = hasPermission(user, 'customers.lock');
   const [searchInput, setSearchInput] = useState('');
   const [q, setQ] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
@@ -176,7 +180,8 @@ export const Customers: React.FC = () => {
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          {!isAdminAccount &&
+                          {canLockCustomer &&
+                            !isAdminAccount &&
                             (isActive ? (
                               <Button
                                 type="button"

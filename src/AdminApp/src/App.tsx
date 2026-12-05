@@ -2,7 +2,9 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthInitializer } from '@/features/auth/components/AuthInitializer';
-import { ProtectedAdminRoute } from '@/features/auth/components/ProtectedAdminRoute';
+import { Roles } from '@/pages/Roles';
+import { Staff } from '@/pages/Staff';
+import { PermissionGuard, ProtectedAdminRoute } from '@/features/auth/components/ProtectedAdminRoute';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Login } from '@/pages/Login';
 import { Dashboard } from '@/pages/Dashboard';
@@ -32,15 +34,17 @@ export const App: React.FC = () => {
             <Route path="/login" element={<Login />} />
             <Route element={<ProtectedAdminRoute />}>
               <Route element={<AdminLayout />}>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/orders" element={<Orders />} />
-                <Route path="/orders/:orderId" element={<OrderDetail />} />
-                <Route path="/products" element={<Products />} />
-                <Route path="/products/new" element={<ProductForm />} />
-                <Route path="/products/:productId/edit" element={<ProductForm />} />
-                <Route path="/inventory" element={<Inventory />} />
-                <Route path="/customers" element={<Customers />} />
-                <Route path="/customers/:customerId" element={<CustomerDetail />} />
+                <Route path="/" element={<PermissionGuard permission="dashboard.view"><Dashboard /></PermissionGuard>} />
+                <Route path="/orders" element={<PermissionGuard permission="orders.read"><Orders /></PermissionGuard>} />
+                <Route path="/orders/:orderId" element={<PermissionGuard permission="orders.read"><OrderDetail /></PermissionGuard>} />
+                <Route path="/products" element={<PermissionGuard permission="products.read"><Products /></PermissionGuard>} />
+                <Route path="/products/new" element={<PermissionGuard permission="products.write"><ProductForm /></PermissionGuard>} />
+                <Route path="/products/:productId/edit" element={<PermissionGuard permission="products.write"><ProductForm /></PermissionGuard>} />
+                <Route path="/inventory" element={<PermissionGuard permission="inventory.read"><Inventory /></PermissionGuard>} />
+                <Route path="/customers" element={<PermissionGuard permission="customers.read"><Customers /></PermissionGuard>} />
+                <Route path="/customers/:customerId" element={<PermissionGuard permission="customers.read"><CustomerDetail /></PermissionGuard>} />
+                <Route path="/roles" element={<PermissionGuard permission="rbac.manage"><Roles /></PermissionGuard>} />
+                <Route path="/staff" element={<PermissionGuard permission="rbac.manage"><Staff /></PermissionGuard>} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,6 +6,8 @@ export interface AdminUser {
   status: string;
   userType: string;
   role: string;
+  roles?: string[];
+  permissions?: string[];
 }
 
 export interface AuthResponse {

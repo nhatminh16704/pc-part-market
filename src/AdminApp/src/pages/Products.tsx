@@ -5,10 +5,15 @@ import { Loader2, Package, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucid
 import { Button } from '@/components/ui/button';
 import { adminCatalogApi } from '@/features/catalog/api/adminCatalogApi';
 import { formatVND } from '@/lib/format';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
+import { useAuthStore } from '@/features/auth/stores/authStore';
 
 export const Products: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canWrite = hasPermission(user, 'products.write');
+  const canDelete = hasPermission(user, 'products.delete');
 
   const [searchInput, setSearchInput] = useState('');
   const [name, setName] = useState('');
@@ -81,15 +86,17 @@ export const Products: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
           </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={() => navigate('/products/new')}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm sản phẩm</span>
-          </Button>
+          {canWrite && (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => navigate('/products/new')}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm sản phẩm</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -204,25 +211,29 @@ export const Products: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/products/${p.id}/edit`)}
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Sửa</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={deletingId === p.id}
-                          onClick={() => void handleDelete(p.id)}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Xóa</span>
-                        </Button>
+                        {canWrite && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(`/products/${p.id}/edit`)}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Sửa</span>
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={deletingId === p.id}
+                            onClick={() => void handleDelete(p.id)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Xóa</span>
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
