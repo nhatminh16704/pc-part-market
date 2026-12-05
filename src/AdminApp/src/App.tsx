@@ -10,7 +10,7 @@ import { Orders } from '@/pages/Orders';
 import { OrderDetail } from '@/pages/OrderDetail';
 import { Inventory } from '@/pages/Inventory';
 import { Customers } from '@/pages/Customers';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { Products } from '@/pages/Products';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,15 +33,7 @@ export const App: React.FC = () => {
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/orders/:orderId" element={<OrderDetail />} />
-                <Route
-                  path="/products"
-                  element={
-                    <PlaceholderPage
-                      title="Quản lý Sản phẩm"
-                      description="Phân hệ quản lý sản phẩm & danh mục sẽ được triển khai ở bước tiếp theo."
-                    />
-                  }
-                />
+                <Route path="/products" element={<Products />} />
                 <Route path="/inventory" element={<Inventory />} />
                 <Route path="/customers" element={<Customers />} />
               </Route>

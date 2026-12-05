@@ -1,0 +1,78 @@
+import { apiClient } from '@/lib/axios';
+
+export interface CatalogRef {
+  id: string;
+  name: string;
+  seoName: string;
+}
+
+export interface ProductListItem {
+  id: string;
+  name: string;
+  seoName: string;
+  brand?: CatalogRef | null;
+  category: CatalogRef;
+  mainImageUrl?: string | null;
+  price: number;
+  warrantyMonths: number;
+}
+
+export interface PaginatedItems<T> {
+  pageIndex: number;
+  pageSize: number;
+  count: number;
+  data: T[];
+}
+
+export interface Brand {
+  id: string;
+  name: string;
+  seoName: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  seoName: string;
+}
+
+export interface CreateProductPayload {
+  name: string;
+  seoName: string;
+  categoryId: string;
+  brandId?: string | null;
+  description?: string;
+}
+
+export const adminCatalogApi = {
+  getProducts: async (params: {
+    pageIndex?: number;
+    pageSize?: number;
+    name?: string;
+    categoryId?: string;
+    brandId?: string;
+  }): Promise<PaginatedItems<ProductListItem>> => {
+    const response = await apiClient.get<PaginatedItems<ProductListItem>>('/catalog/products', {
+      params,
+    });
+    return response.data;
+  },
+
+  getCategories: async (): Promise<Category[]> => {
+    const response = await apiClient.get<Category[]>('/catalog/categories');
+    return response.data;
+  },
+
+  getBrands: async (): Promise<Brand[]> => {
+    const response = await apiClient.get<Brand[]>('/catalog/brands');
+    return response.data;
+  },
+
+  createProduct: async (payload: CreateProductPayload): Promise<void> => {
+    await apiClient.post('/catalog/products', payload);
+  },
+
+  deleteProduct: async (id: string): Promise<void> => {
+    await apiClient.delete(`/catalog/products/${id}`);
+  },
+};
