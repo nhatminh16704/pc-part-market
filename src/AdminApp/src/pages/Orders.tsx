@@ -94,7 +94,7 @@ export const Orders: React.FC = () => {
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl">
             {STATUS_TABS.map((t) => (
               <button
                 key={t.value || 'ALL'}
@@ -103,10 +103,10 @@ export const Orders: React.FC = () => {
                   setStatus(t.value);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   status === t.value
-                    ? 'bg-[#ff5636] text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-white text-[#ff5636] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {t.label}
