@@ -52,6 +52,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddGrpc();
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -76,5 +78,7 @@ app.MapDiscoveryEndpoints();
 
 // Map REST Auth Minimal APIs (/api/auth/login, /api/auth/register, /api/auth/me)
 app.MapAuthEndpoints();
+
+app.MapGrpcService<eShop.Identity.API.Grpc.IdentityUsersService>();
 
 app.Run();

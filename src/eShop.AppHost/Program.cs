@@ -26,10 +26,17 @@ var launchProfileName = ShouldUseHttpForEndpoints() ? "http" : "https";
 
 // Services
 var identityApi = builder.AddProject<Projects.Identity_API>("identity-api", launchProfileName)
+    .WithHttpEndpoint(port: 5244, targetPort: 5244, name: "grpc", isProxied: false)
     .WithExternalHttpEndpoints()
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(identityDb)
     .WithHttpHealthCheck("/health");
+
+identityApi
+    .WithEnvironment("Kestrel__Endpoints__http__Url",
+        ReferenceExpression.Create($"http://localhost:{identityApi.GetEndpoint(launchProfileName).Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5244")
+    .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var identityEndpoint = identityApi.GetEndpoint(launchProfileName);
 
@@ -37,7 +44,8 @@ var customerApi = builder.AddProject<Projects.Customer_API>("customer-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(customerDb)
     .WithHttpHealthCheck("/health")
-    .WithEnvironment("Identity__Url", identityEndpoint);
+    .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
 
 var mediaApi = builder.AddProject<Projects.Media_API>("media-api")
     .WithHttpHealthCheck("/health")

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+option csharp_namespace = "eShop.Identity.API.Grpc";
+
+package IdentityApi;
+
+service IdentityUsers {
+    rpc GetUsersStatusByIds(GetUsersStatusByIdsRequest) returns (GetUsersStatusByIdsResponse) {}
+    rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse) {}
+}
+
+message GetUsersStatusByIdsRequest {
+    repeated string ids = 1;
+}
+
+message UserStatusItem {
+    string id = 1;
+    string status = 2;
+    string user_type = 3;
+}
+
+message GetUsersStatusByIdsResponse {
+    repeated UserStatusItem items = 1;
+}
+
+message UpdateUserStatusRequest {
+    string user_id = 1;
+    string status = 2;
+}
+
+message UpdateUserStatusResponse {
+    bool success = 1;
+    string status = 2;
+    string message = 3;
+}
