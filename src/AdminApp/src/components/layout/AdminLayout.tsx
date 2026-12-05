@@ -1,0 +1,95 @@
+import React from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  Boxes,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  ShieldCheck,
+  ShoppingBag,
+  Users,
+} from 'lucide-react';
+import { authApi } from '@/features/auth/api/authApi';
+import { useAuthStore } from '@/features/auth/stores/authStore';
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+  { to: '/orders', label: 'Đơn hàng', icon: ShoppingBag, end: false },
+  { to: '/products', label: 'Sản phẩm', icon: Package, end: false },
+  { to: '/inventory', label: 'Tồn kho', icon: Boxes, end: false },
+  { to: '/customers', label: 'Khách hàng', icon: Users, end: false },
+];
+
+export const AdminLayout: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, clearAuth } = useAuthStore();
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Ignore logout API errors
+    } finally {
+      clearAuth();
+      navigate('/login', { replace: true });
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      <aside className="w-64 bg-slate-900 text-slate-100 flex flex-col shrink-0">
+        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-800">
+          <div className="w-8 h-8 rounded-lg bg-[#ff5636] flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <div className="text-sm font-extrabold tracking-tight text-white">eShop Admin</div>
+            <div className="text-[11px] text-slate-400">Backoffice Portal</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1">
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-[#ff5636] text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`
+              }
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-slate-800 space-y-2">
+          <div className="px-3 py-2 rounded-xl bg-slate-800/70">
+            <div className="text-xs font-semibold text-white truncate">
+              {user?.userName || user?.email}
+            </div>
+            <div className="text-[11px] text-amber-400 font-medium">{user?.userType}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-rose-500/20 hover:text-rose-300 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0 p-6 lg:p-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+};
+
