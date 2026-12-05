@@ -61,6 +61,15 @@ export interface AdminOrderDetail {
   total: number;
 }
 
+export interface CustomerOrderStats {
+  totalOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  totalSpent: number;
+  averageOrderValue: number;
+  lastOrderDate?: string | null;
+}
+
 export const adminOrdersApi = {
   getOrders: async (params: {
     status?: string;
@@ -75,6 +84,13 @@ export const adminOrdersApi = {
 
   getOrderById: async (orderId: number): Promise<AdminOrderDetail> => {
     const response = await apiClient.get<AdminOrderDetail>(`/admin/orders/${orderId}`);
+    return response.data;
+  },
+
+  getCustomerOrderStats: async (customerId: string): Promise<CustomerOrderStats> => {
+    const response = await apiClient.get<CustomerOrderStats>(
+      `/admin/orders/customer-stats/${customerId}`
+    );
     return response.data;
   },
 

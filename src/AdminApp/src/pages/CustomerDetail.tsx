@@ -4,12 +4,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Calendar,
+  Clock,
+  DollarSign,
   Eye,
   Loader2,
   Lock,
   Mail,
   Phone,
   ShoppingBag,
+  TrendingUp,
   Unlock,
   User,
 } from 'lucide-react';
@@ -56,6 +59,12 @@ export const CustomerDetail: React.FC = () => {
         page,
         pageSize,
       }),
+    enabled: Boolean(customerId),
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ['admin', 'orders', 'customer-stats', customerId],
+    queryFn: () => adminOrdersApi.getCustomerOrderStats(customerId!),
     enabled: Boolean(customerId),
   });
 
@@ -205,6 +214,70 @@ export const CustomerDetail: React.FC = () => {
         </div>
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Tổng chi tiêu</span>
+            <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#ff5636] flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl font-extrabold text-[#ff5636]">
+            {stats ? formatVND(stats.totalSpent) : '...'}
+          </div>
+          <p className="text-[11px] text-slate-400">Không tính đơn đã hủy</p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Tổng đơn hàng</span>
+            <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <ShoppingBag className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl font-extrabold text-slate-900">
+            {stats ? stats.totalOrders : '...'}
+          </div>
+          <p className="text-[11px] text-slate-400">
+            {stats ? `${stats.completedOrders} đã giao • ${stats.cancelledOrders} đã hủy` : '...'}
+          </p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Trung bình / đơn</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl font-extrabold text-slate-900">
+            {stats ? formatVND(stats.averageOrderValue) : '...'}
+          </div>
+          <p className="text-[11px] text-slate-400">Giá trị đơn hợp lệ trung bình</p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Đơn gần nhất</span>
+            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-xl font-extrabold text-slate-900">
+            {stats
+              ? stats.lastOrderDate
+                ? new Date(stats.lastOrderDate).toLocaleDateString('vi-VN')
+                : 'Chưa có'
+              : '...'}
+          </div>
+          <p className="text-[11px] text-slate-400">
+            {stats?.lastOrderDate
+              ? new Date(stats.lastOrderDate).toLocaleTimeString('vi-VN')
+              : 'Chưa phát sinh giao dịch'}
+          </p>
+        </div>
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -319,3 +392,4 @@ export const CustomerDetail: React.FC = () => {
     </div>
   );
 };
+
