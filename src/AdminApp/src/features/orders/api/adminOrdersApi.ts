@@ -1,0 +1,102 @@
+import { apiClient } from '@/lib/axios';
+
+export interface AdminOrderSummary {
+  orderId: number;
+  orderNumber: string;
+  date: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  receiverName: string;
+  receiverPhone: string;
+  total: number;
+  totalUnits: number;
+}
+
+export interface AdminOrdersPageResult {
+  items: AdminOrderSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface OrderItemDto {
+  productId: string;
+  variantId: string;
+  sku: string;
+  productName: string;
+  units: number;
+  unitPrice: number;
+  discount: number;
+  pictureUrl?: string | null;
+}
+
+export interface OrderStatusHistoryDto {
+  fromStatus?: string | null;
+  toStatus: string;
+  note?: string | null;
+  changedBy: string;
+  createdAt: string;
+}
+
+export interface AdminOrderDetail {
+  orderId: number;
+  orderNumber: string;
+  date: string;
+  status: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  paymentExpiresAt?: string | null;
+  description?: string | null;
+  receiverName: string;
+  receiverPhone: string;
+  province: string;
+  district: string;
+  ward: string;
+  streetAddress: string;
+  postalCode?: string | null;
+  orderItems: OrderItemDto[];
+  statusHistories: OrderStatusHistoryDto[];
+  total: number;
+}
+
+export const adminOrdersApi = {
+  getOrders: async (params: {
+    status?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<AdminOrdersPageResult> => {
+    const response = await apiClient.get<AdminOrdersPageResult>('/orders/admin', { params });
+    return response.data;
+  },
+
+  getOrderById: async (orderId: number): Promise<AdminOrderDetail> => {
+    const response = await apiClient.get<AdminOrderDetail>(`/orders/admin/${orderId}`);
+    return response.data;
+  },
+
+  shipOrder: async (orderId: number): Promise<void> => {
+    await apiClient.put(
+      '/orders/admin/ship',
+      { orderNumber: orderId },
+      { headers: { 'x-requestid': crypto.randomUUID() } }
+    );
+  },
+
+  deliverOrder: async (orderId: number): Promise<void> => {
+    await apiClient.put(
+      '/orders/admin/deliver',
+      { orderNumber: orderId },
+      { headers: { 'x-requestid': crypto.randomUUID() } }
+    );
+  },
+
+  cancelOrder: async (orderId: number): Promise<void> => {
+    await apiClient.put(
+      '/orders/admin/cancel',
+      { orderNumber: orderId },
+      { headers: { 'x-requestid': crypto.randomUUID() } }
+    );
+  },
+};

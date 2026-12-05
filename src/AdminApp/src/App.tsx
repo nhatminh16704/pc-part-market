@@ -6,6 +6,8 @@ import { ProtectedAdminRoute } from '@/features/auth/components/ProtectedAdminRo
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Login } from '@/pages/Login';
 import { Dashboard } from '@/pages/Dashboard';
+import { Orders } from '@/pages/Orders';
+import { OrderDetail } from '@/pages/OrderDetail';
 import { PlaceholderPage } from '@/pages/PlaceholderPage';
 
 const queryClient = new QueryClient({
@@ -27,15 +29,8 @@ export const App: React.FC = () => {
             <Route element={<ProtectedAdminRoute />}>
               <Route element={<AdminLayout />}>
                 <Route path="/" element={<Dashboard />} />
-                <Route
-                  path="/orders"
-                  element={
-                    <PlaceholderPage
-                      title="Quản lý Đơn hàng"
-                      description="Phân hệ quản lý đơn hàng sẽ được triển khai ở bước tiếp theo."
-                    />
-                  }
-                />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/orders/:orderId" element={<OrderDetail />} />
                 <Route
                   path="/products"
                   element={
