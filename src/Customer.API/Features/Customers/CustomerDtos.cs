@@ -10,10 +10,15 @@ public record CustomerProfileDto(
     string? Gender,
     DateOnly? DateOfBirth,
     DateTime CreatedAt,
-    DateTime? UpdatedAt
+    DateTime? UpdatedAt,
+    string Status = "ACTIVE",
+    string UserType = "CUSTOMER"
 )
 {
-    public static CustomerProfileDto FromEntity(Model.Customer c) => new(
+    public static CustomerProfileDto FromEntity(
+        Model.Customer c,
+        string status = "ACTIVE",
+        string userType = "CUSTOMER") => new(
         c.Id,
         c.Email,
         c.FirstName,
@@ -23,6 +28,8 @@ public record CustomerProfileDto(
         c.Gender,
         c.DateOfBirth,
         c.CreatedAt,
-        c.UpdatedAt
+        c.UpdatedAt,
+        status,
+        userType
     );
 }

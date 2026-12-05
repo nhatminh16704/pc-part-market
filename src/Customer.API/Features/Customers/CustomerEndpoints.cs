@@ -19,6 +19,7 @@ public static class CustomerEndpoints
             .WithValidation();
         adminGroup.MapGetCustomers();
         adminGroup.MapGetCustomerById();
+        adminGroup.MapUpdateCustomerStatus();
 
         return app;
     }

@@ -27,6 +27,7 @@ public static class GetCustomersEndpoint
 
     public static async Task<IResult> Handle(
         CustomerContext db,
+        eShop.Identity.API.Grpc.IdentityUsers.IdentityUsersClient identityClient,
         string? q = null,
         int pageIndex = 0,
         int pageSize = 20,
@@ -49,12 +50,46 @@ public static class GetCustomersEndpoint
 
         var totalCount = await query.LongCountAsync(ct);
 
-        var items = await query
+        var entities = await query
             .OrderByDescending(c => c.CreatedAt)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
-            .Select(c => CustomerProfileDto.FromEntity(c))
             .ToListAsync(ct);
+
+        var statusByUserId = new Dictionary<string, eShop.Identity.API.Grpc.UserStatusItem>();
+        if (entities.Count > 0)
+        {
+            try
+            {
+                var grpcReq = new eShop.Identity.API.Grpc.GetUsersStatusByIdsRequest();
+                grpcReq.Ids.AddRange(entities.Select(c => c.Id.ToString()));
+
+                var grpcRes = await identityClient.GetUsersStatusByIdsAsync(
+                    grpcReq,
+                    deadline: DateTime.UtcNow.AddSeconds(5),
+                    cancellationToken: ct);
+
+                foreach (var item in grpcRes.Items)
+                {
+                    statusByUserId[item.Id] = item;
+                }
+            }
+            catch
+            {
+                // Fallback gracefully if Identity.API gRPC is temporarily unavailable
+            }
+        }
+
+        var items = entities
+            .Select(c =>
+            {
+                statusByUserId.TryGetValue(c.Id.ToString(), out var info);
+                return CustomerProfileDto.FromEntity(
+                    c,
+                    info?.Status ?? "ACTIVE",
+                    info?.UserType ?? "CUSTOMER");
+            })
+            .ToList();
 
         return Results.Ok(new CustomerListResponse(pageIndex, pageSize, totalCount, items));
     }

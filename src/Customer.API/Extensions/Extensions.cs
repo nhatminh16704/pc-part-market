@@ -14,6 +14,15 @@ public static class Extensions
     {
         builder.AddDefaultAuthentication();
 
+        var identityGrpcUrl = builder.Configuration["Identity:GrpcUrl"] ?? "http://localhost:5244";
+#pragma warning disable EXTEXP0001
+        builder.Services.AddGrpcClient<eShop.Identity.API.Grpc.IdentityUsers.IdentityUsersClient>(client =>
+        {
+            client.Address = new(identityGrpcUrl);
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy(StaffOrAdminPolicy, policy =>
