@@ -130,27 +130,27 @@ export const adminCatalogApi = {
   },
 
   createProduct: async (payload: CreateProductPayload): Promise<void> => {
-    await apiClient.post('/catalog/products', payload);
+    await apiClient.post('/catalog/admin/products', payload);
   },
 
   updateProduct: async (id: string, payload: UpdateProductPayload): Promise<void> => {
-    await apiClient.put(`/catalog/products/${id}`, payload);
+    await apiClient.put(`/catalog/admin/products/${id}`, payload);
   },
 
   deleteProduct: async (id: string): Promise<void> => {
-    await apiClient.delete(`/catalog/products/${id}`);
+    await apiClient.delete(`/catalog/admin/products/${id}`);
   },
 
   createVariant: async (productId: string, payload: CreateVariantPayload): Promise<void> => {
-    await apiClient.post(`/catalog/products/${productId}/variants`, payload);
+    await apiClient.post(`/catalog/admin/products/${productId}/variants`, payload);
   },
 
   updateVariant: async (variantId: string, payload: UpdateVariantPayload): Promise<void> => {
-    await apiClient.put(`/catalog/variants/${variantId}`, payload);
+    await apiClient.put(`/catalog/admin/variants/${variantId}`, payload);
   },
 
   deleteVariant: async (variantId: string): Promise<void> => {
-    await apiClient.delete(`/catalog/variants/${variantId}`);
+    await apiClient.delete(`/catalog/admin/variants/${variantId}`);
   },
 
   addProductImageByUrl: async (
@@ -158,24 +158,24 @@ export const adminCatalogApi = {
     imageUrl: string,
     isMain = false,
   ): Promise<void> => {
-    await apiClient.post(`/catalog/products/${productId}/images`, { imageUrl, isMain });
+    await apiClient.post(`/catalog/admin/products/${productId}/images`, { imageUrl, isMain });
   },
 
   uploadProductImage: async (productId: string, file: File, isMain = false): Promise<void> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('isMain', String(isMain));
-    await apiClient.post(`/catalog/products/${productId}/images/upload`, formData, {
+    await apiClient.post(`/catalog/admin/products/${productId}/images/upload`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
 
   setMainProductImage: async (productId: string, imageId: string): Promise<void> => {
-    await apiClient.put(`/catalog/products/${productId}/images/${imageId}/main`);
+    await apiClient.put(`/catalog/admin/products/${productId}/images/${imageId}/main`);
   },
 
   deleteProductImage: async (productId: string, imageId: string): Promise<void> => {
-    await apiClient.delete(`/catalog/products/${productId}/images/${imageId}`);
+    await apiClient.delete(`/catalog/admin/products/${productId}/images/${imageId}`);
   },
 };
 

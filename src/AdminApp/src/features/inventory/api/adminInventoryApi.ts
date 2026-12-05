@@ -24,16 +24,19 @@ export interface StockMovementDto {
 
 export const adminInventoryApi = {
   getStockItems: async (lowStockOnly = false): Promise<StockItemDto[]> => {
-    const response = await apiClient.get<StockItemDto[]>('/inventory', {
+    const response = await apiClient.get<StockItemDto[]>('/inventory/admin', {
       params: { lowStockOnly },
     });
     return response.data;
   },
 
   getMovements: async (variantId: string, limit = 50): Promise<StockMovementDto[]> => {
-    const response = await apiClient.get<StockMovementDto[]>(`/inventory/${variantId}/movements`, {
-      params: { limit },
-    });
+    const response = await apiClient.get<StockMovementDto[]>(
+      `/inventory/admin/${variantId}/movements`,
+      {
+        params: { limit },
+      }
+    );
     return response.data;
   },
 
@@ -41,7 +44,10 @@ export const adminInventoryApi = {
     variantId: string,
     payload: { quantity: number; note?: string; referenceId?: string }
   ): Promise<StockItemDto> => {
-    const response = await apiClient.post<StockItemDto>(`/inventory/${variantId}/inbound`, payload);
+    const response = await apiClient.post<StockItemDto>(
+      `/inventory/admin/${variantId}/inbound`,
+      payload
+    );
     return response.data;
   },
 
@@ -49,7 +55,11 @@ export const adminInventoryApi = {
     variantId: string,
     payload: { newQuantityOnHand: number; minThreshold?: number; note?: string }
   ): Promise<StockItemDto> => {
-    const response = await apiClient.post<StockItemDto>(`/inventory/${variantId}/adjust`, payload);
+    const response = await apiClient.post<StockItemDto>(
+      `/inventory/admin/${variantId}/adjust`,
+      payload
+    );
     return response.data;
   },
 };
+
