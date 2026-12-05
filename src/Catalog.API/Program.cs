@@ -37,6 +37,9 @@ app.UseCors();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapDefaultEndpoints();
 
 app.MapCatalogApi();

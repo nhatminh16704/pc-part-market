@@ -7,10 +7,17 @@ public static class Extensions
 {
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
+        builder.AddDefaultAuthentication();
+
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy("StaffOrAdmin", policy =>
+                policy.RequireClaim("user_type", "STAFF", "ADMIN"));
+
         // Avoid loading full database config and migrations if startup
         // is being invoked from build-time OpenAPI generation
         if (builder.Environment.IsBuild())
         {
+            builder.Services.AddAuthentication();
             builder.Services.AddDbContext<CatalogContext>();
 #pragma warning disable EXTEXP0018
             builder.Services.AddHybridCache();

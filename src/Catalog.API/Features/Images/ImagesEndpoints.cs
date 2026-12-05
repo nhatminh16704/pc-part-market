@@ -17,23 +17,26 @@ public static class ImagesEndpoints
             .WithSummary("Get image file")
             .WithTags("Images");
 
-        api.MapPost("/products/{productId:guid}/images", AddImageByUrl)
+        var adminApi = api.MapGroup("/admin")
+            .RequireAuthorization("StaffOrAdmin");
+
+        adminApi.MapPost("/products/{productId:guid}/images", AddImageByUrl)
             .WithName("AddProductImageByUrl")
             .WithSummary("Add product image by URL")
             .WithTags("Images");
 
-        api.MapPost("/products/{productId:guid}/images/upload", UploadProductImage)
+        adminApi.MapPost("/products/{productId:guid}/images/upload", UploadProductImage)
             .DisableAntiforgery()
             .WithName("UploadProductImage")
             .WithSummary("Upload product image file")
             .WithTags("Images");
 
-        api.MapPut("/products/{productId:guid}/images/{imageId:guid}/main", SetMainImage)
+        adminApi.MapPut("/products/{productId:guid}/images/{imageId:guid}/main", SetMainImage)
             .WithName("SetMainProductImage")
             .WithSummary("Set main product image")
             .WithTags("Images");
 
-        api.MapDelete("/products/{productId:guid}/images/{imageId:guid}", DeleteProductImage)
+        adminApi.MapDelete("/products/{productId:guid}/images/{imageId:guid}", DeleteProductImage)
             .WithName("DeleteProductImage")
             .WithSummary("Delete product image")
             .WithTags("Images");

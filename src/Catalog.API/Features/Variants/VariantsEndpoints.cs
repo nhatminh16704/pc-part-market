@@ -25,19 +25,22 @@ public static class VariantsEndpoints
             .WithDescription("Get a specific variant by its UUID.")
             .WithTags("Variants");
 
-        api.MapPost("/products/{productId:guid}/variants", CreateVariantHandler.Handle)
+        var adminApi = api.MapGroup("/admin")
+            .RequireAuthorization("StaffOrAdmin");
+
+        adminApi.MapPost("/products/{productId:guid}/variants", CreateVariantHandler.Handle)
             .WithName("CreateVariant")
             .WithSummary("Create product variant")
             .WithDescription("Add a new variant to a product.")
             .WithTags("Variants");
 
-        api.MapPut("/variants/{id:guid}", UpdateVariantHandler.Handle)
+        adminApi.MapPut("/variants/{id:guid}", UpdateVariantHandler.Handle)
             .WithName("UpdateVariant")
             .WithSummary("Update variant")
             .WithDescription("Update details of a product variant.")
             .WithTags("Variants");
 
-        api.MapDelete("/variants/{id:guid}", DeleteVariantHandler.Handle)
+        adminApi.MapDelete("/variants/{id:guid}", DeleteVariantHandler.Handle)
             .WithName("DeleteVariant")
             .WithSummary("Soft-delete variant")
             .WithDescription("Mark a product variant as deleted.")

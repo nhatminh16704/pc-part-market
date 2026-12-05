@@ -32,19 +32,22 @@ public static class ProductsEndpoints
             .WithDescription("Search products with structured filter criteria including keyword, category, brand, price range, and specs.")
             .WithTags("Products");
 
-        api.MapPost("/products", CreateProductHandler.Handle)
+        var adminApi = api.MapGroup("/admin")
+            .RequireAuthorization("StaffOrAdmin");
+
+        adminApi.MapPost("/products", CreateProductHandler.Handle)
             .WithName("CreateProduct")
             .WithSummary("Create a new product")
             .WithDescription("Create a new product in the catalog.")
             .WithTags("Products");
 
-        api.MapPut("/products/{id:guid}", UpdateProductHandler.Handle)
+        adminApi.MapPut("/products/{id:guid}", UpdateProductHandler.Handle)
             .WithName("UpdateProduct")
             .WithSummary("Update a product")
             .WithDescription("Update details of an existing product.")
             .WithTags("Products");
 
-        api.MapDelete("/products/{id:guid}", DeleteProductHandler.Handle)
+        adminApi.MapDelete("/products/{id:guid}", DeleteProductHandler.Handle)
             .WithName("DeleteProduct")
             .WithSummary("Soft-delete a product")
             .WithDescription("Mark a product as deleted.")
