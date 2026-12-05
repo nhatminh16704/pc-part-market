@@ -8,6 +8,7 @@ import { Login } from '@/pages/Login';
 import { Dashboard } from '@/pages/Dashboard';
 import { Orders } from '@/pages/Orders';
 import { OrderDetail } from '@/pages/OrderDetail';
+import { Inventory } from '@/pages/Inventory';
 import { PlaceholderPage } from '@/pages/PlaceholderPage';
 
 const queryClient = new QueryClient({
@@ -40,15 +41,7 @@ export const App: React.FC = () => {
                     />
                   }
                 />
-                <Route
-                  path="/inventory"
-                  element={
-                    <PlaceholderPage
-                      title="Quản lý Tồn kho"
-                      description="Phân hệ quản lý tồn kho sẽ được triển khai ở bước tiếp theo."
-                    />
-                  }
-                />
+                <Route path="/inventory" element={<Inventory />} />
                 <Route
                   path="/customers"
                   element={
