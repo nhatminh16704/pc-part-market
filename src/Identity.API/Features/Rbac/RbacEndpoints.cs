@@ -39,7 +39,8 @@ public record UpdateStaffRequest(
     string Email,
     string? PhoneNumber,
     string Role,
-    string? NewPassword = null);
+    string? NewPassword = null,
+    string? Status = null);
 
 public record UpdateStaffRoleRequest(string Role);
 
@@ -419,6 +420,29 @@ public static class RbacEndpoints
             return Results.BadRequest(new { detail = updateRes.Errors.First().Description });
         }
 
+        var statusChanged = false;
+        if (!string.IsNullOrWhiteSpace(request.Status))
+        {
+            var nextStatus = request.Status.Trim().ToUpperInvariant();
+            if (nextStatus is not (UserStatus.Active or UserStatus.Locked or UserStatus.Banned))
+            {
+                return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE, LOCKED hoặc BANNED." });
+            }
+
+            if (string.Equals(user.UserType, UserTypes.Admin, StringComparison.OrdinalIgnoreCase) &&
+                nextStatus != UserStatus.Active)
+            {
+                return Results.BadRequest(new { detail = "Không thể khóa hoặc vô hiệu hóa tài khoản Admin." });
+            }
+
+            if (!string.Equals(user.Status, nextStatus, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Status = nextStatus;
+                await userManager.UpdateAsync(user);
+                statusChanged = true;
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
         {
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
@@ -429,7 +453,7 @@ public static class RbacEndpoints
             }
         }
 
-        if (roleChanged)
+        if (roleChanged || (statusChanged && user.Status != UserStatus.Active))
         {
             await db.RefreshTokens
                 .Where(rt => rt.UserId == user.Id && rt.RevokedAt == null)
@@ -516,13 +540,13 @@ public static class RbacEndpoints
 
         if (string.Equals(user.UserType, UserTypes.Admin, StringComparison.OrdinalIgnoreCase))
         {
-            return Results.BadRequest(new { detail = "Không thể khóa tài khoản Admin." });
+            return Results.BadRequest(new { detail = "Không thể khóa hoặc vô hiệu hóa tài khoản Admin." });
         }
 
         var status = request.Status?.Trim().ToUpperInvariant();
-        if (status is not (UserStatus.Active or UserStatus.Locked))
+        if (status is not (UserStatus.Active or UserStatus.Locked or UserStatus.Banned))
         {
-            return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE hoặc LOCKED." });
+            return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE, LOCKED hoặc BANNED." });
         }
 
         user.Status = status;
