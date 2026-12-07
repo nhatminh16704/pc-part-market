@@ -34,6 +34,13 @@ public record CreateStaffRequest(
     string? PhoneNumber,
     string Role);
 
+public record UpdateStaffRequest(
+    string UserName,
+    string Email,
+    string? PhoneNumber,
+    string Role,
+    string? NewPassword = null);
+
 public record UpdateStaffRoleRequest(string Role);
 
 public record UpdateStaffStatusRequest(string Status);
@@ -61,6 +68,7 @@ public static class RbacEndpoints
 
         group.MapGet("/staff", GetStaff);
         group.MapPost("/staff", CreateStaff);
+        group.MapPut("/staff/{userId}", UpdateStaff);
         group.MapPut("/staff/{userId}/role", UpdateStaffRole);
         group.MapPut("/staff/{userId}/status", UpdateStaffStatus);
 
@@ -329,6 +337,112 @@ public static class RbacEndpoints
             user.PhoneNumber,
             user.Status,
             user.UserType,
+            [roleName]));
+    }
+
+    private static async Task<IResult> UpdateStaff(
+        string userId,
+        UpdateStaffRequest request,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        ApplicationDbContext db,
+        CancellationToken ct)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Results.NotFound(new { detail = "Không tìm thấy nhân viên." });
+        }
+
+        var isDefaultAdmin = string.Equals(user.UserName, "alice", StringComparison.OrdinalIgnoreCase);
+        var roleName = request.Role?.Trim();
+        if (string.IsNullOrWhiteSpace(roleName) || !await roleManager.RoleExistsAsync(roleName))
+        {
+            return Results.BadRequest(new { detail = "Vai trò không hợp lệ." });
+        }
+
+        if (string.Equals(roleName, "Customer", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.BadRequest(new { detail = "Không thể gán vai trò Customer cho nhân viên." });
+        }
+
+        if (isDefaultAdmin && !string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.BadRequest(new { detail = "Không thể thay đổi vai trò tài khoản Admin mặc định." });
+        }
+
+        var newUserName = request.UserName?.Trim();
+        var newEmail = request.Email?.Trim();
+        if (string.IsNullOrWhiteSpace(newUserName) || string.IsNullOrWhiteSpace(newEmail))
+        {
+            return Results.BadRequest(new { detail = "Tên đăng nhập và Email không được để trống." });
+        }
+
+        if (!isDefaultAdmin && !string.Equals(user.UserName, newUserName, StringComparison.Ordinal))
+        {
+            var setNameRes = await userManager.SetUserNameAsync(user, newUserName);
+            if (!setNameRes.Succeeded)
+            {
+                return Results.BadRequest(new { detail = setNameRes.Errors.First().Description });
+            }
+        }
+
+        if (!string.Equals(user.Email, newEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            var setEmailRes = await userManager.SetEmailAsync(user, newEmail);
+            if (!setEmailRes.Succeeded)
+            {
+                return Results.BadRequest(new { detail = setEmailRes.Errors.First().Description });
+            }
+            user.EmailConfirmed = true;
+        }
+
+        user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+
+        var currentRoles = await userManager.GetRolesAsync(user);
+        var roleChanged = !currentRoles.Contains(roleName, StringComparer.OrdinalIgnoreCase);
+        if (roleChanged)
+        {
+            if (currentRoles.Count > 0)
+            {
+                await userManager.RemoveFromRolesAsync(user, currentRoles);
+            }
+            await userManager.AddToRoleAsync(user, roleName);
+            user.UserType = string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase)
+                ? UserTypes.Admin
+                : UserTypes.Staff;
+        }
+
+        var updateRes = await userManager.UpdateAsync(user);
+        if (!updateRes.Succeeded)
+        {
+            return Results.BadRequest(new { detail = updateRes.Errors.First().Description });
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            var passRes = await userManager.ResetPasswordAsync(user, token, request.NewPassword);
+            if (!passRes.Succeeded)
+            {
+                return Results.BadRequest(new { detail = passRes.Errors.First().Description });
+            }
+        }
+
+        if (roleChanged)
+        {
+            await db.RefreshTokens
+                .Where(rt => rt.UserId == user.Id && rt.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevokedAt, DateTime.UtcNow), ct);
+        }
+
+        return Results.Ok(new StaffUserDto(
+            user.Id,
+            user.UserName ?? "",
+            user.Email ?? "",
+            user.PhoneNumber,
+            user.Status ?? UserStatus.Active,
+            user.UserType ?? UserTypes.Staff,
             [roleName]));
     }
 
