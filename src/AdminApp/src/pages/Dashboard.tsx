@@ -18,11 +18,16 @@ import { adminInventoryApi } from '@/features/inventory/api/adminInventoryApi';
 import { adminCustomersApi } from '@/features/customers/api/adminCustomersApi';
 import { OrderStatusBadge } from '@/features/orders/components/OrderStatusBadge';
 import { formatVND } from '@/lib/format';
+import { hasPermission } from '@/features/auth/components/AuthInitializer';
 import { useAuthStore } from '@/features/auth/stores/authStore';
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const canReadOrders = hasPermission(user, 'orders.read');
+  const canReadProducts = hasPermission(user, 'products.read');
+  const canReadInventory = hasPermission(user, 'inventory.read');
+  const canReadCustomers = hasPermission(user, 'customers.read');
 
   const { data: stats } = useQuery({
     queryKey: ['admin', 'dashboard', 'order-stats'],
@@ -32,11 +37,13 @@ export const Dashboard: React.FC = () => {
   const { data: recentOrders } = useQuery({
     queryKey: ['admin', 'dashboard', 'recent-orders'],
     queryFn: () => adminOrdersApi.getOrders({ page: 1, pageSize: 6 }),
+    enabled: canReadOrders,
   });
 
   const { data: products } = useQuery({
     queryKey: ['admin', 'dashboard', 'products'],
     queryFn: () => adminCatalogApi.getProducts({ pageIndex: 0, pageSize: 1 }),
+    enabled: canReadProducts,
   });
 
   const { data: lowStock } = useQuery({
@@ -48,6 +55,7 @@ export const Dashboard: React.FC = () => {
         pageSize: 6,
         sort: 'available_asc',
       }),
+    enabled: canReadInventory,
   });
 
   const { data: outOfStock } = useQuery({
@@ -58,11 +66,13 @@ export const Dashboard: React.FC = () => {
         pageIndex: 0,
         pageSize: 1,
       }),
+    enabled: canReadInventory,
   });
 
   const { data: customers } = useQuery({
     queryKey: ['admin', 'dashboard', 'customers'],
     queryFn: () => adminCustomersApi.getCustomers({ pageIndex: 0, pageSize: 1 }),
+    enabled: canReadCustomers,
   });
 
   const dailyRevenue = stats?.dailyRevenue ?? [];
