@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, Pencil, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
+import { Ban, Loader2, Lock, Pencil, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { adminRbacApi, type StaffUserDto } from '@/features/rbac/api/adminRbacApi';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
   LOCKED: { label: 'Đã khóa', className: 'bg-amber-500 text-white' },
+  BANNED: { label: 'Vô hiệu hóa', className: 'bg-rose-500 text-white' },
 };
 
 export const Staff: React.FC = () => {
@@ -19,6 +20,7 @@ export const Staff: React.FC = () => {
   const [password, setPassword] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [role, setRole] = useState('Staff');
+  const [status, setStatus] = useState<'ACTIVE' | 'LOCKED' | 'BANNED'>('ACTIVE');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -44,6 +46,7 @@ export const Staff: React.FC = () => {
     setPassword('');
     setPhoneNumber('');
     setRole('Staff');
+    setStatus('ACTIVE');
     setModalOpen(true);
   };
 
@@ -55,6 +58,10 @@ export const Staff: React.FC = () => {
     setPassword('');
     setPhoneNumber(u.phoneNumber ?? '');
     setRole(u.roles[0] || (u.userType === 'ADMIN' ? 'Admin' : 'Staff'));
+    const normalizedStatus = (u.status || 'ACTIVE').toUpperCase();
+    setStatus(
+      normalizedStatus === 'LOCKED' || normalizedStatus === 'BANNED' ? normalizedStatus : 'ACTIVE'
+    );
     setModalOpen(true);
   };
 
@@ -70,6 +77,7 @@ export const Staff: React.FC = () => {
           phoneNumber: phoneNumber.trim() || undefined,
           role,
           newPassword: password.trim() ? password : undefined,
+          status,
         });
       } else {
         await adminRbacApi.createStaff({
@@ -106,8 +114,16 @@ export const Staff: React.FC = () => {
     }
   };
 
-  const handleToggleStatus = async (userId: string, nextStatus: 'ACTIVE' | 'LOCKED') => {
-    const label = nextStatus === 'LOCKED' ? 'khóa' : 'mở khóa';
+  const handleToggleStatus = async (
+    userId: string,
+    nextStatus: 'ACTIVE' | 'LOCKED' | 'BANNED'
+  ) => {
+    const label =
+      nextStatus === 'LOCKED'
+        ? 'khóa'
+        : nextStatus === 'BANNED'
+          ? 'vô hiệu hóa'
+          : 'mở khóa';
     if (!window.confirm(`Bạn có chắc muốn ${label} tài khoản nhân viên này?`)) return;
     setBusyId(userId);
     setActionError(null);
@@ -239,16 +255,28 @@ export const Staff: React.FC = () => {
                           </Button>
                           {!isAdmin &&
                             (isActive ? (
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                disabled={busyId === u.id}
-                                onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
-                              >
-                                <Lock className="w-3.5 h-3.5" />
-                                <span>Khóa</span>
-                              </Button>
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={busyId === u.id}
+                                  onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
+                                >
+                                  <Lock className="w-3.5 h-3.5" />
+                                  <span>Khóa</span>
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={busyId === u.id}
+                                  onClick={() => void handleToggleStatus(u.id, 'BANNED')}
+                                >
+                                  <Ban className="w-3.5 h-3.5" />
+                                  <span>Vô hiệu hóa</span>
+                                </Button>
+                              </>
                             ) : (
                               <Button
                                 type="button"
@@ -349,20 +377,42 @@ export const Staff: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Vai trò *</label>
-                <select
-                  value={role}
-                  disabled={editingUser?.userName.toLowerCase() === 'alice'}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
-                >
-                  {assignableRoles.map((r) => (
-                    <option key={r.id} value={r.name}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
+              <div className={editingUser ? 'grid grid-cols-2 gap-3' : ''}>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Vai trò *</label>
+                  <select
+                    value={role}
+                    disabled={editingUser?.userName.toLowerCase() === 'alice'}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                  >
+                    {assignableRoles.map((r) => (
+                      <option key={r.id} value={r.name}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {editingUser && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Trạng thái
+                    </label>
+                    <select
+                      value={status}
+                      disabled={editingUser.userType === 'ADMIN'}
+                      onChange={(e) =>
+                        setStatus(e.target.value as 'ACTIVE' | 'LOCKED' | 'BANNED')
+                      }
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                    >
+                      <option value="ACTIVE">Hoạt động</option>
+                      <option value="LOCKED">Đã khóa</option>
+                      <option value="BANNED">Vô hiệu hóa</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

@@ -76,6 +76,7 @@ export const adminRbacApi = {
       phoneNumber?: string;
       role: string;
       newPassword?: string;
+      status?: 'ACTIVE' | 'LOCKED' | 'BANNED';
     }
   ): Promise<StaffUserDto> => {
     const res = await apiClient.put<StaffUserDto>(`/admin/rbac/staff/${userId}`, payload);
@@ -87,7 +88,10 @@ export const adminRbacApi = {
     return res.data;
   },
 
-  updateStaffStatus: async (userId: string, status: 'ACTIVE' | 'LOCKED'): Promise<void> => {
+  updateStaffStatus: async (
+    userId: string,
+    status: 'ACTIVE' | 'LOCKED' | 'BANNED'
+  ): Promise<void> => {
     await apiClient.put(`/admin/rbac/staff/${userId}/status`, { status });
   },
 };
