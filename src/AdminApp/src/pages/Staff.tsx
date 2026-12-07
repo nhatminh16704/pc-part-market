@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Loader2, Lock, Pencil, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
+import { Loader2, Lock, Pencil, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { adminRbacApi, type StaffUserDto } from '@/features/rbac/api/adminRbacApi';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
   LOCKED: { label: 'Đã khóa', className: 'bg-amber-500 text-white' },
-  BANNED: { label: 'Vô hiệu hóa', className: 'bg-rose-500 text-white' },
 };
 
 export const Staff: React.FC = () => {
@@ -20,7 +19,7 @@ export const Staff: React.FC = () => {
   const [password, setPassword] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [role, setRole] = useState('Staff');
-  const [status, setStatus] = useState<'ACTIVE' | 'LOCKED' | 'BANNED'>('ACTIVE');
+  const [status, setStatus] = useState<'ACTIVE' | 'LOCKED'>('ACTIVE');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -59,9 +58,7 @@ export const Staff: React.FC = () => {
     setPhoneNumber(u.phoneNumber ?? '');
     setRole(u.roles[0] || (u.userType === 'ADMIN' ? 'Admin' : 'Staff'));
     const normalizedStatus = (u.status || 'ACTIVE').toUpperCase();
-    setStatus(
-      normalizedStatus === 'LOCKED' || normalizedStatus === 'BANNED' ? normalizedStatus : 'ACTIVE'
-    );
+    setStatus(normalizedStatus === 'ACTIVE' ? 'ACTIVE' : 'LOCKED');
     setModalOpen(true);
   };
 
@@ -114,16 +111,8 @@ export const Staff: React.FC = () => {
     }
   };
 
-  const handleToggleStatus = async (
-    userId: string,
-    nextStatus: 'ACTIVE' | 'LOCKED' | 'BANNED'
-  ) => {
-    const label =
-      nextStatus === 'LOCKED'
-        ? 'khóa'
-        : nextStatus === 'BANNED'
-          ? 'vô hiệu hóa'
-          : 'mở khóa';
+  const handleToggleStatus = async (userId: string, nextStatus: 'ACTIVE' | 'LOCKED') => {
+    const label = nextStatus === 'LOCKED' ? 'khóa' : 'mở khóa';
     if (!window.confirm(`Bạn có chắc muốn ${label} tài khoản nhân viên này?`)) return;
     setBusyId(userId);
     setActionError(null);
@@ -255,28 +244,16 @@ export const Staff: React.FC = () => {
                           </Button>
                           {!isAdmin &&
                             (isActive ? (
-                              <>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={busyId === u.id}
-                                  onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
-                                >
-                                  <Lock className="w-3.5 h-3.5" />
-                                  <span>Khóa</span>
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={busyId === u.id}
-                                  onClick={() => void handleToggleStatus(u.id, 'BANNED')}
-                                >
-                                  <Ban className="w-3.5 h-3.5" />
-                                  <span>Vô hiệu hóa</span>
-                                </Button>
-                              </>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={busyId === u.id}
+                                onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Khóa</span>
+                              </Button>
                             ) : (
                               <Button
                                 type="button"
@@ -402,14 +379,11 @@ export const Staff: React.FC = () => {
                     <select
                       value={status}
                       disabled={editingUser.userType === 'ADMIN'}
-                      onChange={(e) =>
-                        setStatus(e.target.value as 'ACTIVE' | 'LOCKED' | 'BANNED')
-                      }
+                      onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'LOCKED')}
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
                     >
                       <option value="ACTIVE">Hoạt động</option>
                       <option value="LOCKED">Đã khóa</option>
-                      <option value="BANNED">Vô hiệu hóa</option>
                     </select>
                   </div>
                 )}
