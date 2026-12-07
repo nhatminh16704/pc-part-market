@@ -311,7 +311,7 @@ export const Staff: React.FC = () => {
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
                   placeholder="VD: staff_kho1"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -361,7 +361,7 @@ export const Staff: React.FC = () => {
                     value={role}
                     disabled={editingUser?.userName.toLowerCase() === 'alice'}
                     onChange={(e) => setRole(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                   >
                     {assignableRoles.map((r) => (
                       <option key={r.id} value={r.name}>
@@ -380,7 +380,7 @@ export const Staff: React.FC = () => {
                       value={status}
                       disabled={editingUser.userType === 'ADMIN'}
                       onChange={(e) => setStatus(e.target.value as 'ACTIVE' | 'LOCKED')}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                     >
                       <option value="ACTIVE">Hoạt động</option>
                       <option value="LOCKED">Đã khóa</option>
@@ -388,6 +388,15 @@ export const Staff: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {editingUser &&
+                (editingUser.userName.toLowerCase() === 'alice' ||
+                  editingUser.userType === 'ADMIN') && (
+                  <p className="text-[11px] text-amber-600">
+                    Tài khoản Admin mặc định được bảo vệ — không thể đổi vai trò hoặc tự khóa. Hãy
+                    tạo thêm nhân viên mới để phân quyền và test khóa/mở khóa.
+                  </p>
+                )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button
