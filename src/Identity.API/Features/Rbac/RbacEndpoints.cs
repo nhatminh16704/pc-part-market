@@ -424,15 +424,15 @@ public static class RbacEndpoints
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
             var nextStatus = request.Status.Trim().ToUpperInvariant();
-            if (nextStatus is not (UserStatus.Active or UserStatus.Locked or UserStatus.Banned))
+            if (nextStatus is not (UserStatus.Active or UserStatus.Locked))
             {
-                return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE, LOCKED hoặc BANNED." });
+                return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE hoặc LOCKED." });
             }
 
             if (string.Equals(user.UserType, UserTypes.Admin, StringComparison.OrdinalIgnoreCase) &&
                 nextStatus != UserStatus.Active)
             {
-                return Results.BadRequest(new { detail = "Không thể khóa hoặc vô hiệu hóa tài khoản Admin." });
+                return Results.BadRequest(new { detail = "Không thể khóa tài khoản Admin." });
             }
 
             if (!string.Equals(user.Status, nextStatus, StringComparison.OrdinalIgnoreCase))
@@ -540,13 +540,13 @@ public static class RbacEndpoints
 
         if (string.Equals(user.UserType, UserTypes.Admin, StringComparison.OrdinalIgnoreCase))
         {
-            return Results.BadRequest(new { detail = "Không thể khóa hoặc vô hiệu hóa tài khoản Admin." });
+            return Results.BadRequest(new { detail = "Không thể khóa tài khoản Admin." });
         }
 
         var status = request.Status?.Trim().ToUpperInvariant();
-        if (status is not (UserStatus.Active or UserStatus.Locked or UserStatus.Banned))
+        if (status is not (UserStatus.Active or UserStatus.Locked))
         {
-            return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE, LOCKED hoặc BANNED." });
+            return Results.BadRequest(new { detail = "Trạng thái chỉ hỗ trợ ACTIVE hoặc LOCKED." });
         }
 
         user.Status = status;
