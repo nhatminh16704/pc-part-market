@@ -68,6 +68,20 @@ export const adminRbacApi = {
     return res.data;
   },
 
+  updateStaff: async (
+    userId: string,
+    payload: {
+      userName: string;
+      email: string;
+      phoneNumber?: string;
+      role: string;
+      newPassword?: string;
+    }
+  ): Promise<StaffUserDto> => {
+    const res = await apiClient.put<StaffUserDto>(`/admin/rbac/staff/${userId}`, payload);
+    return res.data;
+  },
+
   updateStaffRole: async (userId: string, role: string): Promise<StaffUserDto> => {
     const res = await apiClient.put<StaffUserDto>(`/admin/rbac/staff/${userId}/role`, { role });
     return res.data;
@@ -77,3 +91,4 @@ export const adminRbacApi = {
     await apiClient.put(`/admin/rbac/staff/${userId}/status`, { status });
   },
 };
+

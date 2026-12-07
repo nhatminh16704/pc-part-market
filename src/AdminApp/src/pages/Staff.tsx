@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
+import { Loader2, Lock, Pencil, Plus, RefreshCw, Unlock, UserCog, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { adminRbacApi } from '@/features/rbac/api/adminRbacApi';
+import { adminRbacApi, type StaffUserDto } from '@/features/rbac/api/adminRbacApi';
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: 'Hoạt động', className: 'bg-emerald-500 text-white' },
@@ -13,6 +13,7 @@ export const Staff: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<StaffUserDto | null>(null);
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,27 +36,58 @@ export const Staff: React.FC = () => {
 
   const assignableRoles = (roles ?? []).filter((r) => r.name.toLowerCase() !== 'customer');
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setEditingUser(null);
+    setFormError(null);
+    setUserName('');
+    setEmail('');
+    setPassword('');
+    setPhoneNumber('');
+    setRole('Staff');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (u: StaffUserDto) => {
+    setEditingUser(u);
+    setFormError(null);
+    setUserName(u.userName);
+    setEmail(u.email);
+    setPassword('');
+    setPhoneNumber(u.phoneNumber ?? '');
+    setRole(u.roles[0] || (u.userType === 'ADMIN' ? 'Admin' : 'Staff'));
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     setSubmitting(true);
     try {
-      await adminRbacApi.createStaff({
-        userName: userName.trim(),
-        email: email.trim(),
-        password,
-        phoneNumber: phoneNumber.trim() || undefined,
-        role,
-      });
+      if (editingUser) {
+        await adminRbacApi.updateStaff(editingUser.id, {
+          userName: userName.trim(),
+          email: email.trim(),
+          phoneNumber: phoneNumber.trim() || undefined,
+          role,
+          newPassword: password.trim() ? password : undefined,
+        });
+      } else {
+        await adminRbacApi.createStaff({
+          userName: userName.trim(),
+          email: email.trim(),
+          password,
+          phoneNumber: phoneNumber.trim() || undefined,
+          role,
+        });
+      }
       await queryClient.invalidateQueries({ queryKey: ['admin', 'rbac'] });
       setModalOpen(false);
-      setUserName('');
-      setEmail('');
-      setPassword('');
-      setPhoneNumber('');
-      setRole('Staff');
+      setEditingUser(null);
     } catch (err: any) {
-      setFormError(err?.response?.data?.detail || 'Không thể tạo tài khoản nhân viên.');
+      setFormError(
+        err?.response?.data?.detail ||
+          (editingUser ? 'Không thể cập nhật nhân viên.' : 'Không thể tạo tài khoản nhân viên.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -114,10 +146,7 @@ export const Staff: React.FC = () => {
             type="button"
             variant="default"
             size="sm"
-            onClick={() => {
-              setFormError(null);
-              setModalOpen(true);
-            }}
+            onClick={openCreateModal}
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm nhân viên</span>
@@ -198,31 +227,41 @@ export const Staff: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        {isAdmin ? (
-                          <span className="text-xs text-slate-400">Admin</span>
-                        ) : isActive ? (
+                        <div className="inline-flex items-center gap-1.5">
                           <Button
                             type="button"
-                            variant="destructive"
+                            variant="outline"
                             size="sm"
-                            disabled={busyId === u.id}
-                            onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
+                            onClick={() => openEditModal(u)}
                           >
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Khóa</span>
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Sửa</span>
                           </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="success"
-                            size="sm"
-                            disabled={busyId === u.id}
-                            onClick={() => void handleToggleStatus(u.id, 'ACTIVE')}
-                          >
-                            <Unlock className="w-3.5 h-3.5" />
-                            <span>Mở khóa</span>
-                          </Button>
-                        )}
+                          {!isAdmin &&
+                            (isActive ? (
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={busyId === u.id}
+                                onClick={() => void handleToggleStatus(u.id, 'LOCKED')}
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Khóa</span>
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                disabled={busyId === u.id}
+                                onClick={() => void handleToggleStatus(u.id, 'ACTIVE')}
+                              >
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Mở khóa</span>
+                              </Button>
+                            ))}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -237,7 +276,9 @@ export const Staff: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">Thêm tài khoản nhân viên</h2>
+              <h2 className="text-base font-bold text-slate-900">
+                {editingUser ? `Chỉnh sửa: ${editingUser.userName}` : 'Thêm tài khoản nhân viên'}
+              </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -247,7 +288,7 @@ export const Staff: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={(e) => void handleCreate(e)} className="p-5 space-y-4">
+            <form onSubmit={(e) => void handleSave(e)} className="p-5 space-y-4">
               {formError && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {formError}
@@ -261,10 +302,11 @@ export const Staff: React.FC = () => {
                 <input
                   type="text"
                   required
+                  disabled={editingUser?.userName.toLowerCase() === 'alice'}
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
                   placeholder="VD: staff_kho1"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
                 />
               </div>
 
@@ -283,14 +325,14 @@ export const Staff: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Mật khẩu *
+                    {editingUser ? 'Mật khẩu mới' : 'Mật khẩu *'}
                   </label>
                   <input
                     type="password"
-                    required
+                    required={!editingUser}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="VD: Pass123$"
+                    placeholder={editingUser ? 'Để trống nếu không đổi' : 'VD: Pass123$'}
                     className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
                   />
                 </div>
@@ -311,8 +353,9 @@ export const Staff: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Vai trò *</label>
                 <select
                   value={role}
+                  disabled={editingUser?.userName.toLowerCase() === 'alice'}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636]"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#ff5636] disabled:bg-slate-50"
                 >
                   {assignableRoles.map((r) => (
                     <option key={r.id} value={r.name}>
@@ -332,7 +375,11 @@ export const Staff: React.FC = () => {
                   Hủy
                 </Button>
                 <Button type="submit" variant="default" size="md" disabled={submitting}>
-                  {submitting ? 'Đang tạo...' : 'Tạo nhân viên'}
+                  {submitting
+                    ? 'Đang lưu...'
+                    : editingUser
+                      ? 'Lưu thay đổi'
+                      : 'Tạo nhân viên'}
                 </Button>
               </div>
             </form>
@@ -342,3 +389,4 @@ export const Staff: React.FC = () => {
     </div>
   );
 };
+
