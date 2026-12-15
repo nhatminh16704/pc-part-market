@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
+using eShop.BuildingBlocks.Web.Rbac;
 using eShop.BuildingBlocks.Web.Validation;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
@@ -73,17 +74,22 @@ public static class BrandsEndpoints
             .WithSummary("Get brand by ID")
             .WithTags("Brands");
 
-        api.MapPost("/brands", CreateBrand)
+        var adminApi = app.MapGroup("api/v1/admin/catalog").WithValidation();
+
+        adminApi.MapPost("/brands", CreateBrand)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("CreateBrand")
             .WithSummary("Create brand")
             .WithTags("Brands");
 
-        api.MapPut("/brands/{id:guid}", UpdateBrand)
+        adminApi.MapPut("/brands/{id:guid}", UpdateBrand)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("UpdateBrand")
             .WithSummary("Update brand")
             .WithTags("Brands");
 
-        api.MapDelete("/brands/{id:guid}", DeleteBrand)
+        adminApi.MapDelete("/brands/{id:guid}", DeleteBrand)
+            .RequireAuthorization(Permissions.ProductsDelete)
             .WithName("DeleteBrand")
             .WithSummary("Soft-delete brand")
             .WithTags("Brands");

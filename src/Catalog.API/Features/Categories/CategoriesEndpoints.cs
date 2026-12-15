@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
+using eShop.BuildingBlocks.Web.Rbac;
 using eShop.BuildingBlocks.Web.Validation;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
@@ -80,17 +81,22 @@ public static class CategoriesEndpoints
             .WithSummary("Get category by ID")
             .WithTags("Categories");
 
-        api.MapPost("/categories", CreateCategory)
+        var adminApi = app.MapGroup("api/v1/admin/catalog").WithValidation();
+
+        adminApi.MapPost("/categories", CreateCategory)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("CreateCategory")
             .WithSummary("Create category")
             .WithTags("Categories");
 
-        api.MapPut("/categories/{id:guid}", UpdateCategory)
+        adminApi.MapPut("/categories/{id:guid}", UpdateCategory)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("UpdateCategory")
             .WithSummary("Update category")
             .WithTags("Categories");
 
-        api.MapDelete("/categories/{id:guid}", DeleteCategory)
+        adminApi.MapDelete("/categories/{id:guid}", DeleteCategory)
+            .RequireAuthorization(Permissions.ProductsDelete)
             .WithName("DeleteCategory")
             .WithSummary("Soft-delete category")
             .WithTags("Categories");
