@@ -28,12 +28,34 @@ export interface Brand {
   id: string;
   name: string;
   seoName: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  status?: string;
 }
 
 export interface Category {
   id: string;
   name: string;
   seoName: string;
+  description?: string | null;
+  parentId?: string | null;
+  status?: string;
+}
+
+export interface SaveCategoryPayload {
+  name: string;
+  seoName: string;
+  description?: string | null;
+  parentId?: string | null;
+  status?: string;
+}
+
+export interface SaveBrandPayload {
+  name: string;
+  seoName: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  status?: string;
 }
 
 export interface CreateProductPayload {
@@ -125,6 +147,32 @@ export const adminCatalogApi = {
   getBrands: async (): Promise<Brand[]> => {
     const response = await apiClient.get<Brand[]>('/catalog/brands');
     return response.data;
+  },
+
+  createCategory: async (payload: SaveCategoryPayload): Promise<{ id: string }> => {
+    const response = await apiClient.post<{ id: string }>('/admin/catalog/categories', payload);
+    return response.data;
+  },
+
+  updateCategory: async (id: string, payload: SaveCategoryPayload): Promise<void> => {
+    await apiClient.put(`/admin/catalog/categories/${id}`, payload);
+  },
+
+  deleteCategory: async (id: string): Promise<void> => {
+    await apiClient.delete(`/admin/catalog/categories/${id}`);
+  },
+
+  createBrand: async (payload: SaveBrandPayload): Promise<{ id: string }> => {
+    const response = await apiClient.post<{ id: string }>('/admin/catalog/brands', payload);
+    return response.data;
+  },
+
+  updateBrand: async (id: string, payload: SaveBrandPayload): Promise<void> => {
+    await apiClient.put(`/admin/catalog/brands/${id}`, payload);
+  },
+
+  deleteBrand: async (id: string): Promise<void> => {
+    await apiClient.delete(`/admin/catalog/brands/${id}`);
   },
 
   getProductById: async (id: string): Promise<ProductDetail> => {

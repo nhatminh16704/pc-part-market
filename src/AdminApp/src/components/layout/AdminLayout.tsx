@@ -1,7 +1,9 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
+  Award,
   Boxes,
+  FolderTree,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -19,6 +21,8 @@ const NAV_ITEMS = [
   { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true, permission: 'dashboard.view' },
   { to: '/orders', label: 'Đơn hàng', icon: ShoppingBag, end: false, permission: 'orders.read' },
   { to: '/products', label: 'Sản phẩm', icon: Package, end: false, permission: 'products.read' },
+  { to: '/categories', label: 'Danh mục', icon: FolderTree, end: false, permission: 'products.read' },
+  { to: '/brands', label: 'Thương hiệu', icon: Award, end: false, permission: 'products.read' },
   { to: '/inventory', label: 'Tồn kho', icon: Boxes, end: false, permission: 'inventory.read' },
   { to: '/customers', label: 'Khách hàng', icon: Users, end: false, permission: 'customers.read' },
   { to: '/staff', label: 'Nhân viên', icon: UserCog, end: false, permission: 'rbac.manage' },

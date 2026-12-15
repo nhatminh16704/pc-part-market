@@ -15,6 +15,8 @@ import { Customers } from '@/pages/Customers';
 import { CustomerDetail } from '@/pages/CustomerDetail';
 import { Products } from '@/pages/Products';
 import { ProductForm } from '@/pages/ProductForm';
+import { Categories } from '@/pages/Categories';
+import { Brands } from '@/pages/Brands';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,6 +42,8 @@ export const App: React.FC = () => {
                 <Route path="/products" element={<PermissionGuard permission="products.read"><Products /></PermissionGuard>} />
                 <Route path="/products/new" element={<PermissionGuard permission="products.write"><ProductForm /></PermissionGuard>} />
                 <Route path="/products/:productId/edit" element={<PermissionGuard permission="products.write"><ProductForm /></PermissionGuard>} />
+                <Route path="/categories" element={<PermissionGuard permission="products.read"><Categories /></PermissionGuard>} />
+                <Route path="/brands" element={<PermissionGuard permission="products.read"><Brands /></PermissionGuard>} />
                 <Route path="/inventory" element={<PermissionGuard permission="inventory.read"><Inventory /></PermissionGuard>} />
                 <Route path="/customers" element={<PermissionGuard permission="customers.read"><Customers /></PermissionGuard>} />
                 <Route path="/customers/:customerId" element={<PermissionGuard permission="customers.read"><CustomerDetail /></PermissionGuard>} />
