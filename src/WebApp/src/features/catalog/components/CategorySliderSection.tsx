@@ -11,6 +11,7 @@ interface CategorySliderSectionProps {
 
 export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ category }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const animFrameRef = useRef<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
 
   const { data, isLoading } = useProducts({
@@ -22,39 +23,71 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
   const products = data?.data ?? [];
   const totalCount = data?.count ?? 0;
 
-  const scrollTrack = useCallback((direction: 'prev' | 'next', cardsCount = 1) => {
-    const el = trackRef.current;
-    if (!el) return;
-
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    if (maxScroll <= 8) return;
-
-    const firstCard = el.firstElementChild as HTMLElement | null;
-    const style = window.getComputedStyle(el);
-    const gap = parseFloat(style.columnGap || style.gap || '16') || 16;
-    const singleCardStep = firstCard ? firstCard.offsetWidth + gap : 260;
-    const distance = singleCardStep * cardsCount;
-
-    if (direction === 'next') {
-      if (el.scrollLeft >= maxScroll - 8) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: distance, behavior: 'smooth' });
-      }
-    } else {
-      if (el.scrollLeft <= 8) {
-        el.scrollTo({ left: maxScroll, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: -distance, behavior: 'smooth' });
-      }
+  const animateScrollTo = useCallback((el: HTMLDivElement, targetLeft: number, duration = 950) => {
+    if (animFrameRef.current !== null) {
+      window.cancelAnimationFrame(animFrameRef.current);
     }
+
+    const startLeft = el.scrollLeft;
+    const change = targetLeft - startLeft;
+    if (Math.abs(change) < 1) return;
+
+    const startTime = performance.now();
+    const easeInOutCubic = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      el.scrollLeft = startLeft + change * easeInOutCubic(progress);
+      if (progress < 1) {
+        animFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        animFrameRef.current = null;
+      }
+    };
+
+    animFrameRef.current = window.requestAnimationFrame(step);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current !== null) {
+        window.cancelAnimationFrame(animFrameRef.current);
+      }
+    };
+  }, []);
+
+  const scrollTrack = useCallback(
+    (direction: 'prev' | 'next', cardsCount = 1) => {
+      const el = trackRef.current;
+      if (!el) return;
+
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 8) return;
+
+      const firstCard = el.firstElementChild as HTMLElement | null;
+      const style = window.getComputedStyle(el);
+      const gap = parseFloat(style.columnGap || style.gap || '16') || 16;
+      const singleCardStep = firstCard ? firstCard.offsetWidth + gap : 260;
+      const distance = singleCardStep * cardsCount;
+
+      if (direction === 'next') {
+        const target = el.scrollLeft >= maxScroll - 8 ? 0 : Math.min(maxScroll, el.scrollLeft + distance);
+        animateScrollTo(el, target, 950);
+      } else {
+        const target = el.scrollLeft <= 8 ? maxScroll : Math.max(0, el.scrollLeft - distance);
+        animateScrollTo(el, target, 950);
+      }
+    },
+    [animateScrollTo],
+  );
 
   useEffect(() => {
     if (isLoading || products.length <= 1 || isPaused) return;
     const timer = window.setInterval(() => {
       scrollTrack('next', 1);
-    }, 3500);
+    }, 4500);
     return () => window.clearInterval(timer);
   }, [isLoading, products.length, isPaused, scrollTrack]);
 
@@ -136,7 +169,7 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
           ) : (
             <div
               ref={trackRef}
-              className="flex gap-3.5 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory scrollbar-none pb-1"
+              className="flex gap-3.5 sm:gap-4 overflow-x-auto scrollbar-none pb-1"
             >
               {products.map((product) => (
                 <div
