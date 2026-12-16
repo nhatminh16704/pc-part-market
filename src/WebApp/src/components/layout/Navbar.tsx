@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Cpu, Search, ShoppingCart, User, LogOut } from 'lucide-react';
+import { ChevronDown, ChevronRight, Cpu, LayoutGrid, LogOut, Search, ShoppingCart, User } from 'lucide-react';
 import { useCart } from '@/features/cart/hooks/useCart';
+import { useCategories } from '@/features/catalog/hooks/useCatalog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,14 +13,31 @@ export const Navbar: React.FC = () => {
   const [searchParams] = useSearchParams();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const { openCart, totalCount } = useCart();
+  const { data: categories = [] } = useCategories();
   const { user, isAuthenticated, logout, isLoading } = useAuth();
 
   const urlQuery = searchParams.get('q') ?? '';
   const [localSearch, setLocalSearch] = useState(urlQuery);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const catMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setLocalSearch(urlQuery);
   }, [urlQuery]);
+
+  useEffect(() => {
+    setCatMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,14 +104,56 @@ export const Navbar: React.FC = () => {
           </div>
         </Link>
 
-        {/* Global Search Bar (TTGShop style with orange search button) */}
+        {/* Category Dropdown Button */}
+        <div ref={catMenuRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setCatMenuOpen((prev) => !prev)}
+            className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-[#ff5636] hover:bg-[#e63e1c] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+          >
+            <LayoutGrid className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Danh mục sản phẩm</span>
+            <span className="sm:hidden">Danh mục</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${catMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {catMenuOpen && (
+            <div className="absolute left-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-50 overflow-hidden">
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/category/${cat.seoName}`}
+                    onClick={() => setCatMenuOpen(false)}
+                    className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-[#ff5636] transition-colors"
+                  >
+                    <span className="truncate">{cat.name}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+              <div className="border-t border-slate-100 pt-1">
+                <Link
+                  to="/products"
+                  onClick={() => setCatMenuOpen(false)}
+                  className="flex items-center justify-between px-4 py-2 text-sm font-bold text-[#ff5636] hover:bg-orange-50 transition-colors"
+                >
+                  <span>Tất cả sản phẩm</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Global Search Bar */}
         <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-xl hidden md:block">
           <div className="relative flex items-center">
             <input
               type="text"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Bạn cần tìm linh kiện gì (CPU, VGA, RAM, Mainboard...)?"
+              placeholder="Tìm kiếm sản phẩm ..."
               className="w-full h-10 pl-4 pr-12 rounded-full bg-slate-100/80 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ff5636] focus:border-[#ff5636] focus:bg-white transition-all shadow-inner"
             />
             <button
