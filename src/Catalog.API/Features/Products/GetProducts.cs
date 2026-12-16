@@ -17,12 +17,13 @@ public static class GetProductsHandler
         [Description("Sort order: name_asc, name_desc, price_asc, price_desc")] string? sortBy,
         [Description("Minimum variant price")] long? minPrice,
         [Description("Maximum variant price")] long? maxPrice,
+        [Description("Filter VGA by GPU vendor: nvidia, amd, intel")] string? gpuVendor,
         CancellationToken cancellationToken)
     {
         var pageSize = paginationRequest.PageSize;
         var pageIndex = paginationRequest.PageIndex;
         var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? "name_asc";
-        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort, minPrice, maxPrice);
+        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort, minPrice, maxPrice, gpuVendor);
 
         var pagedData = await cache.GetOrCreateAsync(
             cacheKey,
@@ -51,6 +52,32 @@ public static class GetProductsHandler
                 if (maxPrice.HasValue)
                 {
                     query = query.Where(p => p.Variants.Any(v => v.Status != EntityStatus.Deleted && v.Price <= maxPrice.Value));
+                }
+                if (!string.IsNullOrWhiteSpace(gpuVendor))
+                {
+                    var gv = gpuVendor.Trim().ToLowerInvariant();
+                    if (gv == "nvidia")
+                    {
+                        query = query.Where(p =>
+                            EF.Functions.ILike(p.Name, "%NVIDIA%") ||
+                            EF.Functions.ILike(p.Name, "%GeForce%") ||
+                            EF.Functions.ILike(p.Name, "%RTX%") ||
+                            EF.Functions.ILike(p.Name, "%GTX%") ||
+                            EF.Functions.ILike(p.Name, "%GT %"));
+                    }
+                    else if (gv == "amd")
+                    {
+                        query = query.Where(p =>
+                            EF.Functions.ILike(p.Name, "%AMD%") ||
+                            EF.Functions.ILike(p.Name, "%Radeon%") ||
+                            EF.Functions.ILike(p.Name, "%RX %"));
+                    }
+                    else if (gv == "intel")
+                    {
+                        query = query.Where(p =>
+                            EF.Functions.ILike(p.Name, "%Intel%") ||
+                            EF.Functions.ILike(p.Name, "%Arc %"));
+                    }
                 }
 
                 var totalItems = await query.LongCountAsync(cancel);

@@ -102,6 +102,14 @@
               ],
               "format": "int64"
             }
+          },
+          {
+            "name": "gpuVendor",
+            "in": "query",
+            "description": "Filter VGA by GPU vendor: nvidia, amd, intel",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
