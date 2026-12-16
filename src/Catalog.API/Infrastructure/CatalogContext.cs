@@ -11,6 +11,7 @@ public class CatalogContext : DbContext
     public required DbSet<Product> Products { get; set; }
     public required DbSet<ProductVariant> ProductVariants { get; set; }
     public required DbSet<ProductImage> ProductImages { get; set; }
+    public required DbSet<Banner> Banners { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -19,6 +20,7 @@ public class CatalogContext : DbContext
         builder.ApplyConfiguration(new ProductEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductVariantEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductImageEntityTypeConfiguration());
+        builder.ApplyConfiguration(new BannerEntityTypeConfiguration());
 
         // Add MassTransit outbox tables to this context
         builder.AddInboxStateEntity();

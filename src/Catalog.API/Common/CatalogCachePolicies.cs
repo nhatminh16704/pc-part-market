@@ -10,6 +10,7 @@ public static class CatalogCachePolicies
     // Tags
     public const string CategoriesTag = "categories";
     public const string BrandsTag = "brands";
+    public const string BannersTag = "banners";
     public const string ProductsTag = "products";
     public const string ProductsListTag = "products-list";
     public const string ProductsSearchTag = "products-search";
@@ -20,6 +21,7 @@ public static class CatalogCachePolicies
     public const string AllBrandsKey = "brands:all";
     public static string CategoryKey(Guid id) => $"category:{id}";
     public static string BrandKey(Guid id) => $"brand:{id}";
+    public static string BannersKey(string placement) => $"banners:{placement.ToLowerInvariant()}";
 
     // Keys - Products
     public static string ProductKey(Guid id) => $"product:v2:id:{id}";

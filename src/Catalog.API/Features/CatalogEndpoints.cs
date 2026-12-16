@@ -1,3 +1,4 @@
+using eShop.Catalog.API.Features.Banners;
 using eShop.Catalog.API.Features.Brands;
 using eShop.Catalog.API.Features.Categories;
 using eShop.Catalog.API.Features.Images;
@@ -14,7 +15,8 @@ public static class CatalogEndpoints
            .MapVariantsEndpoints()
            .MapBrandsEndpoints()
            .MapCategoriesEndpoints()
-           .MapImagesEndpoints();
+           .MapImagesEndpoints()
+           .MapBannersEndpoints();
 
         return app;
     }

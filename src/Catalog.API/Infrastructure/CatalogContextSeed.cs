@@ -238,6 +238,58 @@ public partial class CatalogContextSeed(
         }
 
         await SeedGearCatalogAsync(context, contentRootPath);
+        await SeedBannersAsync(context);
+    }
+
+    private async Task SeedBannersAsync(CatalogContext context)
+    {
+        if (await context.Banners.AnyAsync())
+        {
+            return;
+        }
+
+        context.Banners.AddRange(
+            new Banner
+            {
+                Title = "Gaming PC & Flagship Graphics Cards",
+                ImageUrl = "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1600&q=85",
+                TargetUrl = "/category/vga-card-man-hinh",
+                Placement = "HERO",
+                DisplayOrder = 1,
+                Status = EntityStatus.Active
+            },
+            new Banner
+            {
+                Title = "High-Performance Desktop Processors",
+                ImageUrl = "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1600&q=85",
+                TargetUrl = "/category/cpu-bo-vi-xu-ly",
+                Placement = "HERO",
+                DisplayOrder = 2,
+                Status = EntityStatus.Active
+            },
+            new Banner
+            {
+                Title = "Custom Gaming Setup & Monitors",
+                ImageUrl = "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1600&q=85",
+                TargetUrl = "/category/monitor-man-hinh",
+                Placement = "HERO",
+                DisplayOrder = 3,
+                Status = EntityStatus.Active
+            },
+            new Banner
+            {
+                Title = "Mechanical Keyboards & Gaming Gear",
+                ImageUrl = "https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=1600&q=85",
+                TargetUrl = "/category/keyboard",
+                Placement = "HERO",
+                DisplayOrder = 4,
+                Status = EntityStatus.Active
+            }
+        );
+
+        await context.SaveChangesAsync();
+        await cache.RemoveByTagAsync(CatalogCachePolicies.BannersTag);
+        logger.LogInformation("Seeded default homepage hero banners.");
     }
 
     private async Task SeedGearCatalogAsync(CatalogContext context, string contentRootPath)
