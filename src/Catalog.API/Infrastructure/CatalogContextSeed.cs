@@ -211,6 +211,32 @@ public partial class CatalogContextSeed(
             logger.LogInformation("Normalized Amd Ryzen brand into AMD.");
         }
 
+        // Normalize VGA board-partner brands mislabeled as AMD/Khác/MSI
+        var asrockBrand = await context.Brands.FirstOrDefaultAsync(b => b.SeoName == "asrock");
+        var asusBrand = await context.Brands.FirstOrDefaultAsync(b => b.SeoName == "asus");
+        var vgaBrandUpdates = 0;
+        if (asrockBrand is not null)
+        {
+            vgaBrandUpdates += await context.Products
+                .Where(p => p.Category.SeoName == "vga-card-man-hinh"
+                    && EF.Functions.ILike(p.Name, "%asrock%")
+                    && p.BrandId != asrockBrand.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.BrandId, asrockBrand.Id));
+        }
+        if (asusBrand is not null)
+        {
+            vgaBrandUpdates += await context.Products
+                .Where(p => p.Category.SeoName == "vga-card-man-hinh"
+                    && EF.Functions.ILike(p.Name, "%asus%")
+                    && p.BrandId != asusBrand.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.BrandId, asusBrand.Id));
+        }
+        if (vgaBrandUpdates > 0)
+        {
+            await cache.RemoveByTagAsync([CatalogCachePolicies.BrandsTag, CatalogCachePolicies.ProductsTag]);
+            logger.LogInformation("Normalized {Count} VGA board-partner brand assignments.", vgaBrandUpdates);
+        }
+
         await SeedGearCatalogAsync(context, contentRootPath);
     }
 
