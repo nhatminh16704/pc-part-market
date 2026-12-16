@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/axios';
 import type { PaginatedItems } from '@/types/api';
-import type { Brand, Category, Product, ProductFilterParams, ProductListItem } from '../types';
+import type { Banner, Brand, Category, Product, ProductFilterParams, ProductListItem } from '../types';
 
 export const catalogApi = {
   getProducts: async (params: ProductFilterParams = {}): Promise<PaginatedItems<ProductListItem>> => {
@@ -95,6 +95,18 @@ export const catalogApi = {
         { id: 'cat-cooler', name: 'Tản Nhiệt PC', seoName: 'cooling', status: 'ACTIVE' },
         { id: 'cat-case', name: 'Vỏ Case', seoName: 'case', status: 'ACTIVE' },
       ];
+    }
+  },
+
+  getBanners: async (placement = 'HERO'): Promise<Banner[]> => {
+    try {
+      const res = await apiClient.get<Banner[]>('/catalog/banners', {
+        params: { placement },
+      });
+      return res.data;
+    } catch (err) {
+      console.warn('API error fetching banners, using fallback:', err);
+      return [];
     }
   },
 };

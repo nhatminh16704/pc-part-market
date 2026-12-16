@@ -63,6 +63,17 @@ export interface Product {
   images: ProductImage[];
 }
 
+export interface Banner {
+  id: string;
+  title: string;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  targetUrl?: string | null;
+  placement: string;
+  displayOrder: number;
+  status: string;
+}
+
 export type ProductSortBy = '' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc';
 
 export type GpuVendorFilter = '' | 'nvidia' | 'amd' | 'intel';

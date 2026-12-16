@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Cpu,
   Fan,
-  Flame,
   HardDrive,
   Headphones,
   Keyboard,
@@ -21,64 +20,53 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import type { Category } from '../types';
+import type { Banner, Category } from '../types';
+import { useBanners } from '../hooks/useCatalog';
 
 interface HeroProps {
   categories: Category[];
 }
 
-interface HeroSlide {
-  id: string;
-  badge: string;
-  title: string;
-  highlight: string;
-  description: string;
-  ctaLabel: string;
-  ctaTo: string;
-  image: string;
-  accentBg: string;
-}
-
-const HERO_SLIDES: HeroSlide[] = [
+const FALLBACK_BANNERS: Banner[] = [
   {
-    id: 'build-pc',
-    badge: 'HOT DEAL LINH KIỆN PC',
-    title: 'Xây Dựng Cỗ Máy',
-    highlight: 'Gaming & Đồ Họa Đỉnh Cao',
-    description:
-      'Linh kiện chính hãng từ ASUS, MSI, GIGABYTE, Intel, AMD. Bảo hành 1-đổi-1 30 ngày, hỗ trợ lắp ráp & tối ưu cấu hình chuẩn xác.',
-    ctaLabel: 'Khám Phá Tất Cả Sản Phẩm',
-    ctaTo: '/products',
-    image:
-      'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1000&q=80',
-    accentBg: 'from-slate-900 via-[#0f172a] to-[#1e293b]',
+    id: 'fallback-1',
+    title: 'Gaming PC & Flagship Graphics Cards',
+    imageUrl:
+      'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1600&q=85',
+    targetUrl: '/category/vga-card-man-hinh',
+    placement: 'HERO',
+    displayOrder: 1,
+    status: 'ACTIVE',
   },
   {
-    id: 'cpu-gen-new',
-    badge: 'HIỆU NĂNG ĐỘT PHÁ',
-    title: 'Bộ Vi Xử Lý',
-    highlight: 'Intel Core & AMD Ryzen Mới Nhất',
-    description:
-      'Sức mạnh đa nhân vượt trội cho gaming FPS cao, render 4K và lập trình AI. Đầy đủ socket mới nhất với giá cạnh tranh.',
-    ctaLabel: 'Xem Danh Mục CPU',
-    ctaTo: '/category/cpu-bo-vi-xu-ly',
-    image:
-      'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1000&q=80',
-    accentBg: 'from-[#1a1423] via-[#261a35] to-[#111827]',
+    id: 'fallback-2',
+    title: 'High-Performance Desktop Processors',
+    imageUrl:
+      'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1600&q=85',
+    targetUrl: '/category/cpu-bo-vi-xu-ly',
+    placement: 'HERO',
+    displayOrder: 2,
+    status: 'ACTIVE',
   },
   {
-    id: 'vga-flagship',
-    badge: 'CHIẾN GAME 4K RAY TRACING',
-    title: 'Card Màn Hình',
-    highlight: 'VGA Hiệu Năng Cực Khủng',
-    description:
-      'Sẵn hàng các phiên bản tản nhiệt 3 fan cao cấp, mát mẻ êm ái, tối ưu cho cả gaming lẫn xử lý đồ họa chuyên sâu.',
-    ctaLabel: 'Xem Danh Mục VGA',
-    ctaTo: '/category/vga-card-man-hinh',
-    image:
-      'https://images.unsplash.com/photo-1555617981-dac3880eac6e?auto=format&fit=crop&w=1000&q=80',
-    accentBg: 'from-[#00282c] via-[#004147] to-[#0f172a]',
+    id: 'fallback-3',
+    title: 'Custom Gaming Setup & Monitors',
+    imageUrl:
+      'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1600&q=85',
+    targetUrl: '/category/monitor-man-hinh',
+    placement: 'HERO',
+    displayOrder: 3,
+    status: 'ACTIVE',
+  },
+  {
+    id: 'fallback-4',
+    title: 'Mechanical Keyboards & Gaming Gear',
+    imageUrl:
+      'https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=1600&q=85',
+    targetUrl: '/category/keyboard',
+    placement: 'HERO',
+    displayOrder: 4,
+    status: 'ACTIVE',
   },
 ];
 
@@ -98,21 +86,30 @@ const getCategoryIcon = (seoName: string) => {
 };
 
 export const Hero: React.FC<HeroProps> = ({ categories }) => {
+  const { data: apiBanners = [] } = useBanners('HERO');
+  const banners = apiBanners.length > 0 ? apiBanners : FALLBACK_BANNERS;
   const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
+    if (activeSlide >= banners.length) {
+      setActiveSlide(0);
+    }
+  }, [banners.length, activeSlide]);
+
+  useEffect(() => {
+    if (banners.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setActiveSlide((prev) => (prev + 1) % banners.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [banners.length]);
 
-  const current = HERO_SLIDES[activeSlide];
+  const current = banners[activeSlide] ?? banners[0];
 
   return (
     <section className="container-custom pt-5 pb-2 min-w-0">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left Category Menu (TTGShop style) */}
+        {/* Left Category Menu */}
         <aside className="hidden lg:flex lg:col-span-3 flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div className="bg-[#ff5636] text-white px-4 py-3 flex items-center gap-2.5 font-bold text-sm">
             <LayoutGrid className="w-4 h-4 shrink-0" />
@@ -146,94 +143,57 @@ export const Hero: React.FC<HeroProps> = ({ categories }) => {
           </nav>
         </aside>
 
-        {/* Right Hero Banner Carousel */}
-        <div className="lg:col-span-9 relative rounded-2xl overflow-hidden shadow-md border border-slate-200 min-h-[340px] sm:min-h-[390px] flex">
-          <div
-            className={`w-full bg-gradient-to-br ${current.accentBg} text-white p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-500`}
+        {/* Right Pure Image Hero Banner Carousel */}
+        <div className="lg:col-span-9 relative rounded-2xl overflow-hidden shadow-md border border-slate-200 bg-slate-900 h-[220px] sm:h-[320px] lg:h-[420px]">
+          <Link
+            to={current.targetUrl || '/products'}
+            aria-label={current.title}
+            className="block w-full h-full group"
           >
-            <div className="max-w-xl z-10 space-y-4">
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1">
-                <Flame className="w-3.5 h-3.5 text-[#ff5636]" />
-                <span className="text-[11px] font-bold tracking-wider uppercase text-orange-200">
-                  {current.badge}
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight">
-                {current.title} <br />
-                <span className="text-[#ff6b4a]">{current.highlight}</span>
-              </h1>
-
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-lg">
-                {current.description}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Button
-                  asChild
-                  variant="glow"
-                  size="lg"
-                  className="rounded-full px-6 font-bold shadow-lg shadow-orange-500/25"
-                >
-                  <Link to={current.ctaTo}>
-                    <span>{current.ctaLabel}</span>
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="lg"
-                  className="rounded-full px-5 border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white"
-                >
-                  <Link to="/products?sortBy=price_asc">Giá Tốt Nhất</Link>
-                </Button>
-              </div>
-            </div>
-
-            <div className="relative w-full md:w-72 lg:w-80 h-48 sm:h-64 rounded-2xl overflow-hidden bg-white/5 border border-white/10 shrink-0 shadow-xl">
-              <img
-                src={current.image}
-                alt={current.highlight}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
+            <img
+              src={current.imageUrl}
+              alt={current.title}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.015]"
+            />
+          </Link>
 
           {/* Carousel Controls */}
-          <button
-            type="button"
-            onClick={() =>
-              setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-            }
-            aria-label="Slide trước"
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-[#ff5636] text-white flex items-center justify-center transition-colors backdrop-blur-xs cursor-pointer z-20"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
-            aria-label="Slide tiếp theo"
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-[#ff5636] text-white flex items-center justify-center transition-colors backdrop-blur-xs cursor-pointer z-20"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-
-          {/* Dots */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
-            {HERO_SLIDES.map((slide, idx) => (
+          {banners.length > 1 && (
+            <>
               <button
-                key={slide.id}
                 type="button"
-                onClick={() => setActiveSlide(idx)}
-                aria-label={`Chọn slide ${idx + 1}`}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  idx === activeSlide ? 'w-7 bg-[#ff5636]' : 'w-2 bg-white/45 hover:bg-white/75'
-                }`}
-              />
-            ))}
-          </div>
+                onClick={() =>
+                  setActiveSlide((prev) => (prev - 1 + banners.length) % banners.length)
+                }
+                aria-label="Slide trước"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-[#ff5636] text-white flex items-center justify-center transition-colors backdrop-blur-xs cursor-pointer z-20"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSlide((prev) => (prev + 1) % banners.length)}
+                aria-label="Slide tiếp theo"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-[#ff5636] text-white flex items-center justify-center transition-colors backdrop-blur-xs cursor-pointer z-20"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+
+              <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+                {banners.map((banner, idx) => (
+                  <button
+                    key={banner.id}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    aria-label={`Chọn banner ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      idx === activeSlide ? 'w-7 bg-[#ff5636]' : 'w-2 bg-white/60 hover:bg-white'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

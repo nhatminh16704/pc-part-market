@@ -23,6 +23,13 @@ export const useCategories = () => {
   });
 };
 
+export const useBanners = (placement = 'HERO') => {
+  return useQuery({
+    queryKey: ['banners', placement],
+    queryFn: () => catalogApi.getBanners(placement),
+  });
+};
+
 export const useProduct = (id: string | undefined) => {
   return useQuery({
     queryKey: ['product', id],
