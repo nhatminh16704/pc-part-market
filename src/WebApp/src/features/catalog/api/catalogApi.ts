@@ -15,6 +15,7 @@ export const catalogApi = {
     if (params.sortBy) queryParams.sortBy = params.sortBy;
     if (params.minPrice !== undefined) queryParams.minPrice = params.minPrice;
     if (params.maxPrice !== undefined) queryParams.maxPrice = params.maxPrice;
+    if (params.gpuVendor) queryParams.gpuVendor = params.gpuVendor;
 
     try {
       const res = await apiClient.get<PaginatedItems<ProductListItem>>('/catalog/products', { params: queryParams });

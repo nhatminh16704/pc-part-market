@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/features/catalog/components/ProductCard';
 import { useBrands, useCategories, useProducts } from '@/features/catalog/hooks/useCatalog';
-import type { ProductSortBy } from '@/features/catalog/types';
+import type { GpuVendorFilter, ProductSortBy } from '@/features/catalog/types';
 import { formatVND } from '@/utils/format';
 
 interface PricePreset {
@@ -36,6 +36,12 @@ const SORT_OPTIONS: { value: ProductSortBy; label: string }[] = [
   { value: 'price_desc', label: 'Giá cao → thấp' },
 ];
 
+const GPU_VENDORS: { value: Exclude<GpuVendorFilter, ''>; label: string }[] = [
+  { value: 'nvidia', label: 'NVIDIA (GeForce / RTX / GTX)' },
+  { value: 'amd', label: 'AMD (Radeon / RX)' },
+  { value: 'intel', label: 'Intel Arc' },
+];
+
 export const CatalogPage: React.FC = () => {
   const { seoName } = useParams<{ seoName?: string }>();
   const navigate = useNavigate();
@@ -56,6 +62,7 @@ export const CatalogPage: React.FC = () => {
 
   const keyword = searchParams.get('q') ?? '';
   const brandId = searchParams.get('brandId') ?? '';
+  const gpuVendor = (searchParams.get('gpuVendor') ?? '') as GpuVendorFilter;
   const sortBy = (searchParams.get('sortBy') ?? '') as ProductSortBy;
   const minPriceParam = searchParams.get('minPrice');
   const maxPriceParam = searchParams.get('maxPrice');
@@ -85,6 +92,7 @@ export const CatalogPage: React.FC = () => {
     name: keyword || undefined,
     categoryId: activeCategory?.id,
     brandId: brandId || undefined,
+    gpuVendor: gpuVendor || undefined,
     sortBy: sortBy || undefined,
     minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
     maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
@@ -164,8 +172,9 @@ export const CatalogPage: React.FC = () => {
   };
 
   const hasActiveFilters = Boolean(
-    keyword || brandId || minPrice !== undefined || maxPrice !== undefined || sortBy,
+    keyword || brandId || gpuVendor || minPrice !== undefined || maxPrice !== undefined || sortBy,
   );
+  const isVgaCategory = Boolean(activeCategory?.seoName.toLowerCase().includes('vga') || gpuVendor);
 
   const pageTitle = activeCategory
     ? activeCategory.name
@@ -234,6 +243,39 @@ export const CatalogPage: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* GPU Chipset Filter (for VGA) */}
+      {isVgaCategory && (
+        <div className="pt-4 border-t border-slate-100">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+            Chip đồ họa (GPU)
+          </h3>
+          <div className="space-y-1.5">
+            {GPU_VENDORS.map((gv) => {
+              const isSelected = gpuVendor === gv.value;
+              return (
+                <button
+                  key={gv.value}
+                  type="button"
+                  onClick={() =>
+                    updateParams((next) => {
+                      if (isSelected) next.delete('gpuVendor');
+                      else next.set('gpuVendor', gv.value);
+                    })
+                  }
+                  className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#ff5636] text-white border-[#ff5636] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#ff5636]/50 hover:text-[#ff5636]'
+                  }`}
+                >
+                  {gv.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Brand Filter */}
       {brands.length > 0 && (
@@ -395,6 +437,16 @@ export const CatalogPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-[#ff5636] cursor-pointer"
             >
               Hãng: <strong>{activeBrand.name}</strong>
+              <X className="w-3 h-3 text-slate-400" />
+            </button>
+          )}
+          {gpuVendor && (
+            <button
+              type="button"
+              onClick={() => updateParams((n) => n.delete('gpuVendor'))}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-[#ff5636] cursor-pointer"
+            >
+              Chip GPU: <strong className="uppercase">{gpuVendor}</strong>
               <X className="w-3 h-3 text-slate-400" />
             </button>
           )}
@@ -614,3 +666,4 @@ export const CatalogPage: React.FC = () => {
     </div>
   );
 };
+

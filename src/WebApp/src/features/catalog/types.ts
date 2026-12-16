@@ -65,6 +65,8 @@ export interface Product {
 
 export type ProductSortBy = '' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc';
 
+export type GpuVendorFilter = '' | 'nvidia' | 'amd' | 'intel';
+
 export interface ProductFilterParams {
   pageIndex?: number;
   pageSize?: number;
@@ -74,4 +76,5 @@ export interface ProductFilterParams {
   sortBy?: ProductSortBy;
   minPrice?: number;
   maxPrice?: number;
+  gpuVendor?: GpuVendorFilter;
 }
