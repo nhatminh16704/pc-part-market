@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Category } from '../types';
@@ -11,6 +11,7 @@ interface CategorySliderSectionProps {
 
 export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ category }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   const { data, isLoading } = useProducts({
     categoryId: category.id,
@@ -21,15 +22,36 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
   const products = data?.data ?? [];
   const totalCount = data?.count ?? 0;
 
-  const scrollTrack = (direction: 'prev' | 'next') => {
+  const scrollTrack = useCallback((direction: 'prev' | 'next') => {
     const el = trackRef.current;
     if (!el) return;
-    const distance = Math.max(el.clientWidth * 0.8, 300);
-    el.scrollBy({
-      left: direction === 'next' ? distance : -distance,
-      behavior: 'smooth',
-    });
-  };
+
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 8) return;
+
+    const distance = Math.max(el.clientWidth * 0.75, 280);
+    if (direction === 'next') {
+      if (el.scrollLeft >= maxScroll - 8) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: distance, behavior: 'smooth' });
+      }
+    } else {
+      if (el.scrollLeft <= 8) {
+        el.scrollTo({ left: maxScroll, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: -distance, behavior: 'smooth' });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isLoading || products.length <= 1 || isPaused) return;
+    const timer = window.setInterval(() => {
+      scrollTrack('next');
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isLoading, products.length, isPaused, scrollTrack]);
 
   if (!isLoading && products.length === 0) {
     return null;
@@ -37,7 +59,13 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
 
   return (
     <section className="container-custom mt-8 min-w-0">
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div
+        className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => setIsPaused(false)}
+      >
         {/* Section Header */}
         <div className="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
@@ -120,3 +148,4 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
     </section>
   );
 };
+
