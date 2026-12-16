@@ -10,9 +10,12 @@ import {
   Fan,
   Flame,
   HardDrive,
+  Headphones,
+  Keyboard,
   LayoutGrid,
   MemoryStick,
   Monitor,
+  Mouse,
   ShieldCheck,
   Truck,
   Wrench,
@@ -59,7 +62,7 @@ const HERO_SLIDES: HeroSlide[] = [
     description:
       'Sức mạnh đa nhân vượt trội cho gaming FPS cao, render 4K và lập trình AI. Đầy đủ socket mới nhất với giá cạnh tranh.',
     ctaLabel: 'Xem Danh Mục CPU',
-    ctaTo: '/category/cpu',
+    ctaTo: '/category/cpu-bo-vi-xu-ly',
     image:
       'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1000&q=80',
     accentBg: 'from-[#1a1423] via-[#261a35] to-[#111827]',
@@ -72,7 +75,7 @@ const HERO_SLIDES: HeroSlide[] = [
     description:
       'Sẵn hàng các phiên bản tản nhiệt 3 fan cao cấp, mát mẻ êm ái, tối ưu cho cả gaming lẫn xử lý đồ họa chuyên sâu.',
     ctaLabel: 'Xem Danh Mục VGA',
-    ctaTo: '/category/vga',
+    ctaTo: '/category/vga-card-man-hinh',
     image:
       'https://images.unsplash.com/photo-1555617981-dac3880eac6e?auto=format&fit=crop&w=1000&q=80',
     accentBg: 'from-[#00282c] via-[#004147] to-[#0f172a]',
@@ -85,6 +88,9 @@ const getCategoryIcon = (seoName: string) => {
   if (key.includes('vga') || key.includes('gpu')) return Monitor;
   if (key.includes('ram')) return MemoryStick;
   if (key.includes('ssd') || key.includes('hdd') || key.includes('storage')) return HardDrive;
+  if (key.includes('keyboard') || key.includes('ban-phim')) return Keyboard;
+  if (key.includes('mouse') || key.includes('chuot')) return Mouse;
+  if (key.includes('headset') || key.includes('headphone') || key.includes('tai-nghe')) return Headphones;
   if (key.includes('psu') || key.includes('nguon')) return Zap;
   if (key.includes('cool') || key.includes('tan')) return Fan;
   if (key.includes('case') || key.includes('vo')) return Box;
@@ -113,8 +119,8 @@ export const Hero: React.FC<HeroProps> = ({ categories }) => {
             <span>DANH MỤC SẢN PHẨM</span>
           </div>
 
-          <nav className="flex-1 divide-y divide-slate-100 overflow-y-auto">
-            {categories.slice(0, 9).map((cat) => {
+          <nav className="flex-1 divide-y divide-slate-100 overflow-y-auto max-h-[380px]">
+            {categories.map((cat) => {
               const Icon = getCategoryIcon(cat.seoName);
               return (
                 <Link
