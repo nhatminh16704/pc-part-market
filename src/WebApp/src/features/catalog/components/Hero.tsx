@@ -30,8 +30,9 @@ interface HeroProps {
 const FALLBACK_BANNERS: Banner[] = [
   {
     id: 'fallback-1',
-    title: 'PC Premium Flagship Gaming',
-    imageUrl: 'https://ttgshop.vn/media/lib/20-07-2026/slide_pc_premium.jpg',
+    title: 'NVIDIA GeForce RTX Ecosystem',
+    imageUrl:
+      'https://www.nvidia.com/content/dam/en-zz/Solutions/homepage/v2/geforce/geforce-ecosystem-og-image-1200x630.jpg',
     targetUrl: '/category/vga-card-man-hinh',
     placement: 'HERO',
     displayOrder: 1,
@@ -39,8 +40,9 @@ const FALLBACK_BANNERS: Banner[] = [
   },
   {
     id: 'fallback-2',
-    title: 'High-End PC Hardware & Processors',
-    imageUrl: 'https://pcmarket.vn/media/banner/banner-ld-pc-premium_pcm.jpg',
+    title: 'AMD Ryzen 9000 Series Desktop Processors',
+    imageUrl:
+      'https://www.amd.com/content/dam/amd/en/images/products/processors/ryzen/2613900-amd-ryzen-9000-desktop-og.jpg',
     targetUrl: '/category/cpu-bo-vi-xu-ly',
     placement: 'HERO',
     displayOrder: 2,
@@ -48,17 +50,19 @@ const FALLBACK_BANNERS: Banner[] = [
   },
   {
     id: 'fallback-3',
-    title: 'Top Gaming PC & Monitors',
-    imageUrl: 'https://pcmarket.vn/media/banner/top-cau-hinh-choi-gta-6-pcm_1.jpg',
-    targetUrl: '/category/monitor-man-hinh',
+    title: 'Corsair Gaming Peripherals & Gear',
+    imageUrl:
+      'https://assets.corsair.com/image/upload/c_limit,w_3840,f_auto,q_auto/v1796570427/hp-main-gift-guide.png',
+    targetUrl: '/category/keyboard',
     placement: 'HERO',
     displayOrder: 3,
     status: 'ACTIVE',
   },
   {
     id: 'fallback-4',
-    title: 'PC AI & Workstation',
-    imageUrl: 'https://pcmarket.vn/media/banner/PCAILocal_PCM.jpg',
+    title: 'High-Performance PC Hardware',
+    imageUrl:
+      'https://assets.corsair.com/image/upload/f_auto/q_auto/v1690325467/akamai/content/images/corsair-social-default-image.jpg',
     targetUrl: '/products',
     placement: 'HERO',
     displayOrder: 4,

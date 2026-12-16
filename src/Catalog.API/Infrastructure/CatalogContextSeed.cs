@@ -251,8 +251,8 @@ public partial class CatalogContextSeed(
         context.Banners.AddRange(
             new Banner
             {
-                Title = "PC Premium Flagship Gaming",
-                ImageUrl = "https://ttgshop.vn/media/lib/20-07-2026/slide_pc_premium.jpg",
+                Title = "NVIDIA GeForce RTX Ecosystem",
+                ImageUrl = "https://www.nvidia.com/content/dam/en-zz/Solutions/homepage/v2/geforce/geforce-ecosystem-og-image-1200x630.jpg",
                 TargetUrl = "/category/vga-card-man-hinh",
                 Placement = "HERO",
                 DisplayOrder = 1,
@@ -260,8 +260,8 @@ public partial class CatalogContextSeed(
             },
             new Banner
             {
-                Title = "High-End PC Hardware & Processors",
-                ImageUrl = "https://pcmarket.vn/media/banner/banner-ld-pc-premium_pcm.jpg",
+                Title = "AMD Ryzen 9000 Series Desktop Processors",
+                ImageUrl = "https://www.amd.com/content/dam/amd/en/images/products/processors/ryzen/2613900-amd-ryzen-9000-desktop-og.jpg",
                 TargetUrl = "/category/cpu-bo-vi-xu-ly",
                 Placement = "HERO",
                 DisplayOrder = 2,
@@ -269,17 +269,17 @@ public partial class CatalogContextSeed(
             },
             new Banner
             {
-                Title = "Top Gaming PC & Monitors",
-                ImageUrl = "https://pcmarket.vn/media/banner/top-cau-hinh-choi-gta-6-pcm_1.jpg",
-                TargetUrl = "/category/monitor-man-hinh",
+                Title = "Corsair Gaming Peripherals & Gear",
+                ImageUrl = "https://assets.corsair.com/image/upload/c_limit,w_3840,f_auto,q_auto/v1796570427/hp-main-gift-guide.png",
+                TargetUrl = "/category/keyboard",
                 Placement = "HERO",
                 DisplayOrder = 3,
                 Status = EntityStatus.Active
             },
             new Banner
             {
-                Title = "PC AI & Workstation",
-                ImageUrl = "https://pcmarket.vn/media/banner/PCAILocal_PCM.jpg",
+                Title = "High-Performance PC Hardware",
+                ImageUrl = "https://assets.corsair.com/image/upload/f_auto/q_auto/v1690325467/akamai/content/images/corsair-social-default-image.jpg",
                 TargetUrl = "/products",
                 Placement = "HERO",
                 DisplayOrder = 4,
