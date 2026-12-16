@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Cpu, Search, ShoppingCart, User, LogOut, LayoutGrid } from 'lucide-react';
+import { Cpu, Search, ShoppingCart, User, LogOut } from 'lucide-react';
 import { useCart } from '@/features/cart/hooks/useCart';
-import { useCategories } from '@/features/catalog/hooks/useCatalog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +12,6 @@ export const Navbar: React.FC = () => {
   const [searchParams] = useSearchParams();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const { openCart, totalCount } = useCart();
-  const { data: categories = [] } = useCategories();
   const { user, isAuthenticated, logout, isLoading } = useAuth();
 
   const urlQuery = searchParams.get('q') ?? '';
@@ -32,10 +30,6 @@ export const Navbar: React.FC = () => {
       navigate('/products');
     }
   };
-
-  const activeCategorySeo = location.pathname.startsWith('/category/')
-    ? decodeURIComponent(location.pathname.replace('/category/', '').split('/')[0] ?? '')
-    : searchParams.get('category') ?? '';
 
   // Simplified header for login & register pages: only brand logo & site title
   if (isAuthPage) {
@@ -169,41 +163,6 @@ export const Navbar: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Sub-Header Category Navigation */}
-      {categories.length > 0 && (
-        <div className="border-t border-slate-200/80 bg-white py-2">
-          <div className="container-custom flex items-center gap-2 overflow-x-auto scrollbar-none text-xs min-w-0">
-            <Link
-              to="/products"
-              className={`inline-flex items-center gap-1.5 h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all ${
-                location.pathname === '/products' && !activeCategorySeo
-                  ? 'bg-[#ff5636] text-white font-bold shadow-sm shadow-orange-500/20'
-                  : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Tất cả sản phẩm
-            </Link>
-            {categories.slice(0, 10).map((cat) => {
-              const isActive = activeCategorySeo.toLowerCase() === cat.seoName.toLowerCase();
-              return (
-                <Link
-                  key={cat.id}
-                  to={`/category/${cat.seoName}`}
-                  className={`inline-flex items-center h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all ${
-                    isActive
-                      ? 'bg-[#ff5636] text-white font-bold shadow-sm shadow-orange-500/20'
-                      : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
-                  }`}
-                >
-                  {cat.name}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </header>
   );
 };

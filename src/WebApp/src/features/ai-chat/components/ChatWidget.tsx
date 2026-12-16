@@ -27,7 +27,7 @@ const QUICK_PROMPTS: QuickPrompt[] = [
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'init-msg',
   sender: 'assistant',
-  text: 'Xin chào! 👋 Tôi là **Trợ lý AI của eShop PC**.\n\nTôi có thể giúp bạn tra cứu giá cả linh kiện máy tính có sẵn trong kho, kiểm tra tương thích và tư vấn cấu hình PC tối ưu nhất. Bạn đang cần tìm linh kiện gì hôm nay?',
+  text: 'Xin chào! 👋 Tôi là **Trợ lý AI của PC Part Market**.\n\nTôi có thể giúp bạn tra cứu giá cả linh kiện máy tính có sẵn trong kho, kiểm tra tương thích và tư vấn cấu hình PC tối ưu nhất. Bạn đang cần tìm linh kiện gì hôm nay?',
   timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
 };
 
@@ -237,8 +237,8 @@ export const ChatWidget: React.FC = () => {
           <button
             onClick={() => setIsOpen(true)}
             className="group relative w-14 h-14 rounded-2xl bg-[#ff5636] hover:bg-[#e03e1e] p-0.5 shadow-xl shadow-[#ff5636]/30 hover:scale-105 active:scale-95 transition-all duration-300"
-            title="Mở Trợ lý AI eShop"
-            aria-label="Mở Trợ lý AI eShop"
+            title="Mở Trợ lý AI PC Part Market"
+            aria-label="Mở Trợ lý AI PC Part Market"
           >
             <div className="w-full h-full rounded-[14px] flex items-center justify-center">
               <Bot className="w-7 h-7 text-white group-hover:scale-110 transition-transform duration-300" />
@@ -271,15 +271,12 @@ export const ChatWidget: React.FC = () => {
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  eShop AI Assistant
-                  <span className="text-[10px] font-medium bg-[#ff5636]/20 text-[#ff8c75] px-1.5 py-0.2 rounded border border-[#ff5636]/30">
-                    DeepSeek V4.1
-                  </span>
+                  Trợ lý AI PC Part Market
                 </div>
                 {!isMinimized && (
                   <div className="text-[10px] text-slate-300 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                    Sẵn sàng tư vấn linh kiện & tra giá DB
+                    Sẵn sàng tư vấn linh kiện & cấu hình PC
                   </div>
                 )}
               </div>
