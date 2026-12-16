@@ -15,12 +15,14 @@ public static class GetProductsHandler
         [Description("Filter by brand UUID")] Guid? brandId,
         [Description("Filter by category UUID")] Guid? categoryId,
         [Description("Sort order: name_asc, name_desc, price_asc, price_desc")] string? sortBy,
+        [Description("Minimum variant price")] long? minPrice,
+        [Description("Maximum variant price")] long? maxPrice,
         CancellationToken cancellationToken)
     {
         var pageSize = paginationRequest.PageSize;
         var pageIndex = paginationRequest.PageIndex;
         var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? "name_asc";
-        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort);
+        var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort, minPrice, maxPrice);
 
         var pagedData = await cache.GetOrCreateAsync(
             cacheKey,
@@ -41,6 +43,14 @@ public static class GetProductsHandler
                 if (categoryId.HasValue)
                 {
                     query = query.Where(p => p.CategoryId == categoryId.Value);
+                }
+                if (minPrice.HasValue)
+                {
+                    query = query.Where(p => p.Variants.Any(v => v.Status != EntityStatus.Deleted && v.Price >= minPrice.Value));
+                }
+                if (maxPrice.HasValue)
+                {
+                    query = query.Where(p => p.Variants.Any(v => v.Status != EntityStatus.Deleted && v.Price <= maxPrice.Value));
                 }
 
                 var totalItems = await query.LongCountAsync(cancel);
