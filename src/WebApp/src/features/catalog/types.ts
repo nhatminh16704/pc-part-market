@@ -63,7 +63,7 @@ export interface Product {
   images: ProductImage[];
 }
 
-export type ProductSortBy = '' | 'price_asc' | 'price_desc';
+export type ProductSortBy = '' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc';
 
 export interface ProductFilterParams {
   pageIndex?: number;
@@ -72,4 +72,6 @@ export interface ProductFilterParams {
   brandId?: string;
   categoryId?: string;
   sortBy?: ProductSortBy;
+  minPrice?: number;
+  maxPrice?: number;
 }

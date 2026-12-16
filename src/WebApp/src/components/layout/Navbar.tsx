@@ -1,30 +1,41 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Cpu, Search, ShoppingCart, User, LogOut } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Cpu, Search, ShoppingCart, User, LogOut, LayoutGrid } from 'lucide-react';
 import { useCart } from '@/features/cart/hooks/useCart';
 import { useCategories } from '@/features/catalog/hooks/useCatalog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-interface NavbarProps {
-  searchQuery?: string;
-  onSearchChange?: (query: string) => void;
-  selectedCategory?: string | null;
-  onSelectCategory?: (id: string | null) => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({
-  searchQuery = '',
-  onSearchChange,
-  selectedCategory = null,
-  onSelectCategory,
-}) => {
+export const Navbar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
   const { openCart, totalCount } = useCart();
   const { data: categories = [] } = useCategories();
   const { user, isAuthenticated, logout, isLoading } = useAuth();
+
+  const urlQuery = searchParams.get('q') ?? '';
+  const [localSearch, setLocalSearch] = useState(urlQuery);
+
+  useEffect(() => {
+    setLocalSearch(urlQuery);
+  }, [urlQuery]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = localSearch.trim();
+    if (trimmed) {
+      navigate(`/products?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate('/products');
+    }
+  };
+
+  const activeCategorySeo = location.pathname.startsWith('/category/')
+    ? decodeURIComponent(location.pathname.replace('/category/', '').split('/')[0] ?? '')
+    : searchParams.get('category') ?? '';
 
   // Simplified header for login & register pages: only brand logo & site title
   if (isAuthPage) {
@@ -33,7 +44,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="container-custom py-3.5 flex items-center justify-between min-w-0">
           <Link
             to="/"
-            onClick={() => onSelectCategory?.(null)}
             className="flex items-center gap-3 select-none shrink-0"
           >
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff5636] to-[#e63e1c] flex items-center justify-center shadow-md shadow-orange-500/20">
@@ -67,7 +77,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Brand Logo */}
         <Link
           to="/"
-          onClick={() => onSelectCategory?.(null)}
           className="flex items-center gap-3 select-none shrink-0"
         >
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff5636] to-[#e63e1c] flex items-center justify-center shadow-md shadow-orange-500/20">
@@ -84,24 +93,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         </Link>
 
         {/* Global Search Bar (TTGShop style with orange search button) */}
-        <div className="flex-1 min-w-0 max-w-xl hidden md:block">
+        <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-xl hidden md:block">
           <div className="relative flex items-center">
             <input
               type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange?.(e.target.value)}
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Bạn cần tìm linh kiện gì (CPU, VGA, RAM, Mainboard...)?"
               className="w-full h-10 pl-4 pr-12 rounded-full bg-slate-100/80 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ff5636] focus:border-[#ff5636] focus:bg-white transition-all shadow-inner"
             />
             <button
-              type="button"
+              type="submit"
               className="absolute right-1 w-8 h-8 rounded-full bg-[#ff5636] hover:bg-[#e63e1c] text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer"
               title="Tìm kiếm"
             >
               <Search className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </form>
 
         {/* Actions */}
         <div className="flex items-center gap-2.5">
@@ -161,35 +170,37 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Sub-Header Category Pills */}
+      {/* Sub-Header Category Navigation */}
       {categories.length > 0 && (
         <div className="border-t border-slate-200/80 bg-white py-2">
           <div className="container-custom flex items-center gap-2 overflow-x-auto scrollbar-none text-xs min-w-0">
-            <button
-              type="button"
-              onClick={() => onSelectCategory?.(null)}
-              className={`h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all cursor-pointer ${
-                selectedCategory === null
+            <Link
+              to="/products"
+              className={`inline-flex items-center gap-1.5 h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all ${
+                location.pathname === '/products' && !activeCategorySeo
                   ? 'bg-[#ff5636] text-white font-bold shadow-sm shadow-orange-500/20'
                   : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
               }`}
             >
-              Tất cả linh kiện
-            </button>
-            {categories.slice(0, 10).map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => onSelectCategory?.(cat.id)}
-                className={`h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all cursor-pointer ${
-                  selectedCategory === cat.id
-                    ? 'bg-[#ff5636] text-white font-bold shadow-sm shadow-orange-500/20'
-                    : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Tất cả sản phẩm
+            </Link>
+            {categories.slice(0, 10).map((cat) => {
+              const isActive = activeCategorySeo.toLowerCase() === cat.seoName.toLowerCase();
+              return (
+                <Link
+                  key={cat.id}
+                  to={`/category/${cat.seoName}`}
+                  className={`inline-flex items-center h-7 px-3.5 text-xs font-medium rounded-full whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-[#ff5636] text-white font-bold shadow-sm shadow-orange-500/20'
+                      : 'bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
+                  }`}
+                >
+                  {cat.name}
+                </Link>
+              );
+            })}
           </div>
         </div>
       )}

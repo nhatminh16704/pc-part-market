@@ -1,126 +1,48 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Hero } from '@/features/catalog/components/Hero';
-import { CategoryGrid } from '@/features/catalog/components/CategoryGrid';
 import { BrandBar } from '@/features/catalog/components/BrandBar';
-import { ProductSection } from '@/features/catalog/components/ProductSection';
-import { useProducts, useBrands, useCategories } from '@/features/catalog/hooks/useCatalog';
-import type { ProductSortBy } from '@/features/catalog/types';
+import { CategorySliderSection } from '@/features/catalog/components/CategorySliderSection';
+import { useBrands, useCategories } from '@/features/catalog/hooks/useCatalog';
 
 export const Home: React.FC = () => {
-  // Filter States (matching API GET /api/catalog/products)
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<ProductSortBy>('');
-  const [currentPage, setCurrentPage] = useState<number>(0);
-  const pageSize = 12;
-
-  // TanStack Query Hooks
-  const { data: brands = [] } = useBrands(selectedCategory || undefined);
-  const { data: categories = [] } = useCategories();
-  const {
-    data: productsData,
-    isLoading,
-  } = useProducts({
-    pageIndex: currentPage,
-    pageSize,
-    name: searchQuery,
-    brandId: selectedBrand || undefined,
-    categoryId: selectedCategory || undefined,
-    sortBy: sortBy || undefined,
-  });
-
-  const products = productsData?.data || [];
-  const totalCount = productsData?.count || 0;
-
-  // Handlers
-  const handleSelectCategory = (id: string | null) => {
-    setSelectedCategory(id);
-    setSelectedBrand(null);
-    setCurrentPage(0);
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSelectBrand = (id: string | null) => {
-    setSelectedBrand(id);
-    setCurrentPage(0);
-  };
-
-  const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
-    setCurrentPage(0);
-  };
-
-  const handleClearAllFilters = () => {
-    setSelectedCategory(null);
-    setSelectedBrand(null);
-    setSearchQuery('');
-    setSortBy('');
-    setCurrentPage(0);
-  };
-
-  const handleSortChange = (nextSort: ProductSortBy) => {
-    setSortBy(nextSort);
-    setCurrentPage(0);
-  };
-
-  const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
-    const elem = document.getElementById('products-section');
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+  const navigate = useNavigate();
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  const { data: brands = [] } = useBrands();
 
   return (
-    <div className="w-full min-w-0 max-w-full">
-      {/* Hero Showcase */}
-      <Hero
-        onExploreClick={() => {
-          const elem = document.getElementById('products-section');
-          if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
+    <div className="w-full min-w-0 max-w-full pb-14">
+      {/* TTGShop-style Category Sidebar + Hero Banner Carousel + Policy Strip */}
+      <Hero categories={categories} />
 
-      {/* Categories Grid */}
-      <CategoryGrid
-        categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={handleSelectCategory}
-      />
-
-      {/* Brands Ticker */}
+      {/* Featured Brands */}
       {brands.length > 0 && (
         <BrandBar
           brands={brands}
-          selectedBrand={selectedBrand}
-          onSelectBrand={handleSelectBrand}
+          selectedBrand={null}
+          onSelectBrand={(brandId) => {
+            if (brandId) {
+              navigate(`/products?brandId=${encodeURIComponent(brandId)}`);
+            }
+          }}
         />
       )}
 
-      {/* Catalog Products Grid */}
-      <ProductSection
-        products={products}
-        totalCount={totalCount}
-        currentPage={currentPage}
-        pageSize={pageSize}
-        isLoading={isLoading}
-        categories={categories}
-        brands={brands}
-        selectedCategory={selectedCategory}
-        selectedBrand={selectedBrand}
-        searchQuery={searchQuery}
-        sortBy={sortBy}
-        onPageChange={handlePageChange}
-        onSelectCategory={handleSelectCategory}
-        onSelectBrand={handleSelectBrand}
-        onSearchChange={handleSearchChange}
-        onSortChange={handleSortChange}
-        onClearAllFilters={handleClearAllFilters}
-      />
+      {/* Category Product Sliders */}
+      {categoriesLoading ? (
+        <div className="container-custom mt-8 space-y-6">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white border border-slate-200 rounded-2xl p-5 h-72 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : (
+        categories.map((category) => (
+          <CategorySliderSection key={category.id} category={category} />
+        ))
+      )}
     </div>
   );
 };
