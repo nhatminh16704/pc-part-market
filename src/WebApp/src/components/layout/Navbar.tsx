@@ -17,6 +17,13 @@ export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout, isLoading } = useAuth();
 
   const urlQuery = searchParams.get('q') ?? '';
+  const activeCategorySeo = location.pathname.startsWith('/category/')
+    ? decodeURIComponent(location.pathname.replace('/category/', '').split('/')[0] ?? '')
+    : searchParams.get('category') ?? '';
+  const activeCategory = categories.find(
+    (c) => c.seoName.toLowerCase() === activeCategorySeo.toLowerCase(),
+  );
+
   const [localSearch, setLocalSearch] = useState(urlQuery);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
   const catMenuRef = useRef<HTMLDivElement>(null);
@@ -42,10 +49,11 @@ export const Navbar: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = localSearch.trim();
+    const basePath = activeCategory ? `/category/${activeCategory.seoName}` : '/products';
     if (trimmed) {
-      navigate(`/products?q=${encodeURIComponent(trimmed)}`);
+      navigate(`${basePath}?q=${encodeURIComponent(trimmed)}`);
     } else {
-      navigate('/products');
+      navigate(basePath);
     }
   };
 
@@ -104,57 +112,71 @@ export const Navbar: React.FC = () => {
           </div>
         </Link>
 
-        {/* Category Dropdown Button */}
-        <div ref={catMenuRef} className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setCatMenuOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 h-10 px-3.5 rounded-xl bg-[#ff5636] hover:bg-[#e63e1c] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+        {/* Unified Category Dropdown + Search Bar */}
+        <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-2xl hidden md:block">
+          <div
+            ref={catMenuRef}
+            className="relative flex items-center h-10 rounded-full bg-slate-100/80 border border-slate-200 focus-within:ring-2 focus-within:ring-[#ff5636] focus-within:border-[#ff5636] focus-within:bg-white transition-all shadow-inner"
           >
-            <LayoutGrid className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Danh mục sản phẩm</span>
-            <span className="sm:hidden">Danh mục</span>
-            <ChevronDown className={`w-4 h-4 transition-transform ${catMenuOpen ? 'rotate-180' : ''}`} />
-          </button>
+            {/* Integrated Category Dropdown */}
+            <button
+              type="button"
+              onClick={() => setCatMenuOpen((prev) => !prev)}
+              className="h-full pl-3.5 pr-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#ff5636] border-r border-slate-200 rounded-l-full shrink-0 transition-colors cursor-pointer"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-[#ff5636] shrink-0" />
+              <span className="max-w-[130px] truncate">
+                {activeCategory ? activeCategory.name : 'Danh mục sản phẩm'}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${catMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
 
-          {catMenuOpen && (
-            <div className="absolute left-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-50 overflow-hidden">
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                {categories.map((cat) => (
+            {catMenuOpen && (
+              <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-50 overflow-hidden">
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                   <Link
-                    key={cat.id}
-                    to={`/category/${cat.seoName}`}
+                    to={localSearch.trim() ? `/products?q=${encodeURIComponent(localSearch.trim())}` : '/products'}
                     onClick={() => setCatMenuOpen(false)}
-                    className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-[#ff5636] transition-colors"
+                    className={`flex items-center justify-between px-4 py-2.5 text-sm font-semibold transition-colors ${
+                      !activeCategory
+                        ? 'bg-orange-50 text-[#ff5636]'
+                        : 'text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
+                    }`}
                   >
-                    <span className="truncate">{cat.name}</span>
+                    <span>Tất cả danh mục</span>
                     <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
                   </Link>
-                ))}
+                  {categories.map((cat) => {
+                    const isSelected = activeCategory?.id === cat.id;
+                    const target = localSearch.trim()
+                      ? `/category/${cat.seoName}?q=${encodeURIComponent(localSearch.trim())}`
+                      : `/category/${cat.seoName}`;
+                    return (
+                      <Link
+                        key={cat.id}
+                        to={target}
+                        onClick={() => setCatMenuOpen(false)}
+                        className={`flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors ${
+                          isSelected
+                            ? 'bg-orange-50 text-[#ff5636] font-bold'
+                            : 'text-slate-700 hover:bg-orange-50 hover:text-[#ff5636]'
+                        }`}
+                      >
+                        <span className="truncate">{cat.name}</span>
+                        <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="border-t border-slate-100 pt-1">
-                <Link
-                  to="/products"
-                  onClick={() => setCatMenuOpen(false)}
-                  className="flex items-center justify-between px-4 py-2 text-sm font-bold text-[#ff5636] hover:bg-orange-50 transition-colors"
-                >
-                  <span>Tất cả sản phẩm</span>
-                  <ChevronRight className="w-4 h-4 shrink-0" />
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
 
-        {/* Global Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-xl hidden md:block">
-          <div className="relative flex items-center">
             <input
               type="text"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Tìm kiếm sản phẩm ..."
-              className="w-full h-10 pl-4 pr-12 rounded-full bg-slate-100/80 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ff5636] focus:border-[#ff5636] focus:bg-white transition-all shadow-inner"
+              className="flex-1 min-w-0 h-full pl-3.5 pr-12 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
             <button
               type="submit"
