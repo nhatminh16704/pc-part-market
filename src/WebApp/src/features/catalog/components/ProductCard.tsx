@@ -6,7 +6,6 @@ import { formatVND } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/features/cart/hooks/useCart';
-import { parseSpecifications } from '@/utils/specs';
 
 interface ProductCardProps {
   product: ProductListItem;
@@ -68,27 +67,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <h4 className="text-[14px] font-bold leading-snug mb-2.5 line-clamp-2 min-h-[2.8em] text-slate-900 group-hover:text-[#ff5636] transition-colors">
             {product.name}
           </h4>
-
-          {/* Key Specs chips */}
-          {(() => {
-            const specs = parseSpecifications(product.specifications);
-            const entries = Object.entries(specs);
-            if (entries.length === 0) return null;
-            return (
-              <div className="flex flex-wrap gap-1 mb-3">
-                {entries.slice(0, 2).map(([key, val]) => (
-                  <Badge
-                    key={key}
-                    variant="outline"
-                    className="bg-slate-50 border-slate-200 text-[10px] font-normal px-1.5 py-0.5 rounded text-slate-600"
-                  >
-                    <span className="text-slate-400 mr-1">{key}:</span>
-                    <strong className="text-slate-800 font-semibold">{val}</strong>
-                  </Badge>
-                ))}
-              </div>
-            );
-          })()}
         </div>
 
         {/* Footer: Price & Add To Cart */}

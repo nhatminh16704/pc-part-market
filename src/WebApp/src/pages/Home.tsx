@@ -5,22 +5,25 @@ import { BrandBar } from '@/features/catalog/components/BrandBar';
 import { CategorySliderSection } from '@/features/catalog/components/CategorySliderSection';
 import { useBrands, useCategories } from '@/features/catalog/hooks/useCatalog';
 
-// Priority order: popular core PC parts & newly seeded gaming gear first
+// Priority order: popular core PC parts, monitors (#3), & newly seeded gaming gear first
 const CATEGORY_PRIORITY: string[] = [
   'vga-card-man-hinh',
   'cpu-bo-vi-xu-ly',
+  'monitor-man-hinh',
   'mainboard-bo-mach-chu',
   'ram-bo-nho-trong',
   'o-cung-ssd',
   'keyboard',
   'mouse',
   'headset',
-  'monitor-man-hinh',
-  'psu-nguon-may-tinh',
-  'tan-nhiet-cooling',
   'case-vo-may-tinh',
-  'o-cung-hdd',
 ];
+
+const HIDDEN_HOMEPAGE_CATEGORIES = new Set([
+  'o-cung-hdd',
+  'tan-nhiet-cooling',
+  'psu-nguon-may-tinh',
+]);
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -37,6 +40,11 @@ export const Home: React.FC = () => {
       return a.name.localeCompare(b.name, 'vi');
     });
   }, [categories]);
+
+  const homepageSliderCategories = useMemo(
+    () => orderedCategories.filter((c) => !HIDDEN_HOMEPAGE_CATEGORIES.has(c.seoName.toLowerCase())),
+    [orderedCategories],
+  );
 
   return (
     <div className="w-full min-w-0 max-w-full pb-14">
@@ -67,7 +75,7 @@ export const Home: React.FC = () => {
           ))}
         </div>
       ) : (
-        orderedCategories.map((category) => (
+        homepageSliderCategories.map((category) => (
           <CategorySliderSection key={category.id} category={category} />
         ))
       )}
