@@ -85,6 +85,11 @@ export const CatalogPage: React.FC = () => {
   }, [minPriceParam, maxPriceParam]);
 
   const { data: brands = [] } = useBrands(activeCategory?.id);
+  const visibleBrands = useMemo(() => {
+    const isVga = Boolean(activeCategory?.seoName.toLowerCase().includes('vga'));
+    if (!isVga) return brands;
+    return brands.filter((b) => !['amd', 'nvidia'].includes(b.seoName.toLowerCase()));
+  }, [brands, activeCategory]);
 
   const { data: productsData, isLoading, isFetching } = useProducts({
     pageIndex,
@@ -278,13 +283,13 @@ export const CatalogPage: React.FC = () => {
       )}
 
       {/* Brand Filter */}
-      {brands.length > 0 && (
+      {visibleBrands.length > 0 && (
         <div className="pt-4 border-t border-slate-100">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
             Thương hiệu
           </h3>
           <div className="flex flex-wrap gap-1.5">
-            {brands.map((b) => {
+            {visibleBrands.map((b) => {
               const isSelected = brandId === b.id;
               return (
                 <button
