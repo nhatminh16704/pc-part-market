@@ -1,11 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using eShop.Catalog.API.Common;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace eShop.Catalog.API.Infrastructure;
 
 public partial class CatalogContextSeed(
     IWebHostEnvironment env,
     IOptions<CatalogOptions> settings,
+    HybridCache cache,
     ILogger<CatalogContextSeed> logger) : IDbSeeder<CatalogContext>
 {
     private sealed class GearCatalogSeedRoot
@@ -417,6 +420,11 @@ public partial class CatalogContextSeed(
         }
 
         await context.SaveChangesAsync();
+        await cache.RemoveByTagAsync([
+            CatalogCachePolicies.CategoriesTag,
+            CatalogCachePolicies.BrandsTag,
+            CatalogCachePolicies.ProductsTag
+        ]);
         logger.LogInformation("Successfully seeded gear catalog (Keyboard, Mouse, Headset): {ProductCount} products.", seed.Products.Count);
     }
 
