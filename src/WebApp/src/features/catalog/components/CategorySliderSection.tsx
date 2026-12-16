@@ -22,14 +22,19 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
   const products = data?.data ?? [];
   const totalCount = data?.count ?? 0;
 
-  const scrollTrack = useCallback((direction: 'prev' | 'next') => {
+  const scrollTrack = useCallback((direction: 'prev' | 'next', cardsCount = 1) => {
     const el = trackRef.current;
     if (!el) return;
 
     const maxScroll = el.scrollWidth - el.clientWidth;
     if (maxScroll <= 8) return;
 
-    const distance = Math.max(el.clientWidth * 0.75, 280);
+    const firstCard = el.firstElementChild as HTMLElement | null;
+    const style = window.getComputedStyle(el);
+    const gap = parseFloat(style.columnGap || style.gap || '16') || 16;
+    const singleCardStep = firstCard ? firstCard.offsetWidth + gap : 260;
+    const distance = singleCardStep * cardsCount;
+
     if (direction === 'next') {
       if (el.scrollLeft >= maxScroll - 8) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
@@ -48,8 +53,8 @@ export const CategorySliderSection: React.FC<CategorySliderSectionProps> = ({ ca
   useEffect(() => {
     if (isLoading || products.length <= 1 || isPaused) return;
     const timer = window.setInterval(() => {
-      scrollTrack('next');
-    }, 4000);
+      scrollTrack('next', 1);
+    }, 3500);
     return () => window.clearInterval(timer);
   }, [isLoading, products.length, isPaused, scrollTrack]);
 
