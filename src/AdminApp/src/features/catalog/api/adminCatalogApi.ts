@@ -58,6 +58,29 @@ export interface SaveBrandPayload {
   status?: string;
 }
 
+export interface Banner {
+  id: string;
+  title: string;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  targetUrl?: string | null;
+  placement: string;
+  displayOrder: number;
+  status: string;
+  startAt?: string | null;
+  endAt?: string | null;
+}
+
+export interface SaveBannerPayload {
+  title: string;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  targetUrl?: string | null;
+  placement: string;
+  displayOrder: number;
+  status?: string;
+}
+
 export interface CreateProductPayload {
   name: string;
   seoName: string;
@@ -228,6 +251,24 @@ export const adminCatalogApi = {
 
   deleteProductImage: async (productId: string, imageId: string): Promise<void> => {
     await apiClient.delete(`/admin/catalog/products/${productId}/images/${imageId}`);
+  },
+
+  getBanners: async (): Promise<Banner[]> => {
+    const response = await apiClient.get<Banner[]>('/admin/catalog/banners');
+    return response.data;
+  },
+
+  createBanner: async (payload: SaveBannerPayload): Promise<Banner> => {
+    const response = await apiClient.post<Banner>('/admin/catalog/banners', payload);
+    return response.data;
+  },
+
+  updateBanner: async (id: string, payload: SaveBannerPayload): Promise<void> => {
+    await apiClient.put(`/admin/catalog/banners/${id}`, payload);
+  },
+
+  deleteBanner: async (id: string): Promise<void> => {
+    await apiClient.delete(`/admin/catalog/banners/${id}`);
   },
 };
 
