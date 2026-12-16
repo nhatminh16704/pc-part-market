@@ -251,8 +251,8 @@ public partial class CatalogContextSeed(
         context.Banners.AddRange(
             new Banner
             {
-                Title = "Gaming PC & Flagship Graphics Cards",
-                ImageUrl = "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1600&q=85",
+                Title = "PC Premium Flagship Gaming",
+                ImageUrl = "https://ttgshop.vn/media/lib/20-07-2026/slide_pc_premium.jpg",
                 TargetUrl = "/category/vga-card-man-hinh",
                 Placement = "HERO",
                 DisplayOrder = 1,
@@ -260,8 +260,8 @@ public partial class CatalogContextSeed(
             },
             new Banner
             {
-                Title = "High-Performance Desktop Processors",
-                ImageUrl = "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1600&q=85",
+                Title = "High-End PC Hardware & Processors",
+                ImageUrl = "https://pcmarket.vn/media/banner/banner-ld-pc-premium_pcm.jpg",
                 TargetUrl = "/category/cpu-bo-vi-xu-ly",
                 Placement = "HERO",
                 DisplayOrder = 2,
@@ -269,8 +269,8 @@ public partial class CatalogContextSeed(
             },
             new Banner
             {
-                Title = "Custom Gaming Setup & Monitors",
-                ImageUrl = "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1600&q=85",
+                Title = "Top Gaming PC & Monitors",
+                ImageUrl = "https://pcmarket.vn/media/banner/top-cau-hinh-choi-gta-6-pcm_1.jpg",
                 TargetUrl = "/category/monitor-man-hinh",
                 Placement = "HERO",
                 DisplayOrder = 3,
@@ -278,9 +278,9 @@ public partial class CatalogContextSeed(
             },
             new Banner
             {
-                Title = "Mechanical Keyboards & Gaming Gear",
-                ImageUrl = "https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=1600&q=85",
-                TargetUrl = "/category/keyboard",
+                Title = "PC AI & Workstation",
+                ImageUrl = "https://pcmarket.vn/media/banner/PCAILocal_PCM.jpg",
+                TargetUrl = "/products",
                 Placement = "HERO",
                 DisplayOrder = 4,
                 Status = EntityStatus.Active

@@ -30,9 +30,8 @@ interface HeroProps {
 const FALLBACK_BANNERS: Banner[] = [
   {
     id: 'fallback-1',
-    title: 'Gaming PC & Flagship Graphics Cards',
-    imageUrl:
-      'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1600&q=85',
+    title: 'PC Premium Flagship Gaming',
+    imageUrl: 'https://ttgshop.vn/media/lib/20-07-2026/slide_pc_premium.jpg',
     targetUrl: '/category/vga-card-man-hinh',
     placement: 'HERO',
     displayOrder: 1,
@@ -40,9 +39,8 @@ const FALLBACK_BANNERS: Banner[] = [
   },
   {
     id: 'fallback-2',
-    title: 'High-Performance Desktop Processors',
-    imageUrl:
-      'https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1600&q=85',
+    title: 'High-End PC Hardware & Processors',
+    imageUrl: 'https://pcmarket.vn/media/banner/banner-ld-pc-premium_pcm.jpg',
     targetUrl: '/category/cpu-bo-vi-xu-ly',
     placement: 'HERO',
     displayOrder: 2,
@@ -50,9 +48,8 @@ const FALLBACK_BANNERS: Banner[] = [
   },
   {
     id: 'fallback-3',
-    title: 'Custom Gaming Setup & Monitors',
-    imageUrl:
-      'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1600&q=85',
+    title: 'Top Gaming PC & Monitors',
+    imageUrl: 'https://pcmarket.vn/media/banner/top-cau-hinh-choi-gta-6-pcm_1.jpg',
     targetUrl: '/category/monitor-man-hinh',
     placement: 'HERO',
     displayOrder: 3,
@@ -60,10 +57,9 @@ const FALLBACK_BANNERS: Banner[] = [
   },
   {
     id: 'fallback-4',
-    title: 'Mechanical Keyboards & Gaming Gear',
-    imageUrl:
-      'https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?auto=format&fit=crop&w=1600&q=85',
-    targetUrl: '/category/keyboard',
+    title: 'PC AI & Workstation',
+    imageUrl: 'https://pcmarket.vn/media/banner/PCAILocal_PCM.jpg',
+    targetUrl: '/products',
     placement: 'HERO',
     displayOrder: 4,
     status: 'ACTIVE',
