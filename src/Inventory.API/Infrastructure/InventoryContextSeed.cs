@@ -21,35 +21,83 @@ public sealed class InventoryContextSeed(
         {
             var hasAnyMovements = await context.StockMovements.AnyAsync();
             var allZero = !hasAnyMovements && await context.StockItems.AllAsync(s => s.QuantityOnHand == 0 && s.ReservedQuantity == 0);
-            if (!allZero)
+            if (allZero)
             {
-                return;
+                var existingItems = await context.StockItems.OrderBy(s => s.VariantId).ToListAsync();
+                for (var i = 0; i < existingItems.Count; i++)
+                {
+                    var item = existingItems[i];
+                    var qty = GetVariedQuantity(item.VariantId, i);
+                    item.QuantityOnHand = qty;
+                    item.UpdatedAt = now;
+
+                    if (qty > 0)
+                    {
+                        context.StockMovements.Add(new StockMovement
+                        {
+                            VariantId = item.VariantId,
+                            Type = StockMovementType.Inbound,
+                            QuantityDelta = qty,
+                            BalanceAfter = qty,
+                            Note = "Initial varied stock seed",
+                            CreatedAt = now
+                        });
+                    }
+                }
+
+                await context.SaveChangesAsync();
+                logger.LogInformation("Populated {Count} existing StockItems with varied quantities.", existingItems.Count);
             }
 
-            var existingItems = await context.StockItems.OrderBy(s => s.VariantId).ToListAsync();
-            for (var i = 0; i < existingItems.Count; i++)
+            // Sync any newly added catalog variants (e.g., gear catalog seed) that do not have StockItems yet
+            try
             {
-                var item = existingItems[i];
-                var qty = GetVariedQuantity(item.VariantId, i);
-                item.QuantityOnHand = qty;
-                item.UpdatedAt = now;
-
-                if (qty > 0)
+                var syncClient = httpClientFactory.CreateClient("catalog-api");
+                var allVariants = await syncClient.GetFromJsonAsync<List<VariantSyncDto>>("/api/v1/catalog/variants/sync");
+                if (allVariants is { Count: > 0 })
                 {
-                    context.StockMovements.Add(new StockMovement
+                    var existingIds = (await context.StockItems.AsNoTracking().Select(s => s.VariantId).ToListAsync()).ToHashSet();
+                    var missing = allVariants.Where(v => !existingIds.Contains(v.VariantId)).ToList();
+                    if (missing.Count > 0)
                     {
-                        VariantId = item.VariantId,
-                        Type = StockMovementType.Inbound,
-                        QuantityDelta = qty,
-                        BalanceAfter = qty,
-                        Note = "Initial varied stock seed",
-                        CreatedAt = now
-                    });
+                        for (var i = 0; i < missing.Count; i++)
+                        {
+                            var v = missing[i];
+                            var qty = GetVariedQuantity(v.VariantId, i);
+                            context.StockItems.Add(new StockItem
+                            {
+                                VariantId = v.VariantId,
+                                Sku = v.Sku,
+                                QuantityOnHand = qty,
+                                ReservedQuantity = 0,
+                                MinThreshold = 5,
+                                UpdatedAt = now
+                            });
+
+                            if (qty > 0)
+                            {
+                                context.StockMovements.Add(new StockMovement
+                                {
+                                    VariantId = v.VariantId,
+                                    Type = StockMovementType.Inbound,
+                                    QuantityDelta = qty,
+                                    BalanceAfter = qty,
+                                    Note = "Initial stock seed for new catalog variants",
+                                    CreatedAt = now
+                                });
+                            }
+                        }
+
+                        await context.SaveChangesAsync();
+                        logger.LogInformation("Synced {Count} missing StockItems from Catalog.", missing.Count);
+                    }
                 }
             }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Skipped syncing missing variants from catalog-api during startup.");
+            }
 
-            await context.SaveChangesAsync();
-            logger.LogInformation("Populated {Count} existing StockItems with varied quantities.", existingItems.Count);
             return;
         }
 
