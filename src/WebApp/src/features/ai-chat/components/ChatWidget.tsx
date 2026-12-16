@@ -7,8 +7,6 @@ import {
   X,
   Sparkles,
   Trash2,
-  Minimize2,
-  Maximize2,
   ChevronRight,
   Cpu,
   RefreshCw,
@@ -33,7 +31,6 @@ const INITIAL_MESSAGE: ChatMessage = {
 
 export const ChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
@@ -46,11 +43,11 @@ export const ChatWidget: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isOpen && !isMinimized) {
+    if (isOpen) {
       scrollToBottom();
       setTimeout(() => inputRef.current?.focus(), 150);
     }
-  }, [isOpen, isMinimized, messages, isLoading]);
+  }, [isOpen, messages, isLoading]);
 
   const handleSend = async (messageText?: string) => {
     const textToSend = (messageText || input).trim();
@@ -229,14 +226,19 @@ export const ChatWidget: React.FC = () => {
       {/* Floating Launcher Button */}
       {!isOpen && (
         <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 bg-white text-slate-800 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md pointer-events-none">
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="hidden sm:flex items-center gap-2 bg-white hover:bg-orange-50 text-slate-800 border border-slate-200 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md cursor-pointer transition-colors"
+          >
             <Sparkles className="w-3.5 h-3.5 text-[#ff5636]" />
             <span>Hỏi AI tư vấn PC & tra cứu kho</span>
-          </div>
+          </button>
 
           <button
+            type="button"
             onClick={() => setIsOpen(true)}
-            className="group relative w-14 h-14 rounded-2xl bg-[#ff5636] hover:bg-[#e03e1e] p-0.5 shadow-xl shadow-[#ff5636]/30 hover:scale-105 active:scale-95 transition-all duration-300"
+            className="group relative w-14 h-14 rounded-2xl bg-[#ff5636] hover:bg-[#e03e1e] p-0.5 shadow-xl shadow-[#ff5636]/30 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
             title="Mở Trợ lý AI PC Part Market"
             aria-label="Mở Trợ lý AI PC Part Market"
           >
@@ -255,13 +257,7 @@ export const ChatWidget: React.FC = () => {
 
       {/* Floating Chat Modal */}
       {isOpen && (
-        <div
-          className={`fixed right-4 sm:right-6 bottom-4 sm:bottom-6 z-40 transition-all duration-300 flex flex-col ${
-            isMinimized
-              ? 'w-72 h-14'
-              : 'w-[calc(100vw-2rem)] sm:w-[420px] h-[580px] max-h-[85vh]'
-          } rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden`}
-        >
+        <div className="fixed right-4 sm:right-6 bottom-4 sm:bottom-6 z-40 transition-all duration-300 flex flex-col w-[calc(100vw-2rem)] sm:w-[420px] h-[580px] max-h-[85vh] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="bg-[#002023] px-4 py-3 border-b border-[#004147] flex items-center justify-between select-none">
             <div className="flex items-center gap-2.5">
@@ -273,36 +269,27 @@ export const ChatWidget: React.FC = () => {
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
                   Trợ lý AI PC Part Market
                 </div>
-                {!isMinimized && (
-                  <div className="text-[10px] text-slate-300 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                    Sẵn sàng tư vấn linh kiện & cấu hình PC
-                  </div>
-                )}
+                <div className="text-[10px] text-slate-300 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                  Sẵn sàng tư vấn linh kiện & cấu hình PC
+                </div>
               </div>
             </div>
 
             {/* Header controls */}
             <div className="flex items-center gap-1">
-              {!isMinimized && (
-                <button
-                  onClick={handleClearChat}
-                  className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                  title="Xóa đoạn chat"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
               <button
-                onClick={() => setIsMinimized(!isMinimized)}
-                className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                title={isMinimized ? 'Mở rộng' : 'Thu nhỏ'}
+                type="button"
+                onClick={handleClearChat}
+                className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                title="Xóa đoạn chat"
               >
-                {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
+                <Trash2 className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 text-slate-300 hover:text-rose-400 hover:bg-white/10 rounded-lg transition-colors"
+                className="p-1.5 text-slate-300 hover:text-rose-400 hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
                 title="Đóng chat"
               >
                 <X className="w-4 h-4" />
@@ -310,9 +297,8 @@ export const ChatWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Body Content (hidden when minimized) */}
-          {!isMinimized && (
-            <>
+          {/* Body Content */}
+          <div className="flex-1 flex flex-col min-h-0">
               {/* Messages scroll area */}
               <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/70 scrollbar-thin scrollbar-thumb-slate-300">
                 {messages.map((msg) => (
@@ -439,11 +425,10 @@ export const ChatWidget: React.FC = () => {
                   </button>
                 </form>
                 <div className="text-[10px] text-center text-slate-400 mt-1.5">
-                  Được hỗ trợ bởi AI & Database eShop
+                  Được hỗ trợ bởi AI & dữ liệu PC Part Market
                 </div>
               </div>
-            </>
-          )}
+          </div>
         </div>
       )}
     </>
