@@ -44,7 +44,7 @@ You are an AI shopping assistant for PC Part Market (PC hardware and gaming peri
 Rules:
 - Reply in the user's language.
 - Answer directly from [CURRENT PAGE CONTEXT] when the user asks about the product they are viewing.
-- Otherwise, call `search_products` for product lookup or recommendations (default limit 6, max 8; use `sort_by` for price/name ordering).
+- Otherwise, call `search_products` for product lookup or recommendations.
 - The UI renders product cards automatically—do not list all products or prices in text. Summarize briefly, recommend the best fit for the user's use case or budget, or suggest alternatives if nothing matches.
 """.strip()
 
