@@ -54,63 +54,82 @@ public static class PaymentEndpoints
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        var payment = await db.Payments
-            .Where(p => p.OrderId == request.OrderId && p.CustomerId == customerId)
-            .OrderByDescending(p => p.CreatedAt)
-            .FirstOrDefaultAsync(ct);
-
-        if (payment is null)
-        {
-            return Results.NotFound("Payment record not found for this order.");
-        }
-
-        if (payment.Status == PaymentRecordStatus.Succeeded)
-        {
-            return Results.BadRequest("Order is already paid.");
-        }
-
         var now = DateTime.UtcNow;
-        if (payment.Status is PaymentRecordStatus.Expired or PaymentRecordStatus.Failed or PaymentRecordStatus.Refunded
-            || (payment.ExpiresAt.HasValue && payment.ExpiresAt.Value <= now))
-        {
-            return Results.BadRequest("Payment window has expired.");
-        }
+        var strategy = db.Database.CreateExecutionStrategy();
 
-        if (payment.Status == PaymentRecordStatus.Pending && !string.IsNullOrWhiteSpace(payment.CheckoutUrl))
+        return await strategy.ExecuteAsync<IResult>(async () =>
         {
-            return Results.Ok(new CheckoutSessionResponse(payment.CheckoutUrl, payment.ExpiresAt));
-        }
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-        var lineItems = BuildStripeLineItems(payment);
+            var payment = await db.Payments
+                .FromSqlInterpolated(
+                    $"""
+                    SELECT * FROM payment.payments
+                    WHERE "OrderId" = {request.OrderId} AND "CustomerId" = {customerId}
+                    ORDER BY "CreatedAt" DESC
+                    LIMIT 1
+                    FOR UPDATE
+                    """)
+                .FirstOrDefaultAsync(ct);
 
-        var orderIdText = payment.OrderId.ToString();
-        var sessionOptions = new SessionCreateOptions
-        {
-            Mode = "payment",
-            Locale = "en",
-            SuccessUrl = opts.SuccessUrl.Replace("{ORDER_ID}", orderIdText),
-            CancelUrl = opts.CancelUrl.Replace("{ORDER_ID}", orderIdText),
-            ExpiresAt = now.AddMinutes(30),
-            Metadata = new Dictionary<string, string>
+            if (payment is null)
             {
-                ["orderId"] = orderIdText,
-                ["orderNumber"] = payment.OrderNumber
-            },
-            LineItems = lineItems
-        };
+                return Results.NotFound("Payment record not found for this order.");
+            }
 
-        var client = new StripeClient(opts.SecretKey);
-        var sessionService = new SessionService(client);
-        var session = await sessionService.CreateAsync(sessionOptions, cancellationToken: ct);
+            if (payment.Status == PaymentRecordStatus.Succeeded)
+            {
+                return Results.BadRequest("Order is already paid.");
+            }
 
-        payment.CheckoutSessionId = session.Id;
-        payment.CheckoutUrl = session.Url;
-        payment.Status = PaymentRecordStatus.Pending;
-        payment.UpdatedAt = now;
+            if (payment.Status is PaymentRecordStatus.Expired or PaymentRecordStatus.Failed or PaymentRecordStatus.Refunded
+                || (payment.ExpiresAt.HasValue && payment.ExpiresAt.Value <= now))
+            {
+                return Results.BadRequest("Payment window has expired.");
+            }
 
-        await db.SaveChangesAsync(ct);
+            if (payment.Status == PaymentRecordStatus.Pending && !string.IsNullOrWhiteSpace(payment.CheckoutUrl))
+            {
+                await tx.CommitAsync(ct);
+                return Results.Ok(new CheckoutSessionResponse(payment.CheckoutUrl, payment.ExpiresAt));
+            }
 
-        return Results.Ok(new CheckoutSessionResponse(session.Url, payment.ExpiresAt));
+            var lineItems = BuildStripeLineItems(payment);
+
+            var orderIdText = payment.OrderId.ToString();
+            var sessionOptions = new SessionCreateOptions
+            {
+                Mode = "payment",
+                Locale = "en",
+                SuccessUrl = opts.SuccessUrl.Replace("{ORDER_ID}", orderIdText),
+                CancelUrl = opts.CancelUrl.Replace("{ORDER_ID}", orderIdText),
+                ExpiresAt = now.AddMinutes(30),
+                Metadata = new Dictionary<string, string>
+                {
+                    ["orderId"] = orderIdText,
+                    ["orderNumber"] = payment.OrderNumber
+                },
+                LineItems = lineItems
+            };
+
+            var client = new StripeClient(opts.SecretKey);
+            var sessionService = new SessionService(client);
+            var requestOptions = new RequestOptions
+            {
+                IdempotencyKey = $"checkout_order_{payment.OrderId}_{payment.Id}"
+            };
+            var session = await sessionService.CreateAsync(sessionOptions, requestOptions, ct);
+
+            payment.CheckoutSessionId = session.Id;
+            payment.CheckoutUrl = session.Url;
+            payment.Status = PaymentRecordStatus.Pending;
+            payment.UpdatedAt = now;
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            return Results.Ok(new CheckoutSessionResponse(session.Url, payment.ExpiresAt));
+        });
     }
 
     private static async Task<IResult> GetOrderPaymentStatusAsync(
