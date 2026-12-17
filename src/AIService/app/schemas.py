@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -8,11 +8,18 @@ class ChatMessage(BaseModel):
     content: str = Field(description="Content of the message")
 
 
+class ChatPageContext(BaseModel):
+    """Current storefront page context injected from WebApp."""
+    current_product_id: Optional[str] = Field(None, description="Product UUID or seoName currently viewed by the user")
+    current_category: Optional[str] = Field(None, description="Category seoName currently browsed by the user")
+
+
 class ChatRequest(BaseModel):
     """Incoming chat request."""
     message: str = Field(..., description="User question or message")
     session_id: Optional[str] = Field(None, description="Optional session or conversation ID")
     history: Optional[List[ChatMessage]] = Field(default=[], description="Previous conversation turns")
+    context: Optional[ChatPageContext] = Field(None, description="Optional current page context from WebApp")
 
 
 class ChatResponse(BaseModel):
@@ -32,7 +39,7 @@ class ProductSearchQuery(BaseModel):
     )
     category: Optional[str] = Field(
         default=None,
-        description="Tên danh mục sản phẩm ('VGA - Card màn hình', 'CPU - Bộ vi xử lý', 'Mainboard - Bo mạch chủ', 'RAM - Bộ nhớ trong', 'Ổ cứng SSD', 'Nguồn máy tính - PSU', 'Vỏ máy tính - Case', 'Tản nhiệt - Cooling', 'Màn hình máy tính')"
+        description="Tên danh mục sản phẩm ('VGA - Card màn hình', 'CPU - Bộ vi xử lý', 'Mainboard - Bo mạch chủ', 'RAM - Bộ nhớ trong', 'Ổ cứng SSD', 'Ổ cứng HDD', 'Nguồn máy tính - PSU', 'Vỏ máy tính - Case', 'Tản nhiệt - Cooling', 'Màn hình máy tính', 'Bàn phím', 'Chuột', 'Tai nghe')"
     )
     brand: Optional[str] = Field(
         default=None,
@@ -61,13 +68,15 @@ class ProductSearchQuery(BaseModel):
             "- Cooler: cooler_type ('Tản nhiệt nước AIO', 'Tản nhiệt khí'), radiator_mm (240, 360), supported_sockets ('LGA1700', 'AM5')"
         )
     )
-    page_size: int = Field(
-        default=8,
-        description="Số lượng sản phẩm lấy ra (mặc định 8, tối đa 50)"
+    sort_by: Optional[Literal["name_asc", "price_asc", "price_desc"]] = Field(
+        default=None,
+        description="Cách sắp xếp kết quả: 'price_asc' (rẻ nhất trước), 'price_desc' (đắt nhất trước), 'name_asc' (theo tên)"
     )
-    page_index: int = Field(
-        default=0,
-        description="Số thứ tự trang kết quả (bắt đầu từ 0)"
+    limit: int = Field(
+        default=6,
+        ge=1,
+        le=8,
+        description="Số lượng sản phẩm lấy ra (mặc định 6, tối đa 8)"
     )
 
 

@@ -23,8 +23,9 @@ class Settings(BaseSettings):
     google_api_key: str = ""
     gemini_model: str = "google:gemini-flash-latest"
 
-    # Catalog API Service URL
+    # Downstream Service URLs
     catalog_api_base_url: str = "http://localhost:5222"
+    inventory_api_base_url: str = "http://localhost:5223"
 
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"),

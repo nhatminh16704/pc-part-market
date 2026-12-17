@@ -2,7 +2,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, status
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, ProductSearchQuery
-from app.agent import support_agent, execute_product_search, ChatDeps
+from app.agent import support_agent, execute_product_search, build_prompt_with_page_context, ChatDeps
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
@@ -34,11 +34,12 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
     try:
         # Run agent with PydanticAI and ChatDeps to collect matched products
         deps = ChatDeps()
-        result = await support_agent.run(request.message, deps=deps)
+        enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
+        result = await support_agent.run(enriched_prompt, deps=deps)
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
 
-        # Format products for UI cards (limit to top 6 relevant items)
-        cards = deps.retrieved_products[:6]
+        # Format products for UI cards (limit to top 8 relevant items)
+        cards = deps.retrieved_products[:8]
 
         return ChatResponse(
             reply=str(reply_content),

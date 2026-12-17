@@ -112,7 +112,9 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
     .WithHttpEndpoint(port: 8000, targetPort: 8000, name: "http", isProxied: false)
     .WithExternalHttpEndpoints()
     .WithReference(catalogApi)
-    .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"));
+    .WithReference(inventoryApi)
+    .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"))
+    .WithEnvironment("INVENTORY_API_BASE_URL", inventoryApi.GetEndpoint("http"));
 
 // API Gateway (YARP Reverse Proxy)
 var gateway = builder.AddYarp("gateway")
