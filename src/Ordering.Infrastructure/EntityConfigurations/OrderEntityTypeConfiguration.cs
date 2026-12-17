@@ -60,6 +60,10 @@ class OrderEntityTypeConfiguration : IEntityTypeConfiguration<Order>
             .HasDatabaseName("ix_orders_payment_expiry");
 
         orderConfiguration
+            .Property<uint>("Version")
+            .IsRowVersion();
+
+        orderConfiguration
             .HasMany(o => o.StatusHistories)
             .WithOne()
             .HasForeignKey("OrderId")
