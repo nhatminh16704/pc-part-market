@@ -182,9 +182,16 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
             response = await client.post(url, json=payload)
             if response.status_code == 200:
                 result_json = response.json()
-                api_data = result_json.get("data", {})
-                products = api_data.get("data", [])
-                total = api_data.get("count", len(products))
+                raw_data = result_json.get("data", []) if isinstance(result_json, dict) else result_json
+                if isinstance(raw_data, dict):
+                    products = raw_data.get("data", [])
+                    total = raw_data.get("count", len(products))
+                elif isinstance(raw_data, list):
+                    products = raw_data
+                    total = result_json.get("count", len(products)) if isinstance(result_json, dict) else len(products)
+                else:
+                    products = []
+                    total = 0
                 return {
                     "status": "success",
                     "total_found": total,
