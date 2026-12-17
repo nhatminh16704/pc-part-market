@@ -339,7 +339,7 @@ export const ChatWidget: React.FC = () => {
                             <div className="mt-3 pt-2.5 border-t border-slate-200 space-y-2">
                               <div className="text-[11px] font-semibold text-[#002023] flex items-center gap-1">
                                 <Cpu className="w-3.5 h-3.5 text-[#ff5636]" />
-                                <span>Linh kiện gợi ý trong kho eShop:</span>
+                                <span>Linh kiện gợi ý trong kho:</span>
                               </div>
                               <div className="flex flex-col gap-2">
                                 {msg.products.map((p) => (
