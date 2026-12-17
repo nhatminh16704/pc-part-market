@@ -35,4 +35,17 @@ public class RequestManager : IRequestManager
 
         await _context.SaveChangesAsync();
     }
+
+    public async Task<bool> TryCreateRequestForCommandAsync<T>(Guid id, CancellationToken cancellationToken = default)
+    {
+        var affected = await _context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO ordering.requests ("Id", "Name", "Time")
+            VALUES ({id}, {typeof(T).Name}, {DateTime.UtcNow})
+            ON CONFLICT ("Id") DO NOTHING
+            """,
+            cancellationToken);
+
+        return affected > 0;
+    }
 }
