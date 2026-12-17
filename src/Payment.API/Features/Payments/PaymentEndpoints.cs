@@ -179,77 +179,81 @@ public static class PaymentEndpoints
             return Results.BadRequest("Invalid Stripe signature.");
         }
 
-        var alreadyProcessed = await db.WebhookEvents
-            .AnyAsync(w => w.Provider == PaymentProviders.Stripe && w.ProviderEventId == stripeEvent.Id, ct);
-
-        if (alreadyProcessed)
-        {
-            return Results.Ok();
-        }
-
         var now = DateTime.UtcNow;
+        var strategy = db.Database.CreateExecutionStrategy();
 
-        switch (stripeEvent.Type)
+        await strategy.ExecuteAsync(async () =>
         {
-            case EventTypes.CheckoutSessionCompleted:
-            {
-                if (stripeEvent.Data.Object is Session session)
-                {
-                    var payment = await FindPaymentBySessionAsync(db, session, ct);
-                    if (payment is not null && payment.Status != PaymentRecordStatus.Succeeded)
-                    {
-                        payment.Status = PaymentRecordStatus.Succeeded;
-                        payment.PaymentIntentId = session.PaymentIntentId;
-                        payment.PaidAt = now;
-                        payment.UpdatedAt = now;
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-                        await publishEndpoint.Publish(new OrderPaymentSucceededEvent(payment.OrderId), ct);
-                    }
-                }
-                break;
-            }
-            case EventTypes.CheckoutSessionExpired:
-            {
-                if (stripeEvent.Data.Object is Session session)
-                {
-                    var payment = await FindPaymentBySessionAsync(db, session, ct);
-                    if (payment is not null && payment.Status is PaymentRecordStatus.AwaitingPayment or PaymentRecordStatus.Pending)
-                    {
-                        payment.Status = PaymentRecordStatus.Expired;
-                        payment.FailureReason = "Stripe checkout session expired.";
-                        payment.UpdatedAt = now;
-                    }
-                }
-                break;
-            }
-            case EventTypes.PaymentIntentPaymentFailed:
-            {
-                if (stripeEvent.Data.Object is PaymentIntent intent)
-                {
-                    var payment = await db.Payments
-                        .FirstOrDefaultAsync(p => p.PaymentIntentId == intent.Id, ct);
+            var inserted = await db.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO payment.webhook_events ("Id", "Provider", "ProviderEventId", "EventType", "Payload", "ProcessedAt")
+                VALUES ({Guid.NewGuid()}, {PaymentProviders.Stripe}, {stripeEvent.Id}, {stripeEvent.Type}, {rawBody}::jsonb, {now})
+                ON CONFLICT ("Provider", "ProviderEventId") DO NOTHING
+                """,
+                ct);
 
-                    if (payment is not null && payment.Status is PaymentRecordStatus.AwaitingPayment or PaymentRecordStatus.Pending)
-                    {
-                        payment.FailureReason = intent.LastPaymentError?.Message ?? "Payment failed.";
-                        payment.UpdatedAt = now;
-                    }
-                }
-                break;
+            if (inserted == 0)
+            {
+                await tx.CommitAsync(ct);
+                return;
             }
-        }
 
-        db.WebhookEvents.Add(new WebhookEvent
-        {
-            Id = Guid.NewGuid(),
-            Provider = PaymentProviders.Stripe,
-            ProviderEventId = stripeEvent.Id,
-            EventType = stripeEvent.Type,
-            Payload = rawBody,
-            ProcessedAt = now
+            switch (stripeEvent.Type)
+            {
+                case EventTypes.CheckoutSessionCompleted:
+                {
+                    if (stripeEvent.Data.Object is Session session)
+                    {
+                        var payment = await FindPaymentBySessionAsync(db, session, ct);
+                        if (payment is not null && payment.Status != PaymentRecordStatus.Succeeded)
+                        {
+                            payment.Status = PaymentRecordStatus.Succeeded;
+                            payment.PaymentIntentId = session.PaymentIntentId;
+                            payment.PaidAt = now;
+                            payment.UpdatedAt = now;
+
+                            await publishEndpoint.Publish(new OrderPaymentSucceededEvent(payment.OrderId), ct);
+                        }
+                    }
+                    break;
+                }
+                case EventTypes.CheckoutSessionExpired:
+                {
+                    if (stripeEvent.Data.Object is Session session)
+                    {
+                        var payment = await FindPaymentBySessionAsync(db, session, ct);
+                        if (payment is not null && payment.Status is PaymentRecordStatus.AwaitingPayment or PaymentRecordStatus.Pending)
+                        {
+                            payment.Status = PaymentRecordStatus.Expired;
+                            payment.FailureReason = "Stripe checkout session expired.";
+                            payment.UpdatedAt = now;
+                        }
+                    }
+                    break;
+                }
+                case EventTypes.PaymentIntentPaymentFailed:
+                {
+                    if (stripeEvent.Data.Object is PaymentIntent intent)
+                    {
+                        var payment = await db.Payments
+                            .FirstOrDefaultAsync(p => p.PaymentIntentId == intent.Id, ct);
+
+                        if (payment is not null && payment.Status is PaymentRecordStatus.AwaitingPayment or PaymentRecordStatus.Pending)
+                        {
+                            payment.FailureReason = intent.LastPaymentError?.Message ?? "Payment failed.";
+                            payment.UpdatedAt = now;
+                        }
+                    }
+                    break;
+                }
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
         });
 
-        await db.SaveChangesAsync(ct);
         return Results.Ok();
     }
 
