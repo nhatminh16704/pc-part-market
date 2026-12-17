@@ -2,7 +2,6 @@ using eShop.Contracts;
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.Model;
 using MassTransit;
-using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
@@ -17,9 +16,7 @@ public class CommitStockConsumer(
         var ct = context.CancellationToken;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
 
-        var reservation = await inventoryContext.StockReservations
-            .Include(r => r.Items)
-            .FirstOrDefaultAsync(r => r.OrderId == @event.OrderId, ct);
+        var reservation = await inventoryContext.LockReservationWithItemsAsync(@event.OrderId, ct);
 
         if (reservation is null || reservation.Status != StockReservationStatus.Reserved)
         {
@@ -28,30 +25,29 @@ public class CommitStockConsumer(
             return;
         }
 
+        var orderedItems = reservation.Items
+            .OrderBy(i => i.VariantId)
+            .ToList();
+
+        var stockByVariant = await inventoryContext.LockStockItemsAsync(
+            orderedItems.Select(i => i.VariantId),
+            ct);
+
         var now = DateTime.UtcNow;
 
-        foreach (var item in reservation.Items.OrderBy(i => i.VariantId))
+        foreach (var item in orderedItems)
         {
-            var affected = await inventoryContext.StockItems
-                .Where(s => s.VariantId == item.VariantId
-                    && s.QuantityOnHand >= item.Quantity
-                    && s.ReservedQuantity >= item.Quantity)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(s => s.QuantityOnHand, s => s.QuantityOnHand - item.Quantity)
-                    .SetProperty(s => s.ReservedQuantity, s => s.ReservedQuantity - item.Quantity)
-                    .SetProperty(s => s.UpdatedAt, now), ct);
-
-            if (affected == 0)
+            if (!stockByVariant.TryGetValue(item.VariantId, out var stock)
+                || stock.QuantityOnHand < item.Quantity
+                || stock.ReservedQuantity < item.Quantity)
             {
                 throw new InvalidOperationException(
                     $"Failed to commit stock for order {@event.OrderId}, variant {item.VariantId}, qty {item.Quantity}.");
             }
 
-            var stock = await inventoryContext.StockItems
-                .AsNoTracking()
-                .Where(s => s.VariantId == item.VariantId)
-                .Select(s => new { s.QuantityOnHand })
-                .FirstAsync(ct);
+            stock.QuantityOnHand -= item.Quantity;
+            stock.ReservedQuantity -= item.Quantity;
+            stock.UpdatedAt = now;
 
             inventoryContext.StockMovements.Add(new StockMovement
             {
@@ -71,4 +67,3 @@ public class CommitStockConsumer(
         await inventoryContext.SaveChangesAsync(ct);
     }
 }
-

@@ -2,7 +2,6 @@ using eShop.Contracts;
 using eShop.Inventory.API.Infrastructure;
 using eShop.Inventory.API.Model;
 using MassTransit;
-using Microsoft.EntityFrameworkCore;
 
 namespace eShop.Inventory.API.IntegrationEvents.EventHandling;
 
@@ -17,9 +16,7 @@ public class ReleaseStockConsumer(
         var ct = context.CancellationToken;
         logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
 
-        var reservation = await inventoryContext.StockReservations
-            .Include(r => r.Items)
-            .FirstOrDefaultAsync(r => r.OrderId == @event.OrderId, ct);
+        var reservation = await inventoryContext.LockReservationWithItemsAsync(@event.OrderId, ct);
 
         if (reservation is null || reservation.Status != StockReservationStatus.Reserved)
         {
@@ -28,21 +25,26 @@ public class ReleaseStockConsumer(
             return;
         }
 
+        var orderedItems = reservation.Items
+            .OrderBy(i => i.VariantId)
+            .ToList();
+
+        var stockByVariant = await inventoryContext.LockStockItemsAsync(
+            orderedItems.Select(i => i.VariantId),
+            ct);
+
         var now = DateTime.UtcNow;
 
-        foreach (var item in reservation.Items.OrderBy(i => i.VariantId))
+        foreach (var item in orderedItems)
         {
-            await inventoryContext.StockItems
-                .Where(s => s.VariantId == item.VariantId && s.ReservedQuantity >= item.Quantity)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(s => s.ReservedQuantity, s => s.ReservedQuantity - item.Quantity)
-                    .SetProperty(s => s.UpdatedAt, now), ct);
+            if (!stockByVariant.TryGetValue(item.VariantId, out var stock)
+                || stock.ReservedQuantity < item.Quantity)
+            {
+                continue;
+            }
 
-            var stock = await inventoryContext.StockItems
-                .AsNoTracking()
-                .Where(s => s.VariantId == item.VariantId)
-                .Select(s => new { s.QuantityOnHand, s.ReservedQuantity })
-                .FirstAsync(ct);
+            stock.ReservedQuantity -= item.Quantity;
+            stock.UpdatedAt = now;
 
             inventoryContext.StockMovements.Add(new StockMovement
             {
@@ -62,4 +64,3 @@ public class ReleaseStockConsumer(
         await inventoryContext.SaveChangesAsync(ct);
     }
 }
-

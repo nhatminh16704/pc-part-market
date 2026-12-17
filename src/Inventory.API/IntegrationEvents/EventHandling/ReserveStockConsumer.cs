@@ -37,66 +37,54 @@ public class ReserveStockConsumer(
             .OrderBy(x => x.VariantId)
             .ToList();
 
-        var now = DateTime.UtcNow;
-        var tx = inventoryContext.Database.CurrentTransaction;
-        const string savepointName = "before_stock_reserve";
-
-        if (tx is not null)
-        {
-            await tx.CreateSavepointAsync(savepointName, ct);
-        }
+        // Lock all requested StockItems in 1 deterministic query (ORDER BY variant_id FOR UPDATE)
+        var stockByVariant = await inventoryContext.LockStockItemsAsync(
+            requestedItems.Select(i => i.VariantId),
+            ct);
 
         var confirmedOrderStockItems = new List<ConfirmedOrderStockItem>(requestedItems.Count);
-        var movements = new List<StockMovement>(requestedItems.Count);
-        var allReserved = true;
+        var allAvailable = true;
 
         foreach (var item in requestedItems)
         {
-            var affected = await inventoryContext.StockItems
-                .Where(s => s.VariantId == item.VariantId && (s.QuantityOnHand - s.ReservedQuantity) >= item.Units)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(s => s.ReservedQuantity, s => s.ReservedQuantity + item.Units)
-                    .SetProperty(s => s.UpdatedAt, now), ct);
+            var hasStock = stockByVariant.TryGetValue(item.VariantId, out var stock)
+                && (stock.QuantityOnHand - stock.ReservedQuantity) >= item.Units;
 
-            var hasStock = affected > 0;
             confirmedOrderStockItems.Add(new ConfirmedOrderStockItem(item.VariantId, hasStock));
-
             if (!hasStock)
             {
-                allReserved = false;
-            }
-            else
-            {
-                var stock = await inventoryContext.StockItems
-                    .AsNoTracking()
-                    .Where(s => s.VariantId == item.VariantId)
-                    .Select(s => new { s.QuantityOnHand, s.ReservedQuantity })
-                    .FirstAsync(ct);
-
-                movements.Add(new StockMovement
-                {
-                    VariantId = item.VariantId,
-                    Type = StockMovementType.Reserve,
-                    QuantityDelta = -item.Units,
-                    BalanceAfter = stock.QuantityOnHand - stock.ReservedQuantity,
-                    ReferenceId = @event.OrderId.ToString(),
-                    Note = $"Reserved for order {@event.OrderId}",
-                    CreatedAt = now
-                });
+                allAvailable = false;
             }
         }
 
-        if (!allReserved)
+        if (!allAvailable)
         {
-            if (tx is not null)
-            {
-                await tx.RollbackToSavepointAsync(savepointName, ct);
-            }
-
+            // No writes occurred on stock_items, so no savepoint or dead tuples are created
             await context.Publish(
                 new OrderStockRejectedEvent(@event.OrderId, confirmedOrderStockItems),
                 ct);
             return;
+        }
+
+        var now = DateTime.UtcNow;
+        var movements = new List<StockMovement>(requestedItems.Count);
+
+        foreach (var item in requestedItems)
+        {
+            var stock = stockByVariant[item.VariantId];
+            stock.ReservedQuantity += item.Units;
+            stock.UpdatedAt = now;
+
+            movements.Add(new StockMovement
+            {
+                VariantId = item.VariantId,
+                Type = StockMovementType.Reserve,
+                QuantityDelta = -item.Units,
+                BalanceAfter = stock.QuantityOnHand - stock.ReservedQuantity,
+                ReferenceId = @event.OrderId.ToString(),
+                Note = $"Reserved for order {@event.OrderId}",
+                CreatedAt = now
+            });
         }
 
         var reservation = new StockReservation
@@ -117,4 +105,3 @@ public class ReserveStockConsumer(
         await context.Publish(new OrderStockConfirmedEvent(@event.OrderId), ct);
     }
 }
-
