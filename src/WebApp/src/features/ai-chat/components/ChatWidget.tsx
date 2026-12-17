@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatVND } from '@/utils/format';
 import {
   Bot,
@@ -13,7 +13,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { ChatMessage, QuickPrompt } from '../types';
-import { sendChatMessage } from '../services/aiChatService';
+import { sendChatMessage, type ChatPageContext } from '../services/aiChatService';
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   { label: '🔥 Card RTX 3060 ASUS', prompt: 'Tìm cho tôi card màn hình RTX 3060 của ASUS' },
@@ -30,6 +30,7 @@ const INITIAL_MESSAGE: ChatMessage = {
 };
 
 export const ChatWidget: React.FC = () => {
+  const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -65,7 +66,21 @@ export const ChatWidget: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await sendChatMessage(textToSend);
+      const path = location.pathname;
+      const pageContext: ChatPageContext | undefined = (() => {
+        if (path.startsWith('/products/seo/')) {
+          return { current_product_id: decodeURIComponent(path.replace('/products/seo/', '').split('/')[0] ?? '') };
+        }
+        if (path.startsWith('/products/') && path !== '/products/new') {
+          return { current_product_id: decodeURIComponent(path.replace('/products/', '').split('/')[0] ?? '') };
+        }
+        if (path.startsWith('/category/')) {
+          return { current_category: decodeURIComponent(path.replace('/category/', '').split('/')[0] ?? '') };
+        }
+        return undefined;
+      })();
+
+      const response = await sendChatMessage(textToSend, pageContext);
       const assistantMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: 'assistant',

@@ -4,17 +4,25 @@ const AI_BASE_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 
 import type { ChatProductItem } from '../types';
 
+export interface ChatPageContext {
+  current_product_id?: string;
+  current_category?: string;
+}
+
 export interface SendMessageResponse {
   reply: string;
   model?: string;
   products?: ChatProductItem[];
 }
 
-export const sendChatMessage = async (message: string): Promise<SendMessageResponse> => {
+export const sendChatMessage = async (
+  message: string,
+  context?: ChatPageContext,
+): Promise<SendMessageResponse> => {
   try {
     const response = await axios.post<SendMessageResponse>(
       `${AI_BASE_URL}/api/chat`,
-      { message },
+      { message, context },
       {
         headers: {
           'Content-Type': 'application/json',
