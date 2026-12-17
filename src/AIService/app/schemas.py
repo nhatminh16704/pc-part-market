@@ -32,51 +32,51 @@ class ChatResponse(BaseModel):
 
 
 class ProductSearchQuery(BaseModel):
-    """Cấu trúc tham số tìm kiếm sản phẩm linh kiện PC trong eShop Catalog."""
+    """Structured search parameters for PC components and gaming gear in the catalog."""
     keyword: Optional[str] = Field(
         default=None,
-        description="Tên sản phẩm hoặc từ khoá tìm kiếm chung (VD: 'RTX 4060', 'i5 13400F', 'B760M', '980 Pro')"
+        description="Product name or search keyword (e.g., 'RTX 4060', 'i5 13400F', 'B760M', 'DareU EK87')"
     )
     category: Optional[str] = Field(
         default=None,
-        description="Tên danh mục sản phẩm ('VGA - Card màn hình', 'CPU - Bộ vi xử lý', 'Mainboard - Bo mạch chủ', 'RAM - Bộ nhớ trong', 'Ổ cứng SSD', 'Ổ cứng HDD', 'Nguồn máy tính - PSU', 'Vỏ máy tính - Case', 'Tản nhiệt - Cooling', 'Màn hình máy tính', 'Bàn phím', 'Chuột', 'Tai nghe')"
+        description="Category name ('VGA - Card màn hình', 'CPU - Bộ vi xử lý', 'Mainboard - Bo mạch chủ', 'RAM - Bộ nhớ trong', 'Ổ cứng SSD', 'Ổ cứng HDD', 'Nguồn máy tính - PSU', 'Vỏ máy tính - Case', 'Tản nhiệt - Cooling', 'Màn hình máy tính', 'Bàn phím', 'Chuột', 'Tai nghe')"
     )
     brand: Optional[str] = Field(
         default=None,
-        description="Hãng sản xuất (VD: 'ASUS', 'MSI', 'GIGABYTE', 'Intel', 'AMD', 'Colorful', 'Corsair', 'Kingston')"
+        description="Brand name (e.g., 'ASUS', 'MSI', 'GIGABYTE', 'Intel', 'AMD', 'Corsair', 'Logitech', 'DareU', 'Razer')"
     )
     min_price: Optional[int] = Field(
         default=None,
-        description="Mức giá tối thiểu bằng VNĐ (VD: 5000000)"
+        description="Minimum price in VND (e.g., 5000000)"
     )
     max_price: Optional[int] = Field(
         default=None,
-        description="Mức giá tối đa bằng VNĐ (VD: 25000000)"
+        description="Maximum price in VND (e.g., 25000000)"
     )
     specs: Optional[Dict[str, Any]] = Field(
         default=None,
         description=(
-            "Dictionary bộ lọc thông số kỹ thuật chuẩn hóa theo danh mục:\n"
-            "- VGA: gpu_chip ('RTX 4060', 'RTX 3060'), vram_gb (8, 12, 16), recommended_psu_w (550, 650, 750)\n"
-            "- CPU: cpu_vendor ('Intel', 'AMD'), series ('Core i5', 'Ryzen 7'), socket ('LGA1700', 'AM5'), cores (6, 8, 14), has_igpu (true/false)\n"
-            "- Mainboard: socket ('LGA1700', 'AM5'), chipset ('B760', 'B650', 'Z790'), ram_type ('DDR4', 'DDR5'), form_factor ('ATX', 'mATX'), wifi (true/false)\n"
-            "- RAM: ram_type ('DDR4', 'DDR5'), capacity_gb (8, 16, 32), speed_mhz (3200, 5600, 6000)\n"
-            "- SSD: capacity_gb (500, 1000, 2000), form_factor ('M.2 2280'), interface ('PCIe 4.0')\n"
-            "- PSU: wattage_w (550, 650, 750, 850), efficiency ('80 Plus Bronze', '80 Plus Gold'), modular ('Full-Modular')\n"
-            "- Monitor: screen_inch (24, 27, 32), resolution ('FHD', '2K', '4K'), refresh_hz (144, 165, 240), panel ('IPS', 'VA', 'OLED')\n"
-            "- Case: case_type ('Mid Tower'), color ('Đen', 'Trắng'), supported_forms ('ATX', 'mATX')\n"
-            "- Cooler: cooler_type ('Tản nhiệt nước AIO', 'Tản nhiệt khí'), radiator_mm (240, 360), supported_sockets ('LGA1700', 'AM5')"
+            "Normalized technical spec filters by category:\n"
+            "- VGA: gpu_chip, vram_gb, recommended_psu_w\n"
+            "- CPU: cpu_vendor, series, socket, cores, has_igpu\n"
+            "- Mainboard: socket, chipset, ram_type, form_factor, wifi\n"
+            "- RAM: ram_type, capacity_gb, speed_mhz\n"
+            "- SSD: capacity_gb, form_factor, interface\n"
+            "- PSU: wattage_w, efficiency, modular\n"
+            "- Monitor: screen_inch, resolution, refresh_hz, panel\n"
+            "- Case: case_type, color, supported_forms\n"
+            "- Cooler: cooler_type, radiator_mm, supported_sockets"
         )
     )
     sort_by: Optional[Literal["name_asc", "price_asc", "price_desc"]] = Field(
         default=None,
-        description="Cách sắp xếp kết quả: 'price_asc' (rẻ nhất trước), 'price_desc' (đắt nhất trước), 'name_asc' (theo tên)"
+        description="Sort order: 'price_asc' (lowest price first), 'price_desc' (highest price first), 'name_asc' (alphabetical)"
     )
     limit: int = Field(
         default=6,
         ge=1,
         le=8,
-        description="Số lượng sản phẩm lấy ra (mặc định 6, tối đa 8)"
+        description="Number of products to return (default 6, max 8)"
     )
 
 

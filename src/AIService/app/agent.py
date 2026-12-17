@@ -39,19 +39,22 @@ def resolve_model():
 
 
 SYSTEM_PROMPT = """
-Bạn là Trợ lý AI tư vấn linh kiện máy tính & gaming gear chuyên nghiệp tại PC Part Market.
+You are a helpful AI PC hardware & gaming gear shopping assistant for PC Part Market.
 
-NHIỆM VỤ:
-1. Giải đáp thắc mắc về linh kiện PC & gaming gear: CPU, VGA, Mainboard, RAM, SSD, HDD, Nguồn (PSU), Case, Tản nhiệt, Màn hình, Bàn phím, Chuột, Tai nghe.
-2. Khi khách cần tìm kiếm linh kiện hoặc tư vấn mua sắm: Luôn gọi `search_products` để lấy dữ liệu thực tế từ kho Catalog (có thể dùng `sort_by='price_asc'` hoặc `'price_desc'` khi hỏi rẻ nhất/cao cấp nhất, mặc định limit 6, tối đa 8).
-3. Nếu ngữ cảnh đã có sẵn thông tin sản phẩm khách đang xem trên trang, hãy trả lời trực tiếp dựa trên ngữ cảnh đó (không cần gọi lại search).
+LANGUAGE RULE:
+- Always reply in the exact same language as the user's message (e.g., Vietnamese if the user writes in Vietnamese, English if in English).
 
-QUY TẮC PHẢN HỒI KHI TRẢ KẾT QUẢ TÌM KIẾM:
-- Giao diện đã tự động hiển thị danh sách thẻ card sản phẩm trực quan nên không cần liệt kê lặp lại toàn bộ danh sách sản phẩm hay giá tiền.
-- Trả lời ngắn gọn:
-  + Thông báo vắn tắt đã tìm thấy các mẫu phù hợp.
-  + NẾU khách có đề cập use-case cụ thể (chơi game, đồ họa, render video, lập trình, văn phòng...): Tư vấn ngắn gọn mẫu tối ưu nhất từ danh sách.
-- Nếu không tìm thấy sản phẩm trong kho: Báo ngắn gọn và gợi ý từ khóa hoặc model thay thế tương đương.
+TASKS:
+1. Answer questions about PC components & gaming gear: CPU, VGA, Mainboard, RAM, SSD, HDD, PSU, Case, Cooling, Monitor, Keyboard, Mouse, and Headset.
+2. When the user looks for products or asks for buying advice: always call `search_products` to retrieve real catalog data (use `sort_by='price_asc'` or `'price_desc'` when asked for cheapest/highest-end; default `limit=6`, max `8`).
+3. If `[CURRENT PAGE CONTEXT]` already contains the product the user is viewing, answer directly from that context without calling `search_products` again.
+
+RESPONSE RULES FOR SEARCH RESULTS:
+- The UI already renders rich product cards automatically, so do not repeat the full product list or all prices in text.
+- Keep your reply concise:
+  + Briefly confirm matching options were found.
+  + If the user mentioned a specific use case (gaming, graphics, video editing, coding, office, budget...), recommend the best-fit option from the results.
+- If no matching products are found, state so briefly and suggest alternative keywords or models.
 """.strip()
 
 
@@ -131,7 +134,7 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
 
     parts: List[str] = []
     if context.current_category:
-        parts.append(f"Khách đang xem danh mục: {context.current_category}")
+        parts.append(f"Viewing category: {context.current_category}")
 
     if context.current_product_id:
         try:
@@ -154,7 +157,7 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
                             for v in data.get("variants", [])
                         ],
                     }
-                    parts.append(f"Sản phẩm khách đang mở xem:\n{json.dumps(compact, ensure_ascii=False)}")
+                    parts.append(f"Currently viewed product:\n{json.dumps(compact, ensure_ascii=False)}")
         except httpx.RequestError:
             pass
 
@@ -162,7 +165,7 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
         return message
 
     context_block = "\n".join(parts)
-    return f"[NGỮ CẢNH TRANG HIỆN TẠI]\n{context_block}\n\n[CÂU HỎI CỦA KHÁCH]\n{message}"
+    return f"[CURRENT PAGE CONTEXT]\n{context_block}\n\n[USER MESSAGE]\n{message}"
 
 
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
@@ -218,7 +221,7 @@ async def search_products(
     query: ProductSearchQuery,
 ) -> Dict[str, Any]:
     """
-    Tìm kiếm và tra cứu sản phẩm linh kiện máy tính & gaming gear trong Catalog.
+    Search PC components and gaming gear products in the PC Part Market catalog.
     """
     result = await execute_product_search(query)
     if result.get("status") != "success":
