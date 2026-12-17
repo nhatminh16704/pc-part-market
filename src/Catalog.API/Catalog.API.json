@@ -2313,6 +2313,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSearchVariantDto"
+            }
           }
         }
       },
@@ -2364,6 +2370,12 @@
               "type": "string"
             }
           },
+          "sortBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "pageIndex": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -2373,6 +2385,47 @@
             "format": "int32"
           },
           "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProductSearchVariantDto": {
+        "required": [
+          "id",
+          "sku",
+          "model",
+          "price",
+          "warrantyMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "warrantyMonths": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

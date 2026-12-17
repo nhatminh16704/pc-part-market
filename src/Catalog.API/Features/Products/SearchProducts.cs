@@ -15,10 +15,11 @@ public static class SearchProductsHandler
         var pageSize = req.PageSize <= 0 ? 10 : req.PageSize;
         var pageIndex = req.PageIndex < 0 ? 0 : req.PageIndex;
 
+        var normalizedSort = req.SortBy?.Trim().ToLowerInvariant() ?? "name_asc";
         var specsKey = req.Specs != null && req.Specs.Count > 0
             ? string.Join(";", req.Specs.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}"))
             : "none";
-        var cacheKey = $"search:p{pageIndex}:s{pageSize}:kw:{req.Keyword?.Trim().ToLowerInvariant() ?? "all"}:cat:{req.Category?.Trim().ToLowerInvariant() ?? "all"}:b:{req.Brand?.Trim().ToLowerInvariant() ?? "all"}:min:{req.MinPrice}:max:{req.MaxPrice}:specs:{specsKey}";
+        var cacheKey = $"search:p{pageIndex}:s{pageSize}:kw:{req.Keyword?.Trim().ToLowerInvariant() ?? "all"}:cat:{req.Category?.Trim().ToLowerInvariant() ?? "all"}:b:{req.Brand?.Trim().ToLowerInvariant() ?? "all"}:min:{req.MinPrice}:max:{req.MaxPrice}:sort:{normalizedSort}:specs:{specsKey}";
 
         var pagedData = await cache.GetOrCreateAsync(
             cacheKey,
@@ -113,16 +114,29 @@ public static class SearchProductsHandler
                 }
 
                 var totalItems = await query.LongCountAsync(cancel);
-                var products = await query
-                    .OrderBy(p => p.Name)
+                var orderedQuery = normalizedSort switch
+                {
+                    "name_desc" => query.OrderByDescending(p => p.Name),
+                    "price_asc" => query
+                        .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    "price_desc" => query
+                        .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    _ => query.OrderBy(p => p.Name)
+                };
+
+                var products = await orderedQuery
                     .Skip(pageSize * pageIndex)
                     .Take(pageSize)
                     .ToListAsync(cancel);
 
                 var items = products.Select(p =>
                 {
-                    var primaryVariant = p.Variants.OrderBy(v => v.Price).FirstOrDefault();
-                    var primaryImage = p.Images.FirstOrDefault()?.ImageUrl ?? primaryVariant?.ImageUrl;
+                    var orderedVariants = p.Variants.OrderBy(v => v.Price).ToList();
+                    var primaryVariant = orderedVariants.FirstOrDefault();
+                    var primaryImage = p.Images.OrderByDescending(i => i.IsMain).FirstOrDefault()?.ImageUrl
+                        ?? primaryVariant?.ImageUrl;
 
                     return new ProductSearchItemDto
                     {
@@ -136,7 +150,10 @@ public static class SearchProductsHandler
                         Specifications = p.Specifications,
                         SpecsNormalized = p.SpecsNormalized,
                         Description = p.Description,
-                        Status = p.Status
+                        Status = p.Status,
+                        Variants = orderedVariants
+                            .Select(v => new ProductSearchVariantDto(v.Id, v.Sku, v.Model, v.Price, v.WarrantyMonths))
+                            .ToList()
                     };
                 }).ToList();
 
