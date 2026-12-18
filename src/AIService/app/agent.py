@@ -159,16 +159,44 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
     return f"[CURRENT PAGE CONTEXT]\n{context_block}\n\n[USER MESSAGE]\n{message}"
 
 
+CATEGORY_TYPE_TO_SEO: Dict[str, str] = {
+    "vga": "vga-card-man-hinh",
+    "cpu": "cpu-bo-vi-xu-ly",
+    "mainboard": "mainboard-bo-mach-chu",
+    "ram": "ram-bo-nho-trong",
+    "ssd": "o-cung-ssd",
+    "hdd": "o-cung-hdd",
+    "psu": "psu-nguon-may-tinh",
+    "case": "case-vo-may-tinh",
+    "cooler": "tan-nhiet-cooling",
+    "monitor": "monitor-man-hinh",
+    "keyboard": "keyboard",
+    "mouse": "mouse",
+    "headset": "headset",
+}
+
+
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
     """
     Directly query the Catalog Service backend API for products matching the search query.
     """
     url = f"{settings.catalog_api_base_url.rstrip('/')}/api/v1/catalog/products/search"
     limit = max(1, min(8, query.limit))
+
+    keyword = query.keyword.strip() if query.keyword else None
+    brand = query.brand.strip() if query.brand else None
+    category = CATEGORY_TYPE_TO_SEO.get(query.category, query.category) if query.category else None
+
+    # Guard: AMD/NVIDIA are GPU chipmakers, not AIB card brands; move them into keyword for VGA queries.
+    if query.category == "vga" and brand and brand.lower() in {"amd", "nvidia"}:
+        if not keyword or brand.lower() not in keyword.lower():
+            keyword = f"{keyword} {brand}".strip() if keyword else brand
+        brand = None
+
     payload = {
-        "keyword": query.keyword,
-        "category": query.category,
-        "brand": query.brand,
+        "keyword": keyword,
+        "category": category,
+        "brand": brand,
         "minPrice": query.min_price,
         "maxPrice": query.max_price,
         "specs": {str(k): str(v) for k, v in query.specs.items()} if query.specs else None,

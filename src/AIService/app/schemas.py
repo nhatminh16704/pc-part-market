@@ -35,15 +35,25 @@ class ProductSearchQuery(BaseModel):
     """Structured search parameters for PC components and gaming gear in the catalog."""
     keyword: Optional[str] = Field(
         default=None,
-        description="Product name or search keyword (e.g., 'RTX 4060', 'i5 13400F', 'B760M', 'DareU EK87')"
+        description=(
+            "Product name/model or core use-case/feature query for hybrid keyword + semantic search "
+            "(e.g., 'RTX 4060', 'i5 13400F', 'bàn phím không dây nhỏ gọn', 'card amd màu trắng'). "
+            "Omit price, sorting, and filler words."
+        )
     )
-    category: Optional[str] = Field(
+    category: Optional[Literal[
+        "vga", "cpu", "mainboard", "ram", "ssd", "hdd",
+        "psu", "case", "cooler", "monitor", "keyboard", "mouse", "headset"
+    ]] = Field(
         default=None,
-        description="Category name ('VGA - Card màn hình', 'CPU - Bộ vi xử lý', 'Mainboard - Bo mạch chủ', 'RAM - Bộ nhớ trong', 'Ổ cứng SSD', 'Ổ cứng HDD', 'Nguồn máy tính - PSU', 'Vỏ máy tính - Case', 'Tản nhiệt - Cooling', 'Màn hình máy tính', 'Bàn phím', 'Chuột', 'Tai nghe')"
+        description="Hardware category type"
     )
     brand: Optional[str] = Field(
         default=None,
-        description="Brand name (e.g., 'ASUS', 'MSI', 'GIGABYTE', 'Intel', 'AMD', 'Corsair', 'Logitech', 'DareU', 'Razer')"
+        description=(
+            "Manufacturer/board-partner brand (e.g., 'ASUS', 'MSI', 'GIGABYTE', 'Intel', 'Corsair', 'Logitech', 'DareU', 'Razer'). "
+            "For GPUs (vga), do NOT set 'AMD' or 'NVIDIA' as brand—put them in keyword instead."
+        )
     )
     min_price: Optional[int] = Field(
         default=None,
