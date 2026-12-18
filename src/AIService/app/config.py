@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     port: int = 8000
     debug: bool = True
 
-    # AI Provider: "deepseek" or "google"
+    # AI Provider: "deepseek", "google", or "openai"
     ai_provider: str = "google"
 
     # DeepSeek API Configuration
@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     google_api_key: str = ""
     gemini_model: str = "google:gemini-flash-latest"
+
+    # OpenAI API Settings
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4o-mini"
+
+    def get_active_provider_info(self) -> tuple[str, bool]:
+        if self.ai_provider == "deepseek":
+            return self.deepseek_model, bool(self.deepseek_api_key)
+        if self.ai_provider == "openai":
+            return self.openai_model, bool(self.openai_api_key)
+        return self.gemini_model, bool(self.gemini_api_key or self.google_api_key)
 
     # Catalog & Inventory API Service URLs
     catalog_api_base_url: str = "http://localhost:5222"
@@ -48,3 +59,5 @@ if effective_gemini_key:
     os.environ["GOOGLE_API_KEY"] = effective_gemini_key
 if settings.deepseek_api_key:
     os.environ["DEEPSEEK_API_KEY"] = settings.deepseek_api_key
+if settings.openai_api_key:
+    os.environ["OPENAI_API_KEY"] = settings.openai_api_key

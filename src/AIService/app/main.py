@@ -55,8 +55,7 @@ async def root():
 @app.get("/health", response_model=HealthResponse, tags=["General"])
 async def health_check() -> HealthResponse:
     """Service health check endpoint."""
-    active_model = settings.deepseek_model if settings.ai_provider == "deepseek" else settings.gemini_model
-    has_key = bool(settings.deepseek_api_key) if settings.ai_provider == "deepseek" else bool(settings.gemini_api_key)
+    active_model, has_key = settings.get_active_provider_info()
     return HealthResponse(
         status="ok",
         app_name=settings.app_name,

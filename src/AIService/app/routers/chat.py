@@ -15,11 +15,7 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
     The agent autonomously decides when to invoke the `search_products` tool
     to query the Catalog API with structured schemas (keyword, category, brand, price, specs).
     """
-    has_key = (
-        (settings.ai_provider == "deepseek" and bool(settings.deepseek_api_key))
-        or bool(settings.gemini_api_key)
-    )
-    active_model = settings.deepseek_model if settings.ai_provider == "deepseek" else settings.gemini_model
+    active_model, has_key = settings.get_active_provider_info()
 
     if not has_key:
         return ChatResponse(

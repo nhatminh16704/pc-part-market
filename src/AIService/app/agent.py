@@ -21,13 +21,17 @@ if effective_gemini:
 
 
 def resolve_model():
-    """Create and return the active LLM model (DeepSeek or Google Gemini)."""
+    """Create and return the active LLM model (DeepSeek, OpenAI, or Google Gemini)."""
     if settings.ai_provider == "deepseek" and settings.deepseek_api_key:
         provider = OpenAIProvider(
             base_url=settings.deepseek_base_url,
             api_key=settings.deepseek_api_key,
         )
         return OpenAIChatModel(settings.deepseek_model, provider=provider)
+
+    if settings.ai_provider == "openai" and settings.openai_api_key:
+        provider = OpenAIProvider(api_key=settings.openai_api_key)
+        return OpenAIChatModel(settings.openai_model, provider=provider)
 
     name = settings.gemini_model
     if not name:
