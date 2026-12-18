@@ -34,8 +34,10 @@ public static class ProductHybridSearch
                 SELECT id AS "Value"
                 FROM products
                 WHERE name &&& ({0}::pdb.boost(4))
-                   OR description &&& {0}
+                   OR search_metadata &&& ({0}::pdb.boost(2.5))
                    OR name ||| ({0}::pdb.boost(2))
+                   OR search_metadata ||| ({0}::pdb.boost(1.5))
+                   OR description &&& {0}
                 ORDER BY pdb.score(id) DESC
                 LIMIT 120
                 """,
@@ -118,6 +120,21 @@ public static class ProductHybridSearch
                 ? existing + contribution
                 : contribution;
         }
+    }
+
+    public static string BuildSearchMetadata(string? categoryName, string? brandName)
+    {
+        var parts = new List<string>(2);
+        if (!string.IsNullOrWhiteSpace(categoryName))
+        {
+            parts.Add(categoryName.Trim());
+        }
+        if (!string.IsNullOrWhiteSpace(brandName) &&
+            !string.Equals(brandName.Trim(), "Khác", StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add(brandName.Trim());
+        }
+        return string.Join(' ', parts);
     }
 
     private sealed record VectorHit(Guid Id, double Distance);

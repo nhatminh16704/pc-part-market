@@ -83,6 +83,7 @@ public static class UpdateProductHandler
         existing.Brand = request.BrandId.HasValue
             ? await context.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BrandId.Value, cancellationToken)
             : null;
+        existing.SearchMetadata = ProductHybridSearch.BuildSearchMetadata(existing.Category?.Name, existing.Brand?.Name);
         var updatedEmbedding = await catalogAI.GetEmbeddingAsync(existing, cancellationToken);
         if (updatedEmbedding is not null)
         {

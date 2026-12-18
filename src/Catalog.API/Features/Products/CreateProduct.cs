@@ -72,6 +72,7 @@ public static class CreateProductHandler
         {
             product.Brand = await context.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BrandId.Value, cancellationToken);
         }
+        product.SearchMetadata = ProductHybridSearch.BuildSearchMetadata(product.Category?.Name, product.Brand?.Name);
         product.Embedding = await catalogAI.GetEmbeddingAsync(product, cancellationToken);
         product.Category = null!;
         product.Brand = null;

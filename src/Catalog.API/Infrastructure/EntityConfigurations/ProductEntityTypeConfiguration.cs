@@ -44,6 +44,10 @@ public class ProductEntityTypeConfiguration : IEntityTypeConfiguration<Product>
             .HasColumnName("description")
             .HasColumnType("text");
 
+        builder.Property(p => p.SearchMetadata)
+            .HasColumnName("search_metadata")
+            .HasColumnType("text");
+
         builder.Property(p => p.Embedding)
             .HasColumnName("embedding")
             .HasColumnType("vector(1024)");

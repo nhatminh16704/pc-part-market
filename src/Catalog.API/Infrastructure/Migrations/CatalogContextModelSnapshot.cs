@@ -438,6 +438,10 @@ namespace Catalog.API.Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("name");
 
+                    b.Property<string>("SearchMetadata")
+                        .HasColumnType("text")
+                        .HasColumnName("search_metadata");
+
                     b.Property<string>("SeoName")
                         .IsRequired()
                         .HasMaxLength(255)
