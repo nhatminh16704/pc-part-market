@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # OpenAI API Settings
     openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6-luna"
 
     def get_active_provider_info(self) -> tuple[str, bool]:
         if self.ai_provider == "deepseek":
