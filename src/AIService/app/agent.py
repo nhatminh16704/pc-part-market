@@ -6,7 +6,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 import httpx
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.models.openai import OpenAIChatModel, OpenAIResponsesModel
+from pydantic_ai.models.openai import (
+    OpenAIChatModel,
+    OpenAIResponsesModel,
+    OpenAIResponsesModelSettings,
+)
 from pydantic_ai.providers.openai import OpenAIProvider
 from app.config import settings
 from app.schemas import ChatPageContext, ProductSearchQuery
@@ -31,7 +35,11 @@ def resolve_model():
 
     if settings.ai_provider == "openai" and settings.openai_api_key:
         provider = OpenAIProvider(api_key=settings.openai_api_key)
-        return OpenAIResponsesModel(settings.openai_model, provider=provider)
+        return OpenAIResponsesModel(
+            settings.openai_model,
+            provider=provider,
+            settings=OpenAIResponsesModelSettings(openai_reasoning_effort="none"),
+        )
 
     name = settings.gemini_model
     if not name:
