@@ -2,7 +2,8 @@ import json
 import os
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional
 import httpx
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -303,3 +304,29 @@ async def search_products(
         "total_found": result.get("total_found", len(raw_products)),
         "products": [_compact_product_for_llm(p) for p in raw_products],
     }
+
+
+PolicyTopic = Literal["shipping", "warranty", "return_refund", "payment", "installment", "vat_invoice"]
+_POLICIES_PATH = Path(__file__).resolve().parent / "data" / "shop_policies.json"
+_POLICIES_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _load_shop_policies() -> Dict[str, Any]:
+    global _POLICIES_CACHE
+    if _POLICIES_CACHE is None:
+        with _POLICIES_PATH.open("r", encoding="utf-8") as f:
+            _POLICIES_CACHE = json.load(f)
+    return _POLICIES_CACHE
+
+
+@support_agent.tool_plain
+def get_shop_policies(topic: PolicyTopic) -> Dict[str, Any]:
+    """
+    Retrieve official store policy details by topic:
+    'shipping', 'warranty', 'return_refund', 'payment', 'installment', or 'vat_invoice'.
+    """
+    policies = _load_shop_policies()
+    entry = policies.get(topic)
+    if entry is None:
+        return {"status": "not_found", "available_topics": list(policies.keys())}
+    return {"status": "success", "topic": topic, **entry}

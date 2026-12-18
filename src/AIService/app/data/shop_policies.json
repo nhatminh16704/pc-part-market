@@ -1,0 +1,60 @@
+{
+  "shipping": {
+    "title": "Chính sách giao hàng & phí vận chuyển",
+    "summary": "Giao hàng toàn quốc từ 1–4 ngày làm việc; nội thành hỗ trợ giao nhanh trong ngày.",
+    "details": [
+      "Nội thành (TP.HCM / Hà Nội): Giao nhanh 2–4 giờ cho đơn xác nhận trước 16:00; giao tiêu chuẩn 1 ngày.",
+      "Các tỉnh thành khác: Giao qua đơn vị vận chuyển từ 2–4 ngày làm việc.",
+      "Phí vận chuyển: Miễn phí cho đơn hàng từ 1.000.000đ trở lên (hoặc theo chương trình khuyến mãi); đơn dưới 1.000.000đ đồng giá 30.000đ.",
+      "Đồng kiểm: Khách hàng được kiểm tra ngoại quan, tem niêm phong và đúng mẫu mã trước khi ký nhận."
+    ]
+  },
+  "warranty": {
+    "title": "Chính sách bảo hành",
+    "summary": "Bảo hành chính hãng theo thời hạn từng sản phẩm (thường 12–36 tháng, hiển thị trên từng phiên bản).",
+    "details": [
+      "Thời hạn bảo hành áp dụng theo thông số của từng sản phẩm/phiên bản (12, 24, 36 tháng hoặc theo nhà sản xuất).",
+      "Lỗi kỹ thuật từ nhà sản xuất trong 15 ngày đầu: Hỗ trợ 1 đổi 1 (nếu còn hàng tương đương và sản phẩm nguyên vẹn, đủ phụ kiện).",
+      "Điều kiện bảo hành: Còn thời hạn bảo hành, còn nguyên tem bảo hành/serial number, không bị cháy nổ, vào nước, cong chân socket hoặc hư hỏng vật lý do tác động ngoài.",
+      "Thời gian xử lý bảo hành: 3–7 ngày làm việc tùy trung tâm bảo hành hãng."
+    ]
+  },
+  "return_refund": {
+    "title": "Chính sách đổi trả & hoàn tiền",
+    "summary": "Hỗ trợ đổi mới hoặc hoàn tiền trong 7–15 ngày nếu lỗi nhà sản xuất hoặc giao sai mẫu.",
+    "details": [
+      "Đổi trả miễn phí trong 15 ngày nếu sản phẩm lỗi kỹ thuật từ nhà sản xuất, giao nhầm mẫu, hoặc thiếu phụ kiện.",
+      "Đổi nhu cầu cá nhân (chưa qua sử dụng, còn nguyên seal hộp và đầy đủ phụ kiện): Hỗ trợ đổi sang sản phẩm khác trong 7 ngày.",
+      "Không áp dụng đổi trả với sản phẩm đã kích hoạt bảo hành điện tử/phần mềm bản quyền hoặc đã bóc seal (nếu không có lỗi kỹ thuật).",
+      "Thời gian hoàn tiền: 1–3 ngày làm việc qua tài khoản ngân hàng hoặc hoàn về thẻ qua cổng Stripe tùy phương thức thanh toán ban đầu."
+    ]
+  },
+  "payment": {
+    "title": "Phương thức thanh toán",
+    "summary": "Hỗ trợ COD, chuyển khoản ngân hàng và thanh toán thẻ trực tuyến qua Stripe.",
+    "details": [
+      "Thanh toán khi nhận hàng (COD): Áp dụng cho đơn hàng đủ điều kiện; đơn giá trị cao có thể yêu cầu đặt cọc trước một phần.",
+      "Thanh toán trực tuyến qua Stripe: Hỗ trợ thẻ quốc tế Visa/Mastercard/JCB và các phương thức thanh toán được hỗ trợ trên cổng Stripe.",
+      "Đơn hàng thanh toán online giữ tồn kho trong thời gian chờ thanh toán theo quy định trên trang thanh toán."
+    ]
+  },
+  "installment": {
+    "title": "Chính sách trả góp",
+    "summary": "Hỗ trợ trả góp 0% lãi suất qua thẻ tín dụng cho đơn hàng từ 3.000.000đ.",
+    "details": [
+      "Trả góp 0% lãi suất qua thẻ tín dụng Visa/Mastercard/JCB của các ngân hàng liên kết, kỳ hạn 3, 6, 9 hoặc 12 tháng.",
+      "Áp dụng cho đơn hàng có tổng giá trị từ 3.000.000đ trở lên.",
+      "Có thể phát sinh phí chuyển đổi trả góp theo biểu phí của ngân hàng/cổng thanh toán."
+    ]
+  },
+  "vat_invoice": {
+    "title": "Xuất hóa đơn VAT",
+    "summary": "Hỗ trợ xuất hóa đơn điện tử VAT cho cá nhân và doanh nghiệp.",
+    "details": [
+      "Giá niêm yết trên website đã bao gồm thuế VAT (trừ khi có ghi chú riêng).",
+      "Khách hàng cần xuất hóa đơn VAT công ty vui lòng cung cấp Tên công ty, Mã số thuế, Địa chỉ và Email nhận hóa đơn ngay khi đặt hàng.",
+      "Hóa đơn điện tử được gửi qua email sau khi đơn hàng giao thành công."
+    ]
+  }
+}
+
