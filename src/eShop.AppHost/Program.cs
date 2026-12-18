@@ -114,7 +114,9 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
     .WithHttpEndpoint(port: 5250, targetPort: 5250, name: "grpc", isProxied: false)
     .WithExternalHttpEndpoints()
     .WithReference(catalogApi)
+    .WithReference(inventoryApi)
     .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"))
+    .WithEnvironment("INVENTORY_API_BASE_URL", inventoryApi.GetEndpoint("http"))
     .WithEnvironment("GRPC_PORT", "5250");
 
 catalogApi.WithEnvironment("AI__GrpcUrl", aiService.GetEndpoint("grpc"));

@@ -85,15 +85,17 @@ def _parse_specs(raw: Any) -> Dict[str, Any]:
 def _compact_product_for_llm(p: Dict[str, Any]) -> Dict[str, Any]:
     """Strip UI-only and verbose fields so LLM receives a lean ~115-token representation."""
     normalized = _parse_specs(p.get("specsNormalized"))
-    variants = [
-        {
+    variants = []
+    for v in (p.get("variants") or []):
+        item: Dict[str, Any] = {
             "id": v.get("id"),
             "model": v.get("model"),
             "price": v.get("price"),
             "warranty": v.get("warrantyMonths"),
         }
-        for v in (p.get("variants") or [])
-    ]
+        if v.get("stock") is not None:
+            item["stock"] = v.get("stock")
+        variants.append(item)
     compact: Dict[str, Any] = {
         "id": p.get("id"),
         "name": p.get("name"),
@@ -176,6 +178,25 @@ CATEGORY_TYPE_TO_SEO: Dict[str, str] = {
 }
 
 
+async def _fetch_variant_availability(client: httpx.AsyncClient, variant_ids: List[str]) -> Optional[Dict[str, int]]:
+    base = settings.inventory_api_base_url.strip().rstrip("/")
+    if not base or not variant_ids:
+        return None
+    try:
+        resp = await client.post(
+            f"{base}/api/v1/inventory/availability",
+            json={"variantIds": variant_ids},
+            timeout=2.5,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, dict):
+                return {str(k).lower(): int(v) for k, v in data.items()}
+    except Exception:
+        pass
+    return None
+
+
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
     """
     Directly query the Catalog Service backend API for products matching the search query.
@@ -220,6 +241,24 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
                 else:
                     products = []
                     total = 0
+
+                variant_ids = [
+                    str(v["id"])
+                    for p in products
+                    for v in (p.get("variants") or [])
+                    if v.get("id")
+                ]
+                availability = await _fetch_variant_availability(client, variant_ids)
+                if availability is not None:
+                    for p in products:
+                        total_stock = 0
+                        for v in (p.get("variants") or []):
+                            vid = str(v.get("id", "")).lower()
+                            qty = availability.get(vid, 0)
+                            v["stock"] = qty
+                            total_stock += qty
+                        p["quantity"] = total_stock
+
                 return {
                     "status": "success",
                     "total_found": total,
