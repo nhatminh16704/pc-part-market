@@ -2034,6 +2034,16 @@
               "string"
             ]
           },
+          "embedding": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vector"
+              }
+            ]
+          },
           "status": {
             "type": "string"
           },
@@ -2821,6 +2831,22 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "Vector": {
+        "type": "object",
+        "properties": {
+          "memory": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "float"
+            }
           }
         }
       }

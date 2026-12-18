@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
+using eShop.Catalog.API.Services;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -11,6 +12,7 @@ public static class GetProductsHandler
         [AsParameters] PaginationRequest paginationRequest,
         CatalogContext context,
         HybridCache cache,
+        ICatalogAI catalogAI,
         [Description("Search term for product name")] string? name,
         [Description("Filter by brand UUID")] Guid? brandId,
         [Description("Filter by category UUID")] Guid? categoryId,
@@ -22,7 +24,8 @@ public static class GetProductsHandler
     {
         var pageSize = paginationRequest.PageSize;
         var pageIndex = paginationRequest.PageIndex;
-        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? "name_asc";
+        var hasExplicitSort = !string.IsNullOrWhiteSpace(sortBy);
+        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? (string.IsNullOrWhiteSpace(name) ? "name_asc" : "relevance");
         var cacheKey = CatalogCachePolicies.ProductListKey(pageIndex, pageSize, brandId, categoryId, name, normalizedSort, minPrice, maxPrice, gpuVendor);
 
         var pagedData = await cache.GetOrCreateAsync(
@@ -33,10 +36,6 @@ public static class GetProductsHandler
                     .AsNoTracking()
                     .Where(p => p.Status != EntityStatus.Deleted);
 
-                if (!string.IsNullOrWhiteSpace(name))
-                {
-                    query = query.Where(p => EF.Functions.ILike(p.Name, $"%{name}%"));
-                }
                 if (brandId.HasValue)
                 {
                     query = query.Where(p => p.BrandId == brandId.Value);
@@ -78,6 +77,72 @@ public static class GetProductsHandler
                             EF.Functions.ILike(p.Name, "%Intel%") ||
                             EF.Functions.ILike(p.Name, "%Arc %"));
                     }
+                }
+
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    var rankedIds = await ProductHybridSearch.SearchIdsAsync(context, catalogAI, query, name, cancel);
+                    long hybridTotal = rankedIds.Count;
+                    if (hybridTotal == 0)
+                    {
+                        return new PaginatedItems<ProductListItemDto>(pageIndex, pageSize, 0, []);
+                    }
+
+                    List<ProductListItemDto> hybridItems;
+                    if (hasExplicitSort && normalizedSort != "relevance")
+                    {
+                        var matchedQuery = query.Where(p => rankedIds.Contains(p.Id));
+                        var orderedMatched = normalizedSort switch
+                        {
+                            "name_desc" => matchedQuery.OrderByDescending(p => p.Name),
+                            "price_asc" => matchedQuery
+                                .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                                .ThenBy(p => p.Name),
+                            "price_desc" => matchedQuery
+                                .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                                .ThenBy(p => p.Name),
+                            _ => matchedQuery.OrderBy(p => p.Name)
+                        };
+
+                        hybridItems = await orderedMatched
+                            .Skip(pageSize * pageIndex)
+                            .Take(pageSize)
+                            .Select(p => new ProductListItemDto(
+                                p.Id,
+                                p.Name,
+                                p.SeoName,
+                                p.Brand == null ? null : new CatalogRefDto(p.Brand.Id, p.Brand.Name, p.Brand.SeoName),
+                                new CatalogRefDto(p.Category.Id, p.Category.Name, p.Category.SeoName),
+                                p.Images.OrderByDescending(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Price).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.WarrantyMonths).FirstOrDefault(),
+                                p.Specifications))
+                            .ToListAsync(cancel);
+                    }
+                    else
+                    {
+                        var pageIds = rankedIds.Skip(pageSize * pageIndex).Take(pageSize).ToList();
+                        var rawItems = await query
+                            .Where(p => pageIds.Contains(p.Id))
+                            .Select(p => new ProductListItemDto(
+                                p.Id,
+                                p.Name,
+                                p.SeoName,
+                                p.Brand == null ? null : new CatalogRefDto(p.Brand.Id, p.Brand.Name, p.Brand.SeoName),
+                                new CatalogRefDto(p.Category.Id, p.Category.Name, p.Category.SeoName),
+                                p.Images.OrderByDescending(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.Price).FirstOrDefault(),
+                                p.Variants.Where(v => v.Status != EntityStatus.Deleted).OrderBy(v => v.Price).Select(v => v.WarrantyMonths).FirstOrDefault(),
+                                p.Specifications))
+                            .ToListAsync(cancel);
+
+                        var rankMap = pageIds.Select((id, idx) => (id, idx)).ToDictionary(x => x.id, x => x.idx);
+                        hybridItems = rawItems.OrderBy(item => rankMap.GetValueOrDefault(item.Id, int.MaxValue)).ToList();
+                    }
+
+                    return new PaginatedItems<ProductListItemDto>(pageIndex, pageSize, hybridTotal, hybridItems);
                 }
 
                 var totalItems = await query.LongCountAsync(cancel);
