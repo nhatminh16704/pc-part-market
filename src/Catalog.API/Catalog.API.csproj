@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <Protobuf Include="Proto\catalog.proto" GrpcServices="Server" />
+    <Protobuf Include="..\AIService\proto\embedding.proto" GrpcServices="Client" />
   </ItemGroup>
 
   <!-- AI -->

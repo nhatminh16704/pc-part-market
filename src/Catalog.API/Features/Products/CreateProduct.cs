@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using eShop.Catalog.API.Common;
+using eShop.Catalog.API.Services;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -49,6 +50,7 @@ public static class CreateProductHandler
     public static async Task<Results<Created<Product>, ValidationProblem>> Handle(
         CatalogContext context,
         ICacheInvalidator invalidator,
+        ICatalogAI catalogAI,
         CreateProductRequest request,
         CancellationToken cancellationToken)
     {
@@ -64,6 +66,15 @@ public static class CreateProductHandler
             Status = string.IsNullOrWhiteSpace(request.Status) ? EntityStatus.Active : request.Status,
             CreatedAt = DateTime.UtcNow
         };
+
+        product.Category = (await context.Categories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CategoryId, cancellationToken))!;
+        if (request.BrandId.HasValue)
+        {
+            product.Brand = await context.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BrandId.Value, cancellationToken);
+        }
+        product.Embedding = await catalogAI.GetEmbeddingAsync(product, cancellationToken);
+        product.Category = null!;
+        product.Brand = null;
 
         context.Products.Add(product);
         await context.SaveChangesAsync(cancellationToken);

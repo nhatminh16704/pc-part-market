@@ -21,6 +21,7 @@ public static class Extensions
             builder.Services.AddHybridCache();
 #pragma warning restore EXTEXP0018
             builder.Services.AddSingleton<ICacheInvalidator, RedisCacheInvalidator>();
+            builder.Services.AddScoped<ICatalogAI, CatalogAI>();
             return;
         }
 
@@ -54,16 +55,14 @@ public static class Extensions
         builder.Services.AddOptions<CatalogOptions>()
             .BindConfiguration(nameof(CatalogOptions));
 
-        if (builder.Configuration["OllamaEnabled"] is string ollamaEnabled && bool.Parse(ollamaEnabled))
+        var aiGrpcUrl = builder.Configuration["AI:GrpcUrl"] ?? "http://localhost:5250";
+#pragma warning disable EXTEXP0001
+        builder.Services.AddGrpcClient<eShop.AIService.Grpc.EmbeddingService.EmbeddingServiceClient>(client =>
         {
-            builder.AddOllamaApiClient("embedding")
-                .AddEmbeddingGenerator();
-        }
-        else if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("textEmbeddingModel")))
-        {
-            builder.AddOpenAIClientFromConfiguration("textEmbeddingModel")
-                .AddEmbeddingGenerator();
-        }
+            client.Address = new Uri(aiGrpcUrl);
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
         builder.Services.AddScoped<ICatalogAI, CatalogAI>();
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();

@@ -111,9 +111,13 @@ var pythonExecutable = File.Exists(venvPython) ? venvPython : "python";
 
 var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIService", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000")
     .WithHttpEndpoint(port: 8000, targetPort: 8000, name: "http", isProxied: false)
+    .WithHttpEndpoint(port: 5250, targetPort: 5250, name: "grpc", isProxied: false)
     .WithExternalHttpEndpoints()
     .WithReference(catalogApi)
-    .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"));
+    .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"))
+    .WithEnvironment("GRPC_PORT", "5250");
+
+catalogApi.WithEnvironment("AI__GrpcUrl", aiService.GetEndpoint("grpc"));
 
 // API Gateway (YARP Reverse Proxy)
 var gateway = builder.AddYarp("gateway")
