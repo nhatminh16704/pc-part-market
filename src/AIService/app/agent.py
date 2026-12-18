@@ -327,6 +327,7 @@ async def search_products(
     Search PC components and gaming gear in the catalog.
     Call immediately whenever product category or intent is clear instead of asking follow-up questions first;
     only ask before searching if product type is unknown or a full PC build lacks budget/use-case.
+    Re-call for a specific product when checking live stock or up-to-date details.
     If no products match, report clearly and do not retry automatically.
     """
     result = await execute_product_search(query)
