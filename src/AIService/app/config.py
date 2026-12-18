@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # Catalog API Service URL
     catalog_api_base_url: str = "http://localhost:5222"
 
+    # Embedding / gRPC Settings
+    grpc_port: int = 5250
+    hf_home: str = r"D:\HuggingFaceCache"
+    embedding_model: str = "BAAI/bge-m3"
+
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"),
         env_file_encoding="utf-8",

@@ -4,16 +4,30 @@ try:
 except Exception:
     pass
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.schemas import HealthResponse
 from app.routers import chat
+from app.services.embedding_service import start_grpc_server, stop_grpc_server
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    grpc_server = await start_grpc_server()
+    try:
+        yield
+    finally:
+        await stop_grpc_server(grpc_server)
+
 
 app = FastAPI(
     title=settings.app_name,
     description="Microservice AI Chatbot hỗ trợ khách hàng và tư vấn cấu hình PC sử dụng PydanticAI & Gemini LLM",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # CORS configuration
