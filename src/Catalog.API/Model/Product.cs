@@ -1,3 +1,5 @@
+using Pgvector;
+
 namespace eShop.Catalog.API.Model;
 
 public class Product
@@ -12,6 +14,7 @@ public class Product
     public string? Specifications { get; set; } // JSONB
     public string? SpecsNormalized { get; set; } // JSONB
     public string? Description { get; set; }
+    public Vector? Embedding { get; set; }
     public string Status { get; set; } = EntityStatus.Active;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public Guid CreatedBy { get; set; }

@@ -15,6 +15,10 @@ public class CatalogContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.HasPostgresExtension("vector");
+        builder.HasPostgresExtension("pg_trgm");
+        builder.HasPostgresExtension("unaccent");
+
         builder.ApplyConfiguration(new BrandEntityTypeConfiguration());
         builder.ApplyConfiguration(new CategoryEntityTypeConfiguration());
         builder.ApplyConfiguration(new ProductEntityTypeConfiguration());
