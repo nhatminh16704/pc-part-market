@@ -45,8 +45,8 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
         save_session_history(session_id, result.all_messages())
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
 
-        # Format products for UI cards (limit to top 8 relevant items)
-        cards = deps.retrieved_products[:8]
+        # Format products for UI cards (round-robin across multi-tool search batches, max 8)
+        cards = deps.get_balanced_products(max_cards=8)
 
         return ChatResponse(
             reply=str(reply_content),
