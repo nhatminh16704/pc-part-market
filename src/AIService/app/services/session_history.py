@@ -1,0 +1,100 @@
+import time
+from typing import Dict, List, Optional
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+
+MAX_HISTORY_TURNS = 6
+FULL_TOOL_TURNS = 2
+SESSION_TTL_SECONDS = 30 * 60
+MAX_SESSIONS = 500
+
+
+class _SessionEntry:
+    def __init__(self, messages: List[ModelMessage], updated_at: float) -> None:
+        self.messages = messages
+        self.updated_at = updated_at
+
+
+_SESSIONS: Dict[str, _SessionEntry] = {}
+
+
+def _evict_expired(now: float) -> None:
+    expired = [k for k, v in _SESSIONS.items() if now - v.updated_at > SESSION_TTL_SECONDS]
+    for k in expired:
+        _SESSIONS.pop(k, None)
+
+    if len(_SESSIONS) > MAX_SESSIONS:
+        oldest = sorted(_SESSIONS.items(), key=lambda kv: kv[1].updated_at)[: len(_SESSIONS) - MAX_SESSIONS]
+        for k, _ in oldest:
+            _SESSIONS.pop(k, None)
+
+
+def _split_into_turns(messages: List[ModelMessage]) -> List[List[ModelMessage]]:
+    turns: List[List[ModelMessage]] = []
+    current: List[ModelMessage] = []
+    for msg in messages:
+        is_new_turn = isinstance(msg, ModelRequest) and any(isinstance(p, UserPromptPart) for p in msg.parts)
+        if is_new_turn and current:
+            turns.append(current)
+            current = []
+        current.append(msg)
+    if current:
+        turns.append(current)
+    return turns
+
+
+def _strip_tool_parts(turn: List[ModelMessage]) -> List[ModelMessage]:
+    cleaned: List[ModelMessage] = []
+    for msg in turn:
+        if isinstance(msg, ModelRequest):
+            kept_parts = [p for p in msg.parts if not isinstance(p, ToolReturnPart)]
+            if kept_parts:
+                cleaned.append(ModelRequest(parts=kept_parts))
+        elif isinstance(msg, ModelResponse):
+            kept_parts = [p for p in msg.parts if not isinstance(p, ToolCallPart) and isinstance(p, TextPart)]
+            if kept_parts:
+                cleaned.append(ModelResponse(parts=kept_parts, model_name=msg.model_name))
+    return cleaned
+
+
+def get_pruned_history(session_id: Optional[str]) -> Optional[List[ModelMessage]]:
+    if not session_id:
+        return None
+    now = time.time()
+    _evict_expired(now)
+    entry = _SESSIONS.get(session_id)
+    if entry is None:
+        return None
+
+    turns = _split_into_turns(entry.messages)
+    if not turns:
+        return None
+
+    recent_turns = turns[-MAX_HISTORY_TURNS:]
+    cutoff = max(0, len(recent_turns) - FULL_TOOL_TURNS)
+
+    result: List[ModelMessage] = []
+    for idx, turn in enumerate(recent_turns):
+        if idx < cutoff:
+            result.extend(_strip_tool_parts(turn))
+        else:
+            result.extend(turn)
+
+    return result or None
+
+
+def save_session_history(session_id: Optional[str], all_messages: List[ModelMessage]) -> None:
+    if not session_id:
+        return
+    now = time.time()
+    _evict_expired(now)
+    turns = _split_into_turns(all_messages)[-MAX_HISTORY_TURNS:]
+    trimmed = [msg for turn in turns for msg in turn]
+    _SESSIONS[session_id] = _SessionEntry(messages=trimmed, updated_at=now)

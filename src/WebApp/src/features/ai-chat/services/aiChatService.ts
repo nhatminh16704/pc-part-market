@@ -11,6 +11,7 @@ export interface ChatPageContext {
 
 export interface SendMessageResponse {
   reply: string;
+  session_id?: string;
   model?: string;
   products?: ChatProductItem[];
 }
@@ -18,11 +19,12 @@ export interface SendMessageResponse {
 export const sendChatMessage = async (
   message: string,
   context?: ChatPageContext,
+  sessionId?: string,
 ): Promise<SendMessageResponse> => {
   try {
     const response = await axios.post<SendMessageResponse>(
       `${AI_BASE_URL}/api/chat`,
-      { message, context },
+      { message, context, session_id: sessionId },
       {
         headers: {
           'Content-Type': 'application/json',

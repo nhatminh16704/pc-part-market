@@ -1,9 +1,11 @@
 from typing import Any, Dict
+import uuid
 from fastapi import APIRouter, HTTPException, status
 from pydantic_ai import UsageLimits
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, ProductSearchQuery
 from app.agent import support_agent, execute_product_search, build_prompt_with_page_context, ChatDeps
+from app.services.session_history import get_pruned_history, save_session_history
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
@@ -30,13 +32,17 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
 
     try:
         # Run agent with PydanticAI and ChatDeps to collect matched products
+        session_id = request.session_id or str(uuid.uuid4())
         deps = ChatDeps()
+        history = get_pruned_history(session_id)
         enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
         result = await support_agent.run(
             enriched_prompt,
             deps=deps,
+            message_history=history,
             usage_limits=UsageLimits(request_limit=3),
         )
+        save_session_history(session_id, result.all_messages())
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
 
         # Format products for UI cards (limit to top 8 relevant items)
@@ -44,7 +50,7 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
 
         return ChatResponse(
             reply=str(reply_content),
-            session_id=request.session_id,
+            session_id=session_id,
             model=active_model,
             products=cards,
         )

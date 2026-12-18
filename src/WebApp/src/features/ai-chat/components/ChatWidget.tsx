@@ -34,6 +34,11 @@ export const ChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId] = useState<string>(() =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  );
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -80,7 +85,7 @@ export const ChatWidget: React.FC = () => {
         return undefined;
       })();
 
-      const response = await sendChatMessage(textToSend, pageContext);
+      const response = await sendChatMessage(textToSend, pageContext, sessionId);
       const assistantMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: 'assistant',
