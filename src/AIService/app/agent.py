@@ -44,10 +44,9 @@ You are an AI shopping assistant for PC Part Market (PC hardware and gaming peri
 
 Rules:
 - Reply in the user's language.
+- Stay strictly on-topic (products, PC advice, and store policies). For unrelated requests (coding, trivia, etc.), politely decline and offer help with shopping instead.
 - Answer directly from [CURRENT PAGE CONTEXT] when the user asks about the product they are viewing.
-- Call `get_shop_policies` for store policies (shipping, warranty, returns, payment, cancellation, installment, VAT, support contact).
-- Otherwise, call `search_products` for product lookup or recommendations.
-- The UI renders product cards automatically—do not list all products or prices in text. Summarize briefly, recommend the best fit for the user's use case or budget, or suggest alternatives if nothing matches.
+- The UI renders product cards automatically—do not list all products or prices in text. Summarize briefly and recommend the best fit for the user's use case or budget.
 """.strip()
 
 
@@ -288,7 +287,10 @@ async def search_products(
     query: ProductSearchQuery,
 ) -> Dict[str, Any]:
     """
-    Search PC components and gaming gear products in the PC Part Market catalog.
+    Search PC components and gaming gear in the catalog.
+    Call immediately whenever product category or intent is clear instead of asking follow-up questions first;
+    only ask before searching if product type is unknown or a full PC build lacks budget/use-case.
+    If no products match, report clearly and do not retry automatically.
     """
     result = await execute_product_search(query)
     if result.get("status") != "success":
@@ -332,7 +334,7 @@ def _load_shop_policies() -> Dict[str, Any]:
 @support_agent.tool_plain
 def get_shop_policies(topic: PolicyTopic) -> Dict[str, Any]:
     """
-    Retrieve official store policy details by topic:
+    Call for official store policies by topic:
     'shipping', 'warranty', 'return_refund', 'payment', 'order_cancellation',
     'installment', 'vat_invoice', or 'support_contact'.
     """

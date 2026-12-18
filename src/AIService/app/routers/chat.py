@@ -1,5 +1,6 @@
 from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, status
+from pydantic_ai import UsageLimits
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, ProductSearchQuery
 from app.agent import support_agent, execute_product_search, build_prompt_with_page_context, ChatDeps
@@ -35,7 +36,11 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
         # Run agent with PydanticAI and ChatDeps to collect matched products
         deps = ChatDeps()
         enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
-        result = await support_agent.run(enriched_prompt, deps=deps)
+        result = await support_agent.run(
+            enriched_prompt,
+            deps=deps,
+            usage_limits=UsageLimits(request_limit=3),
+        )
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
 
         # Format products for UI cards (limit to top 8 relevant items)
