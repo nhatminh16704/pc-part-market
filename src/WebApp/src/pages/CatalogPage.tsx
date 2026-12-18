@@ -282,39 +282,6 @@ export const CatalogPage: React.FC = () => {
         </div>
       )}
 
-      {/* Brand Filter */}
-      {visibleBrands.length > 0 && (
-        <div className="pt-4 border-t border-slate-100">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
-            Thương hiệu
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {visibleBrands.map((b) => {
-              const isSelected = brandId === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() =>
-                    updateParams((next) => {
-                      if (isSelected) next.delete('brandId');
-                      else next.set('brandId', b.id);
-                    })
-                  }
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#ff5636] text-white border-[#ff5636] shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#ff5636]/50 hover:text-[#ff5636]'
-                  }`}
-                >
-                  {b.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Price Filter */}
       <div className="pt-4 border-t border-slate-100">
         <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
@@ -366,6 +333,39 @@ export const CatalogPage: React.FC = () => {
           </Button>
         </form>
       </div>
+
+      {/* Brand Filter */}
+      {visibleBrands.length > 0 && (
+        <div className="pt-4 border-t border-slate-100">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+            Thương hiệu
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {visibleBrands.map((b) => {
+              const isSelected = brandId === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() =>
+                    updateParams((next) => {
+                      if (isSelected) next.delete('brandId');
+                      else next.set('brandId', b.id);
+                    })
+                  }
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#ff5636] text-white border-[#ff5636] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#ff5636]/50 hover:text-[#ff5636]'
+                  }`}
+                >
+                  {b.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 
