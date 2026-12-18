@@ -306,7 +306,16 @@ async def search_products(
     }
 
 
-PolicyTopic = Literal["shipping", "warranty", "return_refund", "payment", "installment", "vat_invoice"]
+PolicyTopic = Literal[
+    "shipping",
+    "warranty",
+    "return_refund",
+    "payment",
+    "order_cancellation",
+    "installment",
+    "vat_invoice",
+    "support_contact",
+]
 _POLICIES_PATH = Path(__file__).resolve().parent / "data" / "shop_policies.json"
 _POLICIES_CACHE: Optional[Dict[str, Any]] = None
 
@@ -323,7 +332,8 @@ def _load_shop_policies() -> Dict[str, Any]:
 def get_shop_policies(topic: PolicyTopic) -> Dict[str, Any]:
     """
     Retrieve official store policy details by topic:
-    'shipping', 'warranty', 'return_refund', 'payment', 'installment', or 'vat_invoice'.
+    'shipping', 'warranty', 'return_refund', 'payment', 'order_cancellation',
+    'installment', 'vat_invoice', or 'support_contact'.
     """
     policies = _load_shop_policies()
     entry = policies.get(topic)

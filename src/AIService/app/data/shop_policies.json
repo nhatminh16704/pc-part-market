@@ -14,8 +14,9 @@
     "summary": "Bảo hành chính hãng theo thời hạn từng sản phẩm (thường 12–36 tháng, hiển thị trên từng phiên bản).",
     "details": [
       "Thời hạn bảo hành áp dụng theo thông số của từng sản phẩm/phiên bản (12, 24, 36 tháng hoặc theo nhà sản xuất).",
-      "Lỗi kỹ thuật từ nhà sản xuất trong 15 ngày đầu: Hỗ trợ 1 đổi 1 (nếu còn hàng tương đương và sản phẩm nguyên vẹn, đủ phụ kiện).",
-      "Điều kiện bảo hành: Còn thời hạn bảo hành, còn nguyên tem bảo hành/serial number, không bị cháy nổ, vào nước, cong chân socket hoặc hư hỏng vật lý do tác động ngoài.",
+      "Lỗi kỹ thuật từ nhà sản xuất trong 15 ngày đầu: Hỗ trợ 1 đổi 1 (nếu còn hàng tương đương và sản phẩm nguyên vẹn, đủ hộp và phụ kiện).",
+      "Điều kiện bảo hành: Còn thời hạn bảo hành, còn nguyên tem bảo hành/serial number, không bị cháy nổ, vào nước, oxy hóa, cong/gãy chân socket hoặc hư hỏng vật lý do tác động ngoài.",
+      "Màn hình máy tính: Áp dụng chính sách điểm chết (dead pixel) theo tiêu chuẩn từng hãng sản xuất.",
       "Thời gian xử lý bảo hành: 3–7 ngày làm việc tùy trung tâm bảo hành hãng."
     ]
   },
@@ -35,16 +36,25 @@
     "details": [
       "Thanh toán khi nhận hàng (COD): Áp dụng cho đơn hàng đủ điều kiện; đơn giá trị cao có thể yêu cầu đặt cọc trước một phần.",
       "Thanh toán trực tuyến qua Stripe: Hỗ trợ thẻ quốc tế Visa/Mastercard/JCB và các phương thức thanh toán được hỗ trợ trên cổng Stripe.",
-      "Đơn hàng thanh toán online giữ tồn kho trong thời gian chờ thanh toán theo quy định trên trang thanh toán."
+      "Đơn hàng thanh toán online giữ tồn kho theo thời gian đếm ngược hiển thị trên trang chi tiết đơn hàng; quá hạn chưa thanh toán đơn sẽ tự động hủy và nhả tồn kho."
+    ]
+  },
+  "order_cancellation": {
+    "title": "Chính sách hủy đơn hàng",
+    "summary": "Hỗ trợ hủy đơn trước khi đơn vị vận chuyển tiếp nhận giao hàng.",
+    "details": [
+      "Đơn hàng đang chờ thanh toán hoặc chờ xác nhận: Khách hàng có thể chủ động hủy trực tiếp trong mục Đơn hàng của tôi.",
+      "Đơn thanh toán online qua Stripe chưa hoàn tất trước khi hết thời gian giữ đơn sẽ tự động hủy.",
+      "Đơn đã chuyển sang trạng thái đang giao hàng: Không thể tự hủy trực tiếp trên hệ thống; vui lòng liên hệ CSKH để được hỗ trợ xử lý.",
+      "Đơn đã thanh toán qua Stripe khi hủy thành công sẽ được hoàn tiền về phương thức thanh toán ban đầu trong 1–3 ngày làm việc (tùy ngân hàng phát hành thẻ)."
     ]
   },
   "installment": {
     "title": "Chính sách trả góp",
-    "summary": "Hỗ trợ trả góp 0% lãi suất qua thẻ tín dụng cho đơn hàng từ 3.000.000đ.",
+    "summary": "Hiện tại thanh toán trực tuyến qua Stripe hỗ trợ thanh toán thẻ một lần; chuyển đổi trả góp tùy thuộc ngân hàng phát hành thẻ.",
     "details": [
-      "Trả góp 0% lãi suất qua thẻ tín dụng Visa/Mastercard/JCB của các ngân hàng liên kết, kỳ hạn 3, 6, 9 hoặc 12 tháng.",
-      "Áp dụng cho đơn hàng có tổng giá trị từ 3.000.000đ trở lên.",
-      "Có thể phát sinh phí chuyển đổi trả góp theo biểu phí của ngân hàng/cổng thanh toán."
+      "Website hỗ trợ thanh toán trực tuyến qua cổng Stripe bằng thẻ Visa/Mastercard/JCB.",
+      "Nếu cần chuyển đổi trả góp qua thẻ tín dụng sau khi thanh toán, khách hàng vui lòng kiểm tra chương trình hỗ trợ chuyển đổi trả góp của ngân hàng phát hành thẻ."
     ]
   },
   "vat_invoice": {
@@ -55,6 +65,14 @@
       "Khách hàng cần xuất hóa đơn VAT công ty vui lòng cung cấp Tên công ty, Mã số thuế, Địa chỉ và Email nhận hóa đơn ngay khi đặt hàng.",
       "Hóa đơn điện tử được gửi qua email sau khi đơn hàng giao thành công."
     ]
+  },
+  "support_contact": {
+    "title": "Thông tin liên hệ & Hỗ trợ khách hàng",
+    "summary": "Hỗ trợ tư vấn cấu hình, đơn hàng và tiếp nhận bảo hành trong giờ làm việc.",
+    "details": [
+      "Giờ làm việc: 08:30 – 20:30 từ Thứ 2 đến Chủ nhật.",
+      "Kênh hỗ trợ: Chat trực tiếp với trợ lý AI 24/7 trên website, hoặc liên hệ bộ phận CSKH qua mục Hỗ trợ / Đơn hàng của tôi để xử lý đơn hàng và bảo hành.",
+      "Khi yêu cầu bảo hành/đổi trả, vui lòng chuẩn bị mã đơn hàng hoặc số serial sản phẩm để được kiểm tra nhanh."
+    ]
   }
 }
-
