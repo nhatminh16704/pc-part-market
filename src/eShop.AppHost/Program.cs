@@ -9,8 +9,9 @@ var redis = builder.AddRedis("redis")
 var rabbitMq = builder.AddRabbitMQ("eventbus")
     .WithLifetime(ContainerLifetime.Persistent);
 var postgres = builder.AddPostgres("postgres")
-    .WithImage("ankane/pgvector")
-    .WithImageTag("latest")
+    .WithImage("paradedb/paradedb")
+    .WithImageTag("latest-pg15")
+    .WithArgs("-c", "shared_preload_libraries=pg_search")
     .WithEndpoint("tcp", e => e.Port = 5433)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume();
