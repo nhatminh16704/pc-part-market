@@ -71,13 +71,13 @@ class ProductSearchQuery(BaseModel):
             "or string comparison prefixes '>=', '<=', '>', '<' for numeric ranges (e.g., 'refresh_hz': '>=165', 'wattage_w': '>=750').\n"
             "- VGA: gpu_chip, vram_gb, recommended_psu_w\n"
             "- CPU: cpu_vendor, series, socket, cores, has_igpu\n"
-            "- Mainboard: socket, chipset, ram_type, form_factor, wifi\n"
+            "- Mainboard: socket, chipset, ram_type, form_factor (ATX|E-ATX|ITX|mATX), wifi\n"
             "- RAM: ram_type, capacity_gb, speed_mhz\n"
-            "- SSD: capacity_gb, form_factor, interface\n"
-            "- PSU: wattage_w, efficiency, modular\n"
-            "- Monitor: screen_inch, resolution (FHD|2K|4K|5K|UWQHD|DQHD|WUXGA), refresh_hz, panel\n"
-            "- Case: case_type, color, supported_forms\n"
-            "- Cooler: cooler_type, radiator_mm, supported_sockets"
+            "- SSD: capacity_gb, form_factor (2.5\"|M.2), interface (NVMe|SATA)\n"
+            "- PSU: wattage_w, efficiency (white|bronze|silver|gold|platinum|titanium), modular (full|semi|non)\n"
+            "- Monitor: screen_inch, resolution (FHD|2K|4K|5K|UWQHD|DQHD|WUXGA), refresh_hz, panel (IPS|OLED|QD-OLED|TN|VA)\n"
+            "- Case: case_type (Full Tower|Mid Tower|Micro Tower|Mini Tower|Mini Itx|Itx), color (black|white|silver|gray|red|pink|blue), supported_forms\n"
+            "- Cooler: cooler_type (aio|air|case_fan), radiator_mm, supported_sockets"
         )
     )
     sort_by: Optional[Literal["name_asc", "price_asc", "price_desc"]] = Field(
