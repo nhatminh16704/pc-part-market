@@ -13,7 +13,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { ChatMessage, QuickPrompt } from '../types';
-import { sendChatMessage, type ChatPageContext } from '../services/aiChatService';
+import { streamChatMessage, type ChatPageContext } from '../services/aiChatService';
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   { label: '🔥 Card RTX 3060 ASUS', prompt: 'Tìm cho tôi card màn hình RTX 3060 của ASUS' },
@@ -85,15 +85,50 @@ export const ChatWidget: React.FC = () => {
         return undefined;
       })();
 
-      const response = await sendChatMessage(textToSend, pageContext, sessionId);
-      const assistantMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        sender: 'assistant',
-        text: response.reply,
-        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-        products: response.products,
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+      const assistantMsgId = `ai-${Date.now()}`;
+      let createdAssistantMsg = false;
+
+      await streamChatMessage(textToSend, pageContext, sessionId, {
+        onDelta: (chunk) => {
+          if (!createdAssistantMsg) {
+            createdAssistantMsg = true;
+            setIsLoading(false);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantMsgId,
+                sender: 'assistant',
+                text: chunk,
+                timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+              },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantMsgId ? { ...m, text: m.text + chunk } : m)),
+            );
+          }
+        },
+        onDone: (payload) => {
+          if (!createdAssistantMsg) {
+            createdAssistantMsg = true;
+            setIsLoading(false);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantMsgId,
+                sender: 'assistant',
+                text: '',
+                timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                products: payload.products,
+              },
+            ]);
+          } else if (payload.products && payload.products.length > 0) {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantMsgId ? { ...m, products: payload.products } : m)),
+            );
+          }
+        },
+      });
     } catch (err: any) {
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,

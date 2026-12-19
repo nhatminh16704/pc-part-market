@@ -1,7 +1,10 @@
-from typing import Any, Dict
+import json
+from typing import Any, AsyncIterator, Dict
 import uuid
 from fastapi import APIRouter, HTTPException, status
-from pydantic_ai import UsageLimits
+from fastapi.responses import StreamingResponse
+from pydantic_ai import Agent, UsageLimits
+from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, ProductSearchQuery
 from app.agent import support_agent, execute_product_search, build_prompt_with_page_context, ChatDeps
@@ -59,6 +62,73 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Lỗi khi tương tác với Agent: {str(e)}",
         )
+
+
+def _sse_event(event: str, payload: Dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@router.post("/stream")
+async def stream_chat_with_agent(request: ChatRequest) -> StreamingResponse:
+    """
+    SSE streaming chat endpoint: emits `delta` text chunks as they arrive
+    and a final `done` event containing `session_id`, `model`, and balanced `products`.
+    """
+    active_model, has_key = settings.get_active_provider_info()
+    session_id = request.session_id or str(uuid.uuid4())
+
+    async def event_generator() -> AsyncIterator[str]:
+        if not has_key:
+            yield _sse_event(
+                "delta",
+                {"text": "[Placeholder] Chưa cấu hình API Key trong file .env."},
+            )
+            yield _sse_event(
+                "done",
+                {"session_id": session_id, "model": active_model, "products": []},
+            )
+            return
+
+        deps = ChatDeps()
+        history = get_pruned_history(session_id)
+        try:
+            enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
+            async with support_agent.iter(
+                enriched_prompt,
+                deps=deps,
+                message_history=history,
+                usage_limits=UsageLimits(request_limit=3),
+            ) as run:
+                async for node in run:
+                    if Agent.is_model_request_node(node):
+                        async with node.stream(run.ctx) as req_stream:
+                            async for ev in req_stream:
+                                if isinstance(ev, PartStartEvent) and isinstance(ev.part, TextPart) and ev.part.content:
+                                    yield _sse_event("delta", {"text": ev.part.content})
+                                elif isinstance(ev, PartDeltaEvent) and isinstance(ev.delta, TextPartDelta) and ev.delta.content_delta:
+                                    yield _sse_event("delta", {"text": ev.delta.content_delta})
+
+            save_session_history(session_id, run.all_messages())
+            cards = deps.get_balanced_products(max_cards=8)
+            yield _sse_event(
+                "done",
+                {
+                    "session_id": session_id,
+                    "model": active_model,
+                    "products": cards,
+                },
+            )
+        except Exception as exc:
+            yield _sse_event("error", {"message": f"Lỗi khi tương tác với Agent: {exc}"})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("/search", response_model=Dict[str, Any])
