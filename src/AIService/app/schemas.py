@@ -75,7 +75,7 @@ class ProductSearchQuery(BaseModel):
             "- RAM: ram_type, capacity_gb, speed_mhz\n"
             "- SSD: capacity_gb, form_factor, interface\n"
             "- PSU: wattage_w, efficiency, modular\n"
-            "- Monitor: screen_inch, resolution, refresh_hz, panel\n"
+            "- Monitor: screen_inch, resolution (FHD|2K|4K|5K|UWQHD|DQHD|WUXGA), refresh_hz, panel\n"
             "- Case: case_type, color, supported_forms\n"
             "- Cooler: cooler_type, radiator_mm, supported_sockets"
         )
