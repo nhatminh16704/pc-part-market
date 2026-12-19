@@ -122,23 +122,8 @@ export const Checkout: React.FC = () => {
     return () => clearInterval(timer);
   }, [session?.expiresAt]);
 
-  if (!accessToken) {
-    return (
-      <div className="max-w-2xl mx-auto px-6 py-20 text-center">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-          <h1 className="text-xl font-bold text-slate-900 mb-2">Vui lòng đăng nhập</h1>
-          <p className="text-sm text-slate-500 mb-6">
-            Bạn cần đăng nhập để truy cập phiên thanh toán này.
-          </p>
-          <Button onClick={() => navigate('/login')} className="bg-[#ff5636] hover:bg-[#e63e1c] text-white">
-            Đăng nhập ngay
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   useEffect(() => {
+    if (!accessToken) return;
     if (!confirmedOrder || confirmedOrder.orderId <= 0) return;
     if (orderStatus && orderStatus !== 'Pending') return;
 
@@ -173,7 +158,23 @@ export const Checkout: React.FC = () => {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [confirmedOrder, orderStatus]);
+  }, [accessToken, confirmedOrder, orderStatus]);
+
+  if (!accessToken) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 py-20 text-center">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900 mb-2">Vui lòng đăng nhập</h1>
+          <p className="text-sm text-slate-500 mb-6">
+            Bạn cần đăng nhập để truy cập phiên thanh toán này.
+          </p>
+          <Button onClick={() => navigate('/login')} className="bg-[#ff5636] hover:bg-[#e63e1c] text-white">
+            Đăng nhập ngay
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const handlePayWithStripe = async () => {
     if (!confirmedOrder || confirmedOrder.orderId <= 0) return;

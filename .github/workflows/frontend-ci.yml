@@ -34,6 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: src/WebApp/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
 
   adminapp:
@@ -49,4 +50,6 @@ jobs:
           cache: npm
           cache-dependency-path: src/AdminApp/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
+
