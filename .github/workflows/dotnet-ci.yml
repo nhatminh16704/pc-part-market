@@ -1,4 +1,4 @@
-name: eShop Pull Request Validation
+name: .NET CI
 
 on:
   pull_request:
@@ -12,7 +12,7 @@ on:
       - 'Directory.Packages.props'
       - 'Directory.Build.props'
       - 'global.json'
-      - '.github/workflows/pr-validation.yml'
+      - '.github/workflows/dotnet-ci.yml'
       - '!**.md'
   push:
     branches:
@@ -27,7 +27,7 @@ on:
       - 'Directory.Packages.props'
       - 'Directory.Build.props'
       - 'global.json'
-      - '.github/workflows/pr-validation.yml'
+      - '.github/workflows/dotnet-ci.yml'
       - '!**.md'
 
 concurrency:
