@@ -9,9 +9,20 @@ import {
   Trash2,
   ChevronRight,
   Cpu,
+  Package,
   RefreshCw,
   ExternalLink,
 } from 'lucide-react';
+
+const ORDER_STATUS_META: Record<string, { label: string; className: string }> = {
+  AwaitingPayment: { label: 'Chờ thanh toán', className: 'bg-amber-100 text-amber-800 border-amber-200' },
+  StockConfirmed: { label: 'Chờ xác nhận', className: 'bg-sky-100 text-sky-800 border-sky-200' },
+  Paid: { label: 'Chờ xác nhận', className: 'bg-sky-100 text-sky-800 border-sky-200' },
+  Shipped: { label: 'Chờ giao hàng', className: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+  Delivered: { label: 'Đã giao', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  Cancelled: { label: 'Đã hủy', className: 'bg-rose-100 text-rose-800 border-rose-200' },
+  Pending: { label: 'Đang xử lý', className: 'bg-slate-100 text-slate-700 border-slate-200' },
+};
 import type { ChatMessage, QuickPrompt } from '../types';
 import { streamChatMessage, type ChatPageContext } from '../services/aiChatService';
 
@@ -120,11 +131,23 @@ export const ChatWidget: React.FC = () => {
                 text: '',
                 timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
                 products: payload.products,
+                orders: payload.orders,
               },
             ]);
-          } else if (payload.products && payload.products.length > 0) {
+          } else if (
+            (payload.products && payload.products.length > 0) ||
+            (payload.orders && payload.orders.length > 0)
+          ) {
             setMessages((prev) =>
-              prev.map((m) => (m.id === assistantMsgId ? { ...m, products: payload.products } : m)),
+              prev.map((m) =>
+                m.id === assistantMsgId
+                  ? {
+                      ...m,
+                      ...(payload.products && payload.products.length > 0 ? { products: payload.products } : {}),
+                      ...(payload.orders && payload.orders.length > 0 ? { orders: payload.orders } : {}),
+                    }
+                  : m,
+              ),
             );
           }
         },
@@ -415,6 +438,73 @@ export const ChatWidget: React.FC = () => {
                                     </div>
                                   </Link>
                                 ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Render Order Cards if any orders were retrieved */}
+                          {msg.orders && msg.orders.length > 0 && (
+                            <div className="mt-3 pt-2.5 border-t border-slate-200 space-y-2">
+                              <div className="text-[11px] font-semibold text-[#002023] flex items-center gap-1">
+                                <Package className="w-3.5 h-3.5 text-[#ff5636]" />
+                                <span>Đơn hàng của bạn:</span>
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                {msg.orders.map((o) => {
+                                  const statusMeta = ORDER_STATUS_META[o.status] ?? {
+                                    label: o.status,
+                                    className: 'bg-slate-100 text-slate-700 border-slate-200',
+                                  };
+                                  const formattedDate = o.date
+                                    ? new Date(o.date).toLocaleDateString('vi-VN')
+                                    : '';
+                                  return (
+                                    <Link
+                                      key={o.order_id}
+                                      to={`/orders/${o.order_id}`}
+                                      className="group/order flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 hover:bg-orange-50/60 border border-slate-200 hover:border-[#ff5636]/40 transition-all duration-200"
+                                    >
+                                      <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                                        {o.first_item_image ? (
+                                          <img
+                                            src={o.first_item_image}
+                                            alt={o.first_item_name || o.order_number}
+                                            className="w-full h-full object-contain group-hover/order:scale-105 transition-transform"
+                                          />
+                                        ) : (
+                                          <Package className="w-5 h-5 text-slate-400" />
+                                        )}
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="text-[10px] font-bold text-[#002023] truncate">
+                                            {o.order_number}
+                                          </span>
+                                          <span
+                                            className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0 ${statusMeta.className}`}
+                                          >
+                                            {statusMeta.label}
+                                          </span>
+                                        </div>
+                                        {o.first_item_name && (
+                                          <div className="text-[10px] text-slate-600 truncate mt-0.5">
+                                            {o.first_item_name}
+                                            {o.item_count > 1 ? ` (+${o.item_count - 1})` : ''}
+                                          </div>
+                                        )}
+                                        <div className="flex items-center justify-between gap-1 mt-0.5">
+                                          <span className="text-[11px] font-bold text-[#ff5636]">
+                                            {formatVND(o.total)}
+                                          </span>
+                                          <span className="text-[9px] text-slate-500 flex items-center gap-1 font-medium">
+                                            {formattedDate}
+                                            <ExternalLink className="w-2.5 h-2.5 group-hover/order:text-[#ff5636]" />
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </Link>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}

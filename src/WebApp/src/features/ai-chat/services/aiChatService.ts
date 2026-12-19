@@ -2,7 +2,15 @@ import axios from 'axios';
 
 const AI_BASE_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
 
-import type { ChatProductItem } from '../types';
+import type { ChatOrderItem, ChatProductItem } from '../types';
+import { useAuthStore } from '@/features/auth/stores/authStore';
+
+const buildAuthHeaders = (): Record<string, string> => {
+  const token = useAuthStore.getState().accessToken;
+  return token
+    ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' };
+};
 
 export interface ChatPageContext {
   current_product_id?: string;
@@ -14,6 +22,7 @@ export interface SendMessageResponse {
   session_id?: string;
   model?: string;
   products?: ChatProductItem[];
+  orders?: ChatOrderItem[];
 }
 
 export const sendChatMessage = async (
@@ -26,9 +35,7 @@ export const sendChatMessage = async (
       `${AI_BASE_URL}/api/chat`,
       { message, context, session_id: sessionId },
       {
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: buildAuthHeaders(),
         timeout: 45000, // 45 seconds for LLM reasoning + catalog tool call
       }
     );
@@ -54,6 +61,7 @@ export interface StreamDonePayload {
   session_id?: string;
   model?: string;
   products?: ChatProductItem[];
+  orders?: ChatOrderItem[];
 }
 
 export const streamChatMessage = async (
@@ -71,7 +79,7 @@ export const streamChatMessage = async (
   try {
     const response = await fetch(`${AI_BASE_URL}/api/chat/stream`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: buildAuthHeaders(),
       body: JSON.stringify({ message, context, session_id: sessionId }),
       signal: controller.signal,
     });

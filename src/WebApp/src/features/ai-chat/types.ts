@@ -10,6 +10,18 @@ export interface ChatProductItem {
   description?: string;
 }
 
+export interface ChatOrderItem {
+  order_id: number;
+  order_number: string;
+  date?: string;
+  status: string;
+  payment_status?: string;
+  total: number;
+  item_count: number;
+  first_item_name?: string;
+  first_item_image?: string | null;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'assistant';
@@ -17,6 +29,7 @@ export interface ChatMessage {
   timestamp: string;
   isError?: boolean;
   products?: ChatProductItem[];
+  orders?: ChatOrderItem[];
 }
 
 export interface QuickPrompt {
