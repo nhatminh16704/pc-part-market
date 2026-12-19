@@ -43,7 +43,7 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
             enriched_prompt,
             deps=deps,
             message_history=history,
-            usage_limits=UsageLimits(request_limit=3),
+            usage_limits=UsageLimits(request_limit=6),
         )
         save_session_history(session_id, result.all_messages())
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
@@ -97,7 +97,7 @@ async def stream_chat_with_agent(request: ChatRequest) -> StreamingResponse:
                 enriched_prompt,
                 deps=deps,
                 message_history=history,
-                usage_limits=UsageLimits(request_limit=3),
+                usage_limits=UsageLimits(request_limit=6),
             ) as run:
                 async for node in run:
                     if Agent.is_model_request_node(node):
