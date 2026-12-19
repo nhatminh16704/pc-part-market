@@ -21,7 +21,7 @@ public sealed class BasketCatalogE2ETests : IAsyncLifetime
 
         // Remove non-.NET frontend/AI executables so backend E2E tests don't require Python/Node
         var toRemove = appHost.Resources
-            .Where(r => r.Name is "webapp" or "ai-service")
+            .Where(r => r.Name is "webapp" or "adminapp" or "ai-service")
             .ToList();
         foreach (var resource in toRemove)
         {

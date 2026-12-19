@@ -90,9 +90,12 @@ public class OrdersWebApiTest
     [TestMethod]
     public async Task Get_order_success()
     {
+        var customerId = Guid.NewGuid();
         var fakeOrderId = 123;
         var fakeDynamicResult = new Order();
-        _orderQueriesMock.GetOrderAsync(Arg.Any<int>())
+        _identityServiceMock.GetUserIdentity()
+            .Returns(customerId.ToString());
+        _orderQueriesMock.GetOrderAsync(fakeOrderId, customerId)
             .Returns(Task.FromResult(fakeDynamicResult));
 
         var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
@@ -105,9 +108,12 @@ public class OrdersWebApiTest
     [TestMethod]
     public async Task Get_order_fails()
     {
+        var customerId = Guid.NewGuid();
         var fakeOrderId = 123;
+        _identityServiceMock.GetUserIdentity()
+            .Returns(customerId.ToString());
 #pragma warning disable NS5003
-        _orderQueriesMock.GetOrderAsync(Arg.Any<int>())
+        _orderQueriesMock.GetOrderAsync(fakeOrderId, customerId)
             .Throws(new KeyNotFoundException());
 #pragma warning restore NS5003
 
@@ -115,5 +121,18 @@ public class OrdersWebApiTest
         var result = await OrdersApi.GetOrderAsync(fakeOrderId, orderServices);
 
         Assert.IsInstanceOfType<NotFound>(result.Result);
+    }
+
+    [TestMethod]
+    public async Task Get_order_unauthorized()
+    {
+        var fakeOrderId = 123;
+        _identityServiceMock.GetUserIdentity()
+            .Returns(string.Empty);
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.GetOrderAsync(fakeOrderId, orderServices);
+
+        Assert.IsInstanceOfType<UnauthorizedHttpResult>(result.Result);
     }
 }

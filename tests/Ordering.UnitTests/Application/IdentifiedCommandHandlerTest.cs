@@ -21,8 +21,8 @@ public class IdentifiedCommandHandlerTest
         var fakeGuid = Guid.NewGuid();
         var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, CreateOrderResult>(FakeOrderRequest(), fakeGuid);
 
-        _requestManager.ExistAsync(Arg.Any<Guid>())
-            .Returns(Task.FromResult(false));
+        _requestManager.TryCreateRequestForCommandAsync<CreateOrderCommand>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(true));
 
         _mediator.Send(Arg.Any<IRequest<CreateOrderResult>>(), default)
             .Returns(Task.FromResult(new CreateOrderResult(true, 1, "ORD-TEST")));
@@ -43,8 +43,8 @@ public class IdentifiedCommandHandlerTest
         var fakeGuid = Guid.NewGuid();
         var fakeOrderCmd = new IdentifiedCommand<CreateOrderCommand, CreateOrderResult>(FakeOrderRequest(), fakeGuid);
 
-        _requestManager.ExistAsync(Arg.Any<Guid>())
-            .Returns(Task.FromResult(true));
+        _requestManager.TryCreateRequestForCommandAsync<CreateOrderCommand>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(false));
 
         _mediator.Send(Arg.Any<IRequest<CreateOrderResult>>(), default)
             .Returns(Task.FromResult(new CreateOrderResult(true)));
