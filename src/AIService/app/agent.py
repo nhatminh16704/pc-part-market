@@ -67,6 +67,7 @@ class ChatDeps:
     """Dependencies passed into the agent run to collect tool execution context."""
     retrieved_products: list[dict[str, Any]] = field(default_factory=list)
     product_batches: list[list[dict[str, Any]]] = field(default_factory=list)
+    empty_search_count: int = 0
 
     def get_balanced_products(self, max_cards: int = 8) -> list[dict[str, Any]]:
         if len(self.product_batches) <= 1:
@@ -328,13 +329,27 @@ async def search_products(
     Call immediately whenever product category or intent is clear instead of asking follow-up questions first;
     only ask before searching if product type is unknown or a full PC build lacks budget/use-case.
     Re-call for a specific product when checking live stock.
-    If no products match, report clearly and do not retry automatically.
+    If no products match, you may retry ONCE with relaxed criteria; if still empty, stop and report clearly.
     """
     result = await execute_product_search(query)
     if result.get("status") != "success":
         return result
 
     raw_products = result.get("products", [])
+    if not raw_products and ctx.deps is not None:
+        ctx.deps.empty_search_count += 1
+        note = (
+            "No exact match. You may call search_products ONCE more with relaxed criteria (broader keyword or budget) to suggest alternatives."
+            if ctx.deps.empty_search_count == 1
+            else "Still no products matched. Stop searching immediately, inform the user clearly, and do NOT call search_products again."
+        )
+        return {
+            "status": "empty",
+            "total_found": 0,
+            "products": [],
+            "note": note,
+        }
+
     if ctx.deps is not None and raw_products:
         ctx.deps.product_batches.append(list(raw_products))
         for p in raw_products:
