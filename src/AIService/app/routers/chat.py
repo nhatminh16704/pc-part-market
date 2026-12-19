@@ -1,7 +1,7 @@
 import json
-from typing import Any, AsyncIterator, Dict
+from typing import Any, AsyncIterator, Dict, Optional
 import uuid
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
@@ -13,8 +13,20 @@ from app.services.session_history import get_pruned_history, save_session_histor
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
 
+def _extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    if not authorization:
+        return None
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
+        return parts[1].strip()
+    return None
+
+
 @router.post("", response_model=ChatResponse)
-async def chat_with_agent(request: ChatRequest) -> ChatResponse:
+async def chat_with_agent(
+    request: ChatRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> ChatResponse:
     """
     Chat endpoint communicating with the PydanticAI Agent (DeepSeek / Gemini).
     The agent autonomously decides when to invoke the `search_products` tool
@@ -36,7 +48,7 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
     try:
         # Run agent with PydanticAI and ChatDeps to collect matched products
         session_id = request.session_id or str(uuid.uuid4())
-        deps = ChatDeps()
+        deps = ChatDeps(auth_token=_extract_bearer_token(authorization))
         history = get_pruned_history(session_id)
         enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
         result = await support_agent.run(
@@ -56,6 +68,7 @@ async def chat_with_agent(request: ChatRequest) -> ChatResponse:
             session_id=session_id,
             model=active_model,
             products=cards,
+            orders=deps.retrieved_orders,
         )
     except Exception as e:
         raise HTTPException(
@@ -69,7 +82,10 @@ def _sse_event(event: str, payload: Dict[str, Any]) -> str:
 
 
 @router.post("/stream")
-async def stream_chat_with_agent(request: ChatRequest) -> StreamingResponse:
+async def stream_chat_with_agent(
+    request: ChatRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> StreamingResponse:
     """
     SSE streaming chat endpoint: emits `delta` text chunks as they arrive
     and a final `done` event containing `session_id`, `model`, and balanced `products`.
@@ -85,11 +101,11 @@ async def stream_chat_with_agent(request: ChatRequest) -> StreamingResponse:
             )
             yield _sse_event(
                 "done",
-                {"session_id": session_id, "model": active_model, "products": []},
+                {"session_id": session_id, "model": active_model, "products": [], "orders": []},
             )
             return
 
-        deps = ChatDeps()
+        deps = ChatDeps(auth_token=_extract_bearer_token(authorization))
         history = get_pruned_history(session_id)
         try:
             enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
@@ -116,6 +132,7 @@ async def stream_chat_with_agent(request: ChatRequest) -> StreamingResponse:
                     "session_id": session_id,
                     "model": active_model,
                     "products": cards,
+                    "orders": deps.retrieved_orders,
                 },
             )
         except Exception as exc:

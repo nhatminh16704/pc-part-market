@@ -29,6 +29,7 @@ class ChatResponse(BaseModel):
     model: str = Field(..., description="LLM model used")
     extracted_search: Optional[Dict[str, Any]] = Field(None, description="Extracted search parameters if tool was called")
     products: Optional[List[Dict[str, Any]]] = Field(default=[], description="List of matched products with details for UI cards")
+    orders: Optional[List[Dict[str, Any]]] = Field(default=[], description="List of matched orders with details for UI cards")
 
 
 class ProductSearchQuery(BaseModel):

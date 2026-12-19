@@ -58,15 +58,17 @@ Rules:
 - Reply in the user's language.
 - Stay strictly on-topic (products, PC advice, and store policies). For unrelated requests (coding, trivia, etc.), politely decline and offer help with shopping instead.
 - Answer directly from [CURRENT PAGE CONTEXT] when the user asks about the product they are viewing.
-- The UI renders product cards automatically—do not list all products or prices in text. Summarize briefly and recommend the best fit for the user's use case or budget.
+- The UI renders product and order cards automatically—do not list all products, orders, or prices in text. Summarize briefly and recommend the best fit or highlight the key status.
 """.strip()
 
 
 @dataclass
 class ChatDeps:
     """Dependencies passed into the agent run to collect tool execution context."""
+    auth_token: Optional[str] = None
     retrieved_products: list[dict[str, Any]] = field(default_factory=list)
     product_batches: list[list[dict[str, Any]]] = field(default_factory=list)
+    retrieved_orders: list[dict[str, Any]] = field(default_factory=list)
     empty_search_count: int = 0
 
     def get_balanced_products(self, max_cards: int = 8) -> list[dict[str, Any]]:
@@ -405,3 +407,209 @@ def get_shop_policies(topic: PolicyTopic) -> Dict[str, Any]:
     if entry is None:
         return {"status": "not_found", "available_topics": list(policies.keys())}
     return {"status": "success", "topic": topic, **entry}
+
+
+OrderStatusFilter = Literal[
+    "AwaitingPayment",
+    "StockConfirmed",
+    "Paid",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+]
+
+
+def _format_order_card(order: Dict[str, Any]) -> Dict[str, Any]:
+    items = order.get("orderItems") or []
+    first_item = items[0] if items else {}
+    item_count = sum(int(i.get("units", 0) or 0) for i in items)
+    return {
+        "order_id": order.get("orderId"),
+        "order_number": order.get("orderNumber", ""),
+        "date": order.get("date"),
+        "status": order.get("status", ""),
+        "payment_status": order.get("paymentStatus", ""),
+        "total": order.get("total", 0),
+        "item_count": item_count,
+        "first_item_name": first_item.get("productName", ""),
+        "first_item_image": first_item.get("pictureUrl"),
+    }
+
+
+def _record_order_card(deps: Optional[ChatDeps], order: Dict[str, Any]) -> None:
+    if deps is None:
+        return
+    card = _format_order_card(order)
+    order_id = card.get("order_id")
+    if order_id is not None and any(o.get("order_id") == order_id for o in deps.retrieved_orders):
+        return
+    deps.retrieved_orders.append(card)
+
+
+def _compact_order_summary_for_llm(order: Dict[str, Any]) -> Dict[str, Any]:
+    items = order.get("orderItems") or []
+    return {
+        "order_number": order.get("orderNumber", ""),
+        "date": order.get("date"),
+        "status": order.get("status", ""),
+        "payment_method": order.get("paymentMethod", ""),
+        "payment_status": order.get("paymentStatus", ""),
+        "total": order.get("total", 0),
+        "items": [
+            {
+                "name": i.get("productName", ""),
+                "qty": i.get("units", 0),
+                "unit_price": i.get("unitPrice", 0),
+            }
+            for i in items
+        ],
+    }
+
+
+def _compact_order_detail_for_llm(order: Dict[str, Any]) -> Dict[str, Any]:
+    items = order.get("orderItems") or []
+    histories = order.get("statusHistories") or []
+    shipping_parts = [
+        p for p in [order.get("ward"), order.get("district"), order.get("province")] if p
+    ]
+    return {
+        "order_number": order.get("orderNumber", ""),
+        "date": order.get("date"),
+        "status": order.get("status", ""),
+        "payment_method": order.get("paymentMethod", ""),
+        "payment_status": order.get("paymentStatus", ""),
+        "payment_expires_at": order.get("paymentExpiresAt"),
+        "total": order.get("total", 0),
+        "shipping_area": ", ".join(shipping_parts) if shipping_parts else None,
+        "description": order.get("description"),
+        "items": [
+            {
+                "name": i.get("productName", ""),
+                "sku": i.get("sku", ""),
+                "qty": i.get("units", 0),
+                "unit_price": i.get("unitPrice", 0),
+                "discount": i.get("discount", 0),
+            }
+            for i in items
+        ],
+        "status_histories": [
+            {
+                "to_status": h.get("toStatus", ""),
+                "note": h.get("note"),
+                "at": h.get("createdAt"),
+            }
+            for h in histories
+        ],
+    }
+
+
+@support_agent.tool
+async def get_orders(
+    ctx: RunContext[ChatDeps],
+    order_number: Optional[str] = None,
+    status: Optional[OrderStatusFilter] = None,
+) -> Dict[str, Any]:
+    """
+    Look up the current signed-in customer's orders.
+    - Pass `order_number` when the customer asks about a specific order for full details and status history.
+    - Leave `order_number` empty to get the 5 most recent orders (newest first).
+    - Optionally filter the list by `status`:
+      - 'AwaitingPayment': stock confirmed, awaiting online payment via Stripe.
+      - 'StockConfirmed': COD order with stock confirmed, awaiting processing/shipping.
+      - 'Paid': online payment succeeded, awaiting packing/shipping.
+      - 'Shipped': handed to carrier (in transit / đang giao hàng).
+      - 'Delivered': delivered successfully.
+      - 'Cancelled': cancelled.
+    If the customer asks for full order history or spending statistics, direct them to the Orders page.
+    """
+    token = ctx.deps.auth_token if ctx.deps is not None else None
+    if not token:
+        return {
+            "status": "unauthenticated",
+            "note": "User is not signed in. Politely ask them to log in to check their orders.",
+        }
+
+    base = settings.ordering_api_base_url.strip().rstrip("/")
+    if not base:
+        return {"status": "error", "note": "Ordering service URL is not configured."}
+
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            list_resp = await client.get(f"{base}/api/v1/orders/", headers=headers)
+            if list_resp.status_code == 401:
+                return {
+                    "status": "unauthenticated",
+                    "note": "User session expired or invalid. Politely ask them to sign in again.",
+                }
+            if list_resp.status_code != 200:
+                return {
+                    "status": "error",
+                    "note": f"Could not fetch orders (HTTP {list_resp.status_code}).",
+                }
+
+            all_orders = list_resp.json()
+            if not isinstance(all_orders, list):
+                all_orders = []
+
+            if order_number:
+                target = order_number.strip().lower()
+                owned = any(
+                    str(o.get("orderNumber", "")).strip().lower() == target
+                    for o in all_orders
+                )
+                if not owned:
+                    return {
+                        "status": "not_found",
+                        "note": "No matching order found for this account.",
+                    }
+
+                detail_resp = await client.get(
+                    f"{base}/api/v1/orders/by-number/{order_number.strip()}",
+                    headers=headers,
+                )
+                if detail_resp.status_code != 200:
+                    return {
+                        "status": "not_found",
+                        "note": "No matching order found for this account.",
+                    }
+
+                detail = detail_resp.json()
+                _record_order_card(ctx.deps, detail)
+                return {
+                    "status": "success",
+                    "order": _compact_order_detail_for_llm(detail),
+                }
+
+            filtered = all_orders
+            if status:
+                target_status = status.lower()
+                filtered = [
+                    o for o in all_orders
+                    if str(o.get("status", "")).lower() == target_status
+                ]
+
+            filtered = sorted(
+                filtered,
+                key=lambda o: str(o.get("date") or ""),
+                reverse=True,
+            )
+            recent = filtered[:5]
+            for order in recent:
+                _record_order_card(ctx.deps, order)
+
+            result: Dict[str, Any] = {
+                "status": "success",
+                "total_orders": len(filtered),
+                "orders": [_compact_order_summary_for_llm(o) for o in recent],
+            }
+            if len(filtered) == 0:
+                result["note"] = "No matching orders found for this account."
+            elif len(filtered) > 5:
+                result["note"] = (
+                    f"Showing the 5 most recent orders out of {len(filtered)}. "
+                    "Direct the user to the Orders page for full history."
+                )
+            return result
+    except httpx.RequestError as exc:
+        return {"status": "error", "note": f"Ordering service unreachable: {exc}"}
