@@ -14,7 +14,6 @@
   <ItemGroup>
     <PackageReference Include="Asp.Versioning.Http" />
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <PackageReference Include="CommunityToolkit.Aspire.OllamaSharp" />
     <PackageReference Include="MassTransit.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
@@ -37,9 +36,8 @@
     <Protobuf Include="..\AIService\proto\embedding.proto" GrpcServices="Client" />
   </ItemGroup>
 
-  <!-- AI -->
+  <!-- Vector DB -->
   <ItemGroup>
-    <PackageReference Include="Aspire.Azure.AI.OpenAI" />
     <PackageReference Include="Pgvector" />
     <PackageReference Include="Pgvector.EntityFrameworkCore" />
   </ItemGroup>
