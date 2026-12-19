@@ -331,6 +331,14 @@ async def search_products(
     Re-call for a specific product when checking live stock.
     If no products match, you may retry ONCE with relaxed criteria; if still empty, stop and report clearly.
     """
+    if ctx.deps is not None and ctx.deps.empty_search_count >= 2:
+        return {
+            "status": "blocked",
+            "total_found": 0,
+            "products": [],
+            "note": "Search retry limit reached. Stop searching and answer the user directly.",
+        }
+
     result = await execute_product_search(query)
     if result.get("status") != "success":
         return result
