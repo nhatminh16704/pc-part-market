@@ -496,3 +496,6 @@ $RECYCLE.BIN/
 insert_seed_data.sql
 *.sql
 
+# Local AI agent instructions
+AGENTS.md
+
