@@ -276,8 +276,8 @@ export const ChatWidget: React.FC = () => {
   };
 
   const parseInlineMarkdown = (content: string) => {
-    // Replace **bold**
-    const parts = content.split(/(\*\*.*?\*\*)/g);
+    // Support **bold** and internal markdown links [label](/path)
+    const parts = content.split(/(\*\*.*?\*\*|\[[^\]]+\]\(\/[^\s)]+\))/g);
     return parts.map((part, i) => {
       if (part.startsWith('**') && part.endsWith('**')) {
         const boldText = part.slice(2, -2);
@@ -293,6 +293,19 @@ export const ChatWidget: React.FC = () => {
           <strong key={i} className="font-bold text-slate-900">
             {boldText}
           </strong>
+        );
+      }
+      const linkMatch = part.match(/^\[([^\]]+)\]\((\/[^\s)]+)\)$/);
+      if (linkMatch) {
+        const [, label, to] = linkMatch;
+        return (
+          <Link
+            key={i}
+            to={to}
+            className="font-semibold text-[#ff5636] hover:text-[#e03e1e] underline underline-offset-2"
+          >
+            {label}
+          </Link>
         );
       }
       return part;

@@ -521,7 +521,7 @@ async def get_orders(
       - 'Delivered': delivered successfully.
       - 'Cancelled': cancelled.
       When the customer asks for orders awaiting shop confirmation, pass ['StockConfirmed', 'Paid'].
-    If the customer asks for full order history or spending statistics, direct them to the Orders page.
+    If the customer asks for full order history or spending statistics, direct them to [My Orders](/account) (in the user's language, e.g. [Đơn hàng của tôi](/account)).
     """
     token = ctx.deps.auth_token if ctx.deps is not None else None
     if not token:
@@ -601,15 +601,14 @@ async def get_orders(
 
             result: Dict[str, Any] = {
                 "status": "success",
-                "total_orders": len(filtered),
                 "orders": [_compact_order_summary_for_llm(o) for o in recent],
             }
             if len(filtered) == 0:
                 result["note"] = "No matching orders found for this account."
             elif len(filtered) > 5:
                 result["note"] = (
-                    f"Showing the 5 most recent orders out of {len(filtered)}. "
-                    "Direct the user to the Orders page for full history."
+                    "Showing the 5 most recent orders. Do not state the total order count. "
+                    "Direct the user to [My Orders](/account) (localized to the user's language, e.g. [Đơn hàng của tôi](/account)) for full history."
                 )
             return result
     except httpx.RequestError as exc:
