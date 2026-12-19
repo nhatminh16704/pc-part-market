@@ -238,6 +238,34 @@ async def _fetch_variant_availability(client: httpx.AsyncClient, variant_ids: Li
     return None
 
 
+def _normalize_specs_for_api(raw_specs: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
+    if not raw_specs:
+        return None
+    normalized: Dict[str, str] = {}
+    for k, v in raw_specs.items():
+        if v is None:
+            continue
+        key = str(k).strip()
+        if not key:
+            continue
+        if isinstance(v, dict):
+            if "min" in v and v["min"] is not None:
+                normalized[key] = f">={v['min']}"
+            elif "gte" in v and v["gte"] is not None:
+                normalized[key] = f">={v['gte']}"
+            elif "gt" in v and v["gt"] is not None:
+                normalized[key] = f">{v['gt']}"
+            elif "max" in v and v["max"] is not None:
+                normalized[key] = f"<={v['max']}"
+            elif "lte" in v and v["lte"] is not None:
+                normalized[key] = f"<={v['lte']}"
+            elif "lt" in v and v["lt"] is not None:
+                normalized[key] = f"<{v['lt']}"
+        else:
+            normalized[key] = str(v)
+    return normalized or None
+
+
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
     """
     Directly query the Catalog Service backend API for products matching the search query.
@@ -261,7 +289,7 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
         "brand": brand,
         "minPrice": query.min_price,
         "maxPrice": query.max_price,
-        "specs": {str(k): str(v) for k, v in query.specs.items()} if query.specs else None,
+        "specs": _normalize_specs_for_api(query.specs),
         "sortBy": query.sort_by,
         "pageSize": limit,
         "pageIndex": 0,

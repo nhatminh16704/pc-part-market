@@ -67,7 +67,9 @@ class ProductSearchQuery(BaseModel):
     specs: Optional[Dict[str, Any]] = Field(
         default=None,
         description=(
-            "Normalized technical spec filters by category:\n"
+            "Normalized technical spec filters by category. Use flat scalar values (string/number/bool) "
+            "or string comparison prefixes '>=', '<=', '>', '<' for numeric ranges (e.g., 'refresh_hz': '>=165', 'wattage_w': '>=750'). "
+            "Do NOT use nested objects like {'min': 165}.\n"
             "- VGA: gpu_chip, vram_gb, recommended_psu_w\n"
             "- CPU: cpu_vendor, series, socket, cores, has_igpu\n"
             "- Mainboard: socket, chipset, ram_type, form_factor, wifi\n"
@@ -81,7 +83,7 @@ class ProductSearchQuery(BaseModel):
     )
     sort_by: Optional[Literal["name_asc", "price_asc", "price_desc"]] = Field(
         default=None,
-        description="Sort order: 'price_asc' (lowest price first), 'price_desc' (highest price first), 'name_asc' (alphabetical)"
+        description="Only set when the user explicitly requests sorting (e.g., cheapest -> 'price_asc', most expensive -> 'price_desc', alphabetical -> 'name_asc'). Leave null otherwise."
     )
     limit: int = Field(
         default=6,

@@ -84,7 +84,28 @@ public static class SearchProductsHandler
                         var specVal = kvp.Value?.Trim();
                         if (string.IsNullOrWhiteSpace(specKey) || string.IsNullOrWhiteSpace(specVal)) continue;
 
-                        if (int.TryParse(specVal, out var intVal))
+                        if (TryParseNumericComparison(specVal, out var sqlOp, out var numVal)
+                            && System.Text.RegularExpressions.Regex.IsMatch(specKey, "^[a-zA-Z0-9_]+$"))
+                        {
+                            var sql =
+                                "SELECT id AS \"Value\" FROM products " +
+                                "WHERE status = 'ACTIVE' " +
+                                "AND specs_normalized IS NOT NULL " +
+                                "AND (specs_normalized->>{0}) ~ '^-?[0-9]+(\\.[0-9]+)?$' " +
+                                $"AND (specs_normalized->>{{0}})::numeric {sqlOp} {{1}}";
+
+                            var matchedIds = await context.Database
+                                .SqlQueryRaw<Guid>(sql, specKey, numVal)
+                                .ToListAsync(cancel);
+
+                            if (matchedIds.Count == 0)
+                            {
+                                return new PaginatedItems<ProductSearchItemDto>(pageIndex, pageSize, 0, []);
+                            }
+
+                            query = query.Where(p => matchedIds.Contains(p.Id));
+                        }
+                        else if (int.TryParse(specVal, out var intVal))
                         {
                             var jsonNum = $"{{\"{specKey}\":{intVal}}}";
                             query = query.Where(p =>
@@ -204,5 +225,32 @@ public static class SearchProductsHandler
             cancellationToken: cancellationToken);
 
         return TypedResults.Ok(pagedData);
+    }
+
+    private static bool TryParseNumericComparison(string rawValue, out string sqlOp, out decimal number)
+    {
+        sqlOp = string.Empty;
+        number = 0;
+
+        string[] prefixes = [">=", "<=", ">", "<"];
+        foreach (var prefix in prefixes)
+        {
+            if (rawValue.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var numPart = rawValue[prefix.Length..].Trim();
+                if (decimal.TryParse(
+                        numPart,
+                        System.Globalization.NumberStyles.Number,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out number))
+                {
+                    sqlOp = prefix;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        return false;
     }
 }
