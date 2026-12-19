@@ -4,9 +4,9 @@ namespace eShop.Ordering.API.Application.Queries;
 
 public interface IOrderQueries
 {
-    Task<Order> GetOrderAsync(int id);
+    Task<Order> GetOrderAsync(int id, Guid? customerId = null);
 
-    Task<Order> GetOrderByNumberAsync(string orderNumber);
+    Task<Order> GetOrderByNumberAsync(string orderNumber, Guid? customerId = null);
 
     Task<IEnumerable<OrderSummary>> GetOrdersFromUserAsync(Guid customerId);
 

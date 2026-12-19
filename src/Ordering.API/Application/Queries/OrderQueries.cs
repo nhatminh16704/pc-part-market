@@ -5,13 +5,13 @@ namespace eShop.Ordering.API.Application.Queries;
 public class OrderQueries(OrderingContext context)
     : IOrderQueries
 {
-    public async Task<Order> GetOrderAsync(int id)
+    public async Task<Order> GetOrderAsync(int id, Guid? customerId = null)
     {
         var order = await context.Orders
             .AsNoTracking()
             .Include(o => o.OrderItems)
             .Include(o => o.StatusHistories)
-            .FirstOrDefaultAsync(o => o.Id == id);
+            .FirstOrDefaultAsync(o => o.Id == id && (customerId == null || o.CustomerId == customerId));
 
         if (order is null)
             throw new KeyNotFoundException();
@@ -19,13 +19,13 @@ public class OrderQueries(OrderingContext context)
         return MapToOrderViewModel(order);
     }
 
-    public async Task<Order> GetOrderByNumberAsync(string orderNumber)
+    public async Task<Order> GetOrderByNumberAsync(string orderNumber, Guid? customerId = null)
     {
         var order = await context.Orders
             .AsNoTracking()
             .Include(o => o.OrderItems)
             .Include(o => o.StatusHistories)
-            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber && (customerId == null || o.CustomerId == customerId));
 
         if (order is null)
             throw new KeyNotFoundException();

@@ -22,7 +22,7 @@ public static class OrdersApi
         adminApi.MapGet("/", GetAdminOrdersAsync).RequireAuthorization(Permissions.OrdersRead);
         adminApi.MapGet("/dashboard-stats", GetAdminDashboardStatsAsync).RequireAuthorization(Permissions.DashboardView);
         adminApi.MapGet("/customer-stats/{customerId:guid}", GetCustomerOrderStatsAsync).RequireAuthorization(Permissions.CustomersRead);
-        adminApi.MapGet("{orderId:int}", GetOrderAsync).RequireAuthorization(Permissions.OrdersRead);
+        adminApi.MapGet("{orderId:int}", GetAdminOrderAsync).RequireAuthorization(Permissions.OrdersRead);
         adminApi.MapPut("/ship", ShipOrderAsync).RequireAuthorization(Permissions.OrdersManage);
         adminApi.MapPut("/deliver", DeliverOrderAsync).RequireAuthorization(Permissions.OrdersManage);
         adminApi.MapPut("/cancel", CancelOrderAsync).RequireAuthorization(Permissions.OrdersManage);
@@ -144,7 +144,7 @@ public static class OrdersApi
         return TypedResults.Ok(stats);
     }
 
-    public static async Task<Results<Ok<Order>, NotFound>> GetOrderAsync(int orderId, [AsParameters] OrderServices services)
+    public static async Task<Results<Ok<Order>, NotFound>> GetAdminOrderAsync(int orderId, [AsParameters] OrderServices services)
     {
         try
         {
@@ -157,11 +157,36 @@ public static class OrdersApi
         }
     }
 
-    public static async Task<Results<Ok<Order>, NotFound>> GetOrderByNumberAsync(string orderNumber, [AsParameters] OrderServices services)
+    public static async Task<Results<Ok<Order>, NotFound, UnauthorizedHttpResult>> GetOrderAsync(int orderId, [AsParameters] OrderServices services)
     {
+        var userId = services.IdentityService.GetUserIdentity();
+        if (!Guid.TryParse(userId, out var customerId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
         try
         {
-            var order = await services.Queries.GetOrderByNumberAsync(orderNumber);
+            var order = await services.Queries.GetOrderAsync(orderId, customerId);
+            return TypedResults.Ok(order);
+        }
+        catch
+        {
+            return TypedResults.NotFound();
+        }
+    }
+
+    public static async Task<Results<Ok<Order>, NotFound, UnauthorizedHttpResult>> GetOrderByNumberAsync(string orderNumber, [AsParameters] OrderServices services)
+    {
+        var userId = services.IdentityService.GetUserIdentity();
+        if (!Guid.TryParse(userId, out var customerId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        try
+        {
+            var order = await services.Queries.GetOrderByNumberAsync(orderNumber, customerId);
             return TypedResults.Ok(order);
         }
         catch
