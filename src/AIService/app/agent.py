@@ -601,13 +601,14 @@ async def get_orders(
 
             result: Dict[str, Any] = {
                 "status": "success",
+                "total_orders": len(filtered),
                 "orders": [_compact_order_summary_for_llm(o) for o in recent],
             }
             if len(filtered) == 0:
                 result["note"] = "No matching orders found for this account."
             elif len(filtered) > 5:
                 result["note"] = (
-                    "Showing the 5 most recent orders. Do not state the total order count. "
+                    f"Showing the 5 most recent orders out of {len(filtered)}. "
                     "Direct the user to [My Orders](/account) (localized to the user's language, e.g. [Đơn hàng của tôi](/account)) for full history."
                 )
             return result
