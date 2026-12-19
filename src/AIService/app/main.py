@@ -59,7 +59,7 @@ async def health_check() -> HealthResponse:
     return HealthResponse(
         status="ok",
         app_name=settings.app_name,
-        gemini_model=active_model,
+        model=active_model,
         api_key_configured=has_key,
         catalog_api_url=settings.catalog_api_base_url,
     )

@@ -6,8 +6,8 @@ from fastapi.responses import StreamingResponse
 from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
 from app.config import settings
-from app.schemas import ChatRequest, ChatResponse, ProductSearchQuery
-from app.agent import support_agent, execute_product_search, build_prompt_with_page_context, ChatDeps
+from app.schemas import ChatRequest, ChatResponse
+from app.agent import support_agent, build_prompt_with_page_context, ChatDeps
 from app.services.session_history import get_pruned_history, save_session_history
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
@@ -38,7 +38,7 @@ async def chat_with_agent(
         return ChatResponse(
             reply=(
                 "[Placeholder] Chưa cấu hình API Key trong file .env. "
-                "Vui lòng thiết lập DEEPSEEK_API_KEY hoặc GEMINI_API_KEY để bắt đầu."
+                "Vui lòng thiết lập OPENAI_API_KEY, DEEPSEEK_API_KEY hoặc GEMINI_API_KEY để bắt đầu."
             ),
             session_id=request.session_id,
             model=active_model,
@@ -146,12 +146,3 @@ async def stream_chat_with_agent(
             "X-Accel-Buffering": "no",
         },
     )
-
-
-@router.post("/search", response_model=Dict[str, Any])
-async def search_catalog_products(query: ProductSearchQuery) -> Dict[str, Any]:
-    """
-    Directly execute product search against Catalog Service with structured schema:
-    keyword, category, brand, min_price, max_price, and specs.
-    """
-    return await execute_product_search(query)

@@ -2,12 +2,6 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
-class ChatMessage(BaseModel):
-    """A single chat message."""
-    role: str = Field(description="Role: 'user', 'assistant', or 'system'")
-    content: str = Field(description="Content of the message")
-
-
 class ChatPageContext(BaseModel):
     """Current storefront page context injected from WebApp."""
     current_product_id: Optional[str] = Field(None, description="Product UUID or seoName currently viewed by the user")
@@ -18,7 +12,6 @@ class ChatRequest(BaseModel):
     """Incoming chat request."""
     message: str = Field(..., description="User question or message")
     session_id: Optional[str] = Field(None, description="Optional session or conversation ID")
-    history: Optional[List[ChatMessage]] = Field(default=[], description="Previous conversation turns")
     context: Optional[ChatPageContext] = Field(None, description="Optional current page context from WebApp")
 
 
@@ -27,7 +20,6 @@ class ChatResponse(BaseModel):
     reply: str = Field(..., description="Agent reply message")
     session_id: Optional[str] = Field(None, description="Session or conversation ID")
     model: str = Field(..., description="LLM model used")
-    extracted_search: Optional[Dict[str, Any]] = Field(None, description="Extracted search parameters if tool was called")
     products: Optional[List[Dict[str, Any]]] = Field(default=[], description="List of matched products with details for UI cards")
     orders: Optional[List[Dict[str, Any]]] = Field(default=[], description="List of matched orders with details for UI cards")
 
@@ -92,34 +84,10 @@ class ProductSearchQuery(BaseModel):
     )
 
 
-class ProductSearchItem(BaseModel):
-    """Individual product search result item."""
-    id: str
-    name: str
-    seo_name: str
-    brand: Optional[str] = None
-    category: Optional[str] = None
-    price: int = 0
-    quantity: int = 0
-    image_url: Optional[str] = None
-    specifications: Optional[str] = None
-    specs_normalized: Optional[str] = None
-    description: Optional[str] = None
-    status: str = "ACTIVE"
-
-
-class ProductSearchResult(BaseModel):
-    """Paginated product search response from Catalog API."""
-    page_index: int
-    page_size: int
-    count: int
-    data: List[ProductSearchItem] = []
-
-
 class HealthResponse(BaseModel):
     """Service health response."""
     status: str = "ok"
     app_name: str
-    gemini_model: str
+    model: str
     api_key_configured: bool
     catalog_api_url: str
