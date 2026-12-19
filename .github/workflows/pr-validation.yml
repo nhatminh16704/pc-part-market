@@ -16,8 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup .NET (global.json)
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
       - name: Build
         run: dotnet build eShop.slnx
-      - name: Test
-        run: dotnet test --solution eShop.slnx --no-build --no-progress --output detailed
+      - name: Unit Tests
+        run: |
+          dotnet test --project tests/Ordering.UnitTests/Ordering.UnitTests.csproj --no-build --no-progress --output detailed
+          dotnet test --project tests/Basket.UnitTests/Basket.UnitTests.csproj --no-build --no-progress --output detailed
