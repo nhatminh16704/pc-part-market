@@ -515,9 +515,9 @@ async def get_orders(
     - Leave `order_number` empty to get the 5 most recent orders (newest first).
     - Optionally filter the list by `status`:
       - 'AwaitingPayment': stock confirmed, awaiting online payment.
-      - 'StockConfirmed': COD order with stock confirmed, awaiting confirmation from the shop (chờ xác nhận).
-      - 'Paid': online payment succeeded, awaiting confirmation from the shop (chờ xác nhận).
-      - 'Shipped': handed to carrier (in transit / đang giao hàng).
+      - 'StockConfirmed': COD order with stock confirmed, awaiting confirmation from the shop.
+      - 'Paid': online payment succeeded, awaiting confirmation from the shop.
+      - 'Shipped': confirmed by the shop, awaiting delivery.
       - 'Delivered': delivered successfully.
       - 'Cancelled': cancelled.
     If the customer asks for full order history or spending statistics, direct them to the Orders page.
