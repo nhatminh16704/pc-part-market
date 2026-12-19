@@ -1,0 +1,33 @@
+name: AI Service CI
+
+on:
+  pull_request:
+    paths:
+      - 'src/AIService/**'
+      - '.github/workflows/ai-service-ci.yml'
+      - '!**.md'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/AIService/**'
+      - '.github/workflows/ai-service-ci.yml'
+      - '!**.md'
+
+concurrency:
+  group: ai-service-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AIService
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python sources
+        run: python -m compileall -q app

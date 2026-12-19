@@ -1,0 +1,52 @@
+name: Frontend CI
+
+on:
+  pull_request:
+    paths:
+      - 'src/WebApp/**'
+      - 'src/AdminApp/**'
+      - '.github/workflows/frontend-ci.yml'
+      - '!**.md'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/WebApp/**'
+      - 'src/AdminApp/**'
+      - '.github/workflows/frontend-ci.yml'
+      - '!**.md'
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webapp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/WebApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/WebApp/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  adminapp:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AdminApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/AdminApp/package-lock.json
+      - run: npm ci
+      - run: npm run build

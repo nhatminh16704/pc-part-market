@@ -2,13 +2,37 @@ name: eShop Pull Request Validation
 
 on:
   pull_request:
-    paths-ignore:
-      - '**.md'
+    paths:
+      - 'src/**'
+      - '!src/WebApp/**'
+      - '!src/AdminApp/**'
+      - '!src/AIService/**'
+      - 'tests/**'
+      - 'eShop.slnx'
+      - 'Directory.Packages.props'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - '.github/workflows/pr-validation.yml'
+      - '!**.md'
   push:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
+    paths:
+      - 'src/**'
+      - '!src/WebApp/**'
+      - '!src/AdminApp/**'
+      - '!src/AIService/**'
+      - 'tests/**'
+      - 'eShop.slnx'
+      - 'Directory.Packages.props'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - '.github/workflows/pr-validation.yml'
+      - '!**.md'
+
+concurrency:
+  group: dotnet-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -17,6 +41,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup .NET (global.json)
         uses: actions/setup-dotnet@v4
+        with:
+          cache: true
+          cache-dependency-path: Directory.Packages.props
       - name: Build
         run: dotnet build eShop.slnx
       - name: Unit Tests
