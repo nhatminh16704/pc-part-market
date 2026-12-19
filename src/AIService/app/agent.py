@@ -507,19 +507,20 @@ def _compact_order_detail_for_llm(order: Dict[str, Any]) -> Dict[str, Any]:
 async def get_orders(
     ctx: RunContext[ChatDeps],
     order_number: Optional[str] = None,
-    status: Optional[OrderStatusFilter] = None,
+    statuses: Optional[List[OrderStatusFilter]] = None,
 ) -> Dict[str, Any]:
     """
     Look up the current signed-in customer's orders.
     - Pass `order_number` when the customer asks about a specific order for full details and status history.
     - Leave `order_number` empty to get the 5 most recent orders (newest first).
-    - Optionally filter the list by `status`:
+    - Optionally pass one or more `statuses` to filter the list:
       - 'AwaitingPayment': stock confirmed, awaiting online payment.
       - 'StockConfirmed': COD order with stock confirmed, awaiting confirmation from the shop.
       - 'Paid': online payment succeeded, awaiting confirmation from the shop.
       - 'Shipped': confirmed by the shop, awaiting delivery.
       - 'Delivered': delivered successfully.
       - 'Cancelled': cancelled.
+      When the customer asks for orders awaiting shop confirmation, pass ['StockConfirmed', 'Paid'].
     If the customer asks for full order history or spending statistics, direct them to the Orders page.
     """
     token = ctx.deps.auth_token if ctx.deps is not None else None
@@ -582,11 +583,11 @@ async def get_orders(
                 }
 
             filtered = all_orders
-            if status:
-                target_status = status.lower()
+            if statuses:
+                target_statuses = {s.lower() for s in statuses}
                 filtered = [
                     o for o in all_orders
-                    if str(o.get("status", "")).lower() == target_status
+                    if str(o.get("status", "")).lower() in target_statuses
                 ]
 
             filtered = sorted(
