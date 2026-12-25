@@ -28,7 +28,7 @@ async def chat_with_agent(
     authorization: Optional[str] = Header(default=None),
 ) -> ChatResponse:
     """
-    Chat endpoint communicating with the PydanticAI Agent (DeepSeek / Gemini).
+    Chat endpoint communicating with the PydanticAI Agent (OpenAI / Gemini).
     The agent autonomously decides when to invoke the `search_products` tool
     to query the Catalog API with structured schemas (keyword, category, brand, price, specs).
     """
@@ -38,7 +38,7 @@ async def chat_with_agent(
         return ChatResponse(
             reply=(
                 "[Placeholder] Chưa cấu hình API Key trong file .env. "
-                "Vui lòng thiết lập OPENAI_API_KEY, DEEPSEEK_API_KEY hoặc GEMINI_API_KEY để bắt đầu."
+                "Vui lòng thiết lập OPENAI_API_KEY hoặc GEMINI_API_KEY để bắt đầu."
             ),
             session_id=request.session_id,
             model=active_model,

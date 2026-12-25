@@ -70,7 +70,7 @@ flowchart LR
     - `search_products` — catalog search with live stock availability and compact LLM / rich UI card payloads.
     - `get_shop_policies` — topic-based store policies (`shipping`, `warranty`, `return_refund`, `payment`, `order_cancellation`, `installment`, `vat_invoice`, `support_contact`).
     - `get_orders` — authenticated order lookup (multi-status filtering, recent list, order detail with PII stripped and clickable order cards).
-  - Multi-provider LLM support (OpenAI, DeepSeek, Google Gemini).
+  - Multi-provider LLM support (OpenAI, Google Gemini).
 - **Event-Driven Microservices:** Asynchronous integration via RabbitMQ and synchronous service-to-service communication over gRPC.
 - **Distributed Infrastructure:** Managed automatically via .NET Aspire with PostgreSQL (`paradedb/paradedb:latest-pg15`), Redis (+ RedisInsight), and RabbitMQ.
 
@@ -95,7 +95,7 @@ flowchart LR
    OPENAI_API_KEY=<your-api-key>
    OPENAI_MODEL=gpt-6-luna
    ```
-   *(You can also configure `DEEPSEEK_API_KEY` or `GEMINI_API_KEY` depending on `AI_PROVIDER`.)*
+   *(You can also configure `GEMINI_API_KEY` depending on `AI_PROVIDER`.)*
 
 3. **Run the solution via .NET Aspire:**
    ```powershell

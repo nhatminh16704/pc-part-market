@@ -7,7 +7,6 @@ from typing import Any, Dict, List, Literal, Optional
 import httpx
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.models.openai import (
-    OpenAIChatModel,
     OpenAIResponsesModel,
     OpenAIResponsesModelSettings,
 )
@@ -16,8 +15,6 @@ from app.config import settings
 from app.schemas import ChatPageContext, ProductSearchQuery
 
 # Ensure API keys are in environment
-if settings.deepseek_api_key:
-    os.environ["DEEPSEEK_API_KEY"] = settings.deepseek_api_key
 effective_gemini = settings.gemini_api_key or settings.google_api_key
 if effective_gemini:
     os.environ["GEMINI_API_KEY"] = effective_gemini
@@ -25,14 +22,7 @@ if effective_gemini:
 
 
 def resolve_model():
-    """Create and return the active LLM model (DeepSeek, OpenAI, or Google Gemini)."""
-    if settings.ai_provider == "deepseek" and settings.deepseek_api_key:
-        provider = OpenAIProvider(
-            base_url=settings.deepseek_base_url,
-            api_key=settings.deepseek_api_key,
-        )
-        return OpenAIChatModel(settings.deepseek_model, provider=provider)
-
+    """Create and return the active LLM model (OpenAI or Google Gemini)."""
     if settings.ai_provider == "openai" and settings.openai_api_key:
         provider = OpenAIProvider(api_key=settings.openai_api_key)
         return OpenAIResponsesModel(
