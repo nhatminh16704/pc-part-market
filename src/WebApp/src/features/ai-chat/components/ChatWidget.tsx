@@ -24,7 +24,7 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> = 
   Pending: { label: 'Đang xử lý', className: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
 import type { ChatMessage, QuickPrompt } from '../types';
-import { streamChatMessage, type ChatPageContext } from '../services/aiChatService';
+import { streamChatMessage, type ChatPageContext } from '../api/aiChatApi';
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   { label: '🔥 Card RTX 3060 ASUS', prompt: 'Tìm cho tôi card màn hình RTX 3060 của ASUS' },

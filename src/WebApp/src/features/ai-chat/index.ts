@@ -1,3 +1,3 @@
 export * from './types';
-export * from './services/aiChatService';
+export * from './api/aiChatApi';
 export * from './components/ChatWidget';

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Loader2, Mail, Phone, User, Calendar, Camera } from 'lucide-react';
 import { useMyProfile, useUpdateMyAvatar, useUpdateMyProfile } from '../hooks/useCustomer';
-import { mediaApi } from '@/features/media/mediaApi';
+import { mediaApi } from '@/features/media/api/mediaApi';
 import { updateProfileSchema, type UpdateProfileFormData } from '../types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
