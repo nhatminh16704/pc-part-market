@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment or .env file."""
 
-    app_name: str = "eShop AI Support Service"
+    app_name: str = "PC Part Market AI Support Service"
     host: str = "0.0.0.0"
     port: int = 8000
     debug: bool = True
