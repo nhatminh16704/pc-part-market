@@ -1,11 +1,11 @@
 # AI Support Service (Chatbot Tư Vấn)
 
-Microservice AI Chatbot hỗ trợ khách hàng và tư vấn cấu hình PC/Linh kiện máy tính cho hệ thống eShop.
+Microservice AI Chatbot hỗ trợ khách hàng và tư vấn cấu hình PC/Linh kiện máy tính cho hệ thống PC Part Market.
 Dự án được xây dựng với:
 - **Ngôn ngữ**: Python 3.12+
 - **API Framework**: [FastAPI](https://fastapi.tiangolo.com/) + Uvicorn
 - **AI Agent Framework**: [PydanticAI](https://ai.pydantic.dev/)
-- **LLM Provider**: Google Gemini (`GEMINI_API_KEY`)
+- **LLM Provider**: OpenAI (`OPENAI_API_KEY`) / Google Gemini (`GEMINI_API_KEY`)
 
 ---
 
