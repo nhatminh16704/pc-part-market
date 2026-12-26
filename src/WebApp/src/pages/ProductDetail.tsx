@@ -64,11 +64,16 @@ export const ProductDetail: React.FC = () => {
     );
   }
 
-  const currentVariant = selectedVariant || product.variants?.[0];
+  const currentVariant =
+    (selectedVariant && product.variants?.find((v) => v.id === selectedVariant.id)) ||
+    product.variants?.[0];
   const availableQuantity = currentVariant
     ? (availabilityMap?.[currentVariant.id] ?? 0)
     : 0;
-  const currentImage = selectedImage || product.images?.[0]?.imageUrl || 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=800&q=80';
+  const currentImage =
+    (selectedImage && product.images?.some((img) => img.imageUrl === selectedImage) ? selectedImage : null) ||
+    product.images?.[0]?.imageUrl ||
+    'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=800&q=80';
   const price = currentVariant?.price ?? 0;
 
   return (
