@@ -28,6 +28,7 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   isError?: boolean;
+  imagePreviewUrl?: string;
   products?: ChatProductItem[];
   orders?: ChatOrderItem[];
 }

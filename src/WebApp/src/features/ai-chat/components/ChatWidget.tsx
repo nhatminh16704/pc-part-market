@@ -9,6 +9,7 @@ import {
   Trash2,
   ChevronRight,
   Cpu,
+  ImagePlus,
   Package,
   RefreshCw,
   ExternalLink,
@@ -24,7 +25,51 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> = 
   Pending: { label: 'Đang xử lý', className: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
 import type { ChatMessage, QuickPrompt } from '../types';
-import { streamChatMessage, type ChatPageContext } from '../api/aiChatApi';
+import { streamChatMessage, type ChatImageAttachment, type ChatPageContext } from '../api/aiChatApi';
+
+interface AttachedImage extends ChatImageAttachment {
+  previewUrl: string;
+}
+
+const MAX_IMAGE_DIM = 1024;
+const MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024;
+
+const compressImageToBase64 = (file: File): Promise<AttachedImage> =>
+  new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('Vui lòng chọn file ảnh (JPG, PNG, WebP).'));
+      return;
+    }
+    if (file.size > MAX_UPLOAD_FILE_BYTES) {
+      reject(new Error('Ảnh quá lớn (tối đa 10 MB).'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không thể đọc file ảnh.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('File ảnh không hợp lệ.'));
+      img.onload = () => {
+        const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Trình duyệt không hỗ trợ xử lý ảnh.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const base64 = dataUrl.split(',')[1] ?? '';
+        resolve({ base64, mediaType: 'image/jpeg', previewUrl: dataUrl });
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   { label: '🔥 Card RTX 3060 ASUS', prompt: 'Tìm cho tôi card màn hình RTX 3060 của ASUS' },
@@ -44,6 +89,7 @@ export const ChatWidget: React.FC = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [attachedImage, setAttachedImage] = useState<AttachedImage | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState<string>(() =>
     typeof crypto !== 'undefined' && crypto.randomUUID
@@ -54,6 +100,25 @@ export const ChatWidget: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageFile = async (file: File) => {
+    try {
+      const processed = await compressImageToBase64(file);
+      setAttachedImage(processed);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          sender: 'assistant',
+          text: `⚠️ ${err?.message || 'Không thể đính kèm ảnh.'}`,
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        },
+      ]);
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -67,18 +132,21 @@ export const ChatWidget: React.FC = () => {
   }, [isOpen, messages, isLoading]);
 
   const handleSend = async (messageText?: string) => {
-    const textToSend = (messageText || input).trim();
-    if (!textToSend || isLoading) return;
+    const textToSend = (messageText ?? input).trim();
+    const imageToSend = messageText ? null : attachedImage;
+    if ((!textToSend && !imageToSend) || isLoading) return;
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: 'user',
-      text: textToSend,
+      text: textToSend || 'Tìm sản phẩm trong ảnh giúp mình',
+      imagePreviewUrl: imageToSend?.previewUrl,
       timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    if (imageToSend) setAttachedImage(null);
     setIsLoading(true);
 
     try {
@@ -99,7 +167,11 @@ export const ChatWidget: React.FC = () => {
       const assistantMsgId = `ai-${Date.now()}`;
       let createdAssistantMsg = false;
 
-      await streamChatMessage(textToSend, pageContext, sessionId, {
+      await streamChatMessage(
+        textToSend,
+        pageContext,
+        sessionId,
+        {
         onDelta: (chunk) => {
           if (!createdAssistantMsg) {
             createdAssistantMsg = true;
@@ -151,7 +223,9 @@ export const ChatWidget: React.FC = () => {
             );
           }
         },
-      });
+        },
+        imageToSend ? { base64: imageToSend.base64, mediaType: imageToSend.mediaType } : undefined,
+      );
     } catch (err: any) {
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
@@ -523,7 +597,16 @@ export const ChatWidget: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                        <div>
+                          {msg.imagePreviewUrl && (
+                            <img
+                              src={msg.imagePreviewUrl}
+                              alt="Ảnh đính kèm"
+                              className="max-h-40 rounded-lg mb-1.5 object-contain bg-white/10"
+                            />
+                          )}
+                          <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                        </div>
                       )}
                     </div>
                     <span className="text-[10px] text-slate-400 mt-1 px-1">{msg.timestamp}</span>
@@ -557,6 +640,26 @@ export const ChatWidget: React.FC = () => {
 
               {/* Input Form */}
               <div className="p-3 bg-white border-t border-slate-200">
+                {attachedImage && (
+                  <div className="mb-2 flex items-center gap-2">
+                    <div className="relative inline-block">
+                      <img
+                        src={attachedImage.previewUrl}
+                        alt="Xem trước ảnh"
+                        className="h-14 w-14 rounded-lg object-cover border border-slate-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setAttachedImage(null)}
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center shadow-sm cursor-pointer"
+                        title="Gỡ ảnh"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <span className="text-[11px] text-slate-500">Đã đính kèm ảnh (sẽ gửi cùng tin nhắn)</span>
+                  </div>
+                )}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -565,17 +668,45 @@ export const ChatWidget: React.FC = () => {
                   className="flex items-center gap-2"
                 >
                   <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void handleImageFile(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-600 hover:text-[#ff5636] flex items-center justify-center transition-all disabled:opacity-40 cursor-pointer shrink-0"
+                    title="Đính kèm ảnh (hoặc dán Ctrl+V)"
+                  >
+                    <ImagePlus className="w-4 h-4" />
+                  </button>
+                  <input
                     ref={inputRef}
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Hỏi AI: Tư vấn card màn hình, CPU, build PC..."
+                    onPaste={(e) => {
+                      const item = Array.from(e.clipboardData.items).find((i) => i.type.startsWith('image/'));
+                      const file = item?.getAsFile();
+                      if (file) {
+                        e.preventDefault();
+                        void handleImageFile(file);
+                      }
+                    }}
+                    placeholder="Hỏi AI hoặc đính kèm ảnh linh kiện..."
                     disabled={isLoading}
                     className="flex-1 bg-slate-50 border border-slate-200 focus:border-[#ff5636] focus:bg-white focus:ring-1 focus:ring-[#ff5636]/30 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all disabled:opacity-50"
                   />
                   <button
                     type="submit"
-                    disabled={!input.trim() || isLoading}
+                    disabled={(!input.trim() && !attachedImage) || isLoading}
                     className="h-8 w-8 rounded-xl bg-[#ff5636] hover:bg-[#e03e1e] text-white flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm active:scale-95"
                     title="Gửi tin nhắn"
                   >

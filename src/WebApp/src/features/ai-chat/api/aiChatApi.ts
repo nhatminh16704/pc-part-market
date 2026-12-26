@@ -22,6 +22,11 @@ export interface StreamDonePayload {
   orders?: ChatOrderItem[];
 }
 
+export interface ChatImageAttachment {
+  base64: string;
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+}
+
 export const streamChatMessage = async (
   message: string,
   context: ChatPageContext | undefined,
@@ -30,6 +35,7 @@ export const streamChatMessage = async (
     onDelta: (text: string) => void;
     onDone?: (payload: StreamDonePayload) => void;
   },
+  image?: ChatImageAttachment,
 ): Promise<void> => {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 45000);
@@ -38,7 +44,14 @@ export const streamChatMessage = async (
     const response = await fetch(`${AI_BASE_URL}/api/chat/stream`, {
       method: 'POST',
       headers: buildAuthHeaders(),
-      body: JSON.stringify({ message, context, session_id: sessionId }),
+      body: JSON.stringify({
+        message,
+        context,
+        session_id: sessionId,
+        ...(image
+          ? { image_base64: image.base64, image_media_type: image.mediaType }
+          : {}),
+      }),
       signal: controller.signal,
     });
 
