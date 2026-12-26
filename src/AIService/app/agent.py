@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +51,7 @@ Rules:
 - Answer directly from [CURRENT PAGE CONTEXT] when the user asks about the product they are viewing.
 - The UI renders product and order cards automatically—do not list all products, orders, or prices in text. Summarize briefly and recommend the best fit or highlight the key status.
 - When the user attaches an image, read relevant visible details (product model/specs, order number, or error info) and use the appropriate tool if needed.
+- When search_products returns items, append `[[cards:0,2]]` at the very end of your reply with only the `idx` values worth showing (use `[[cards:all]]` for all or `[[cards:none]]` for none). Do not mention this tag in text.
 """.strip()
 
 
@@ -340,6 +342,43 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
         }
 
 
+_CARD_TAG_RE = re.compile(r"\[\[cards:\s*([^\]]*?)\s*\]\]", re.IGNORECASE)
+
+
+def extract_selected_cards(
+    text: str,
+    deps: ChatDeps,
+    max_cards: int = 8,
+) -> tuple[str, list[dict[str, Any]]]:
+    matches = list(_CARD_TAG_RE.finditer(text))
+    cleaned_text = _CARD_TAG_RE.sub("", text).rstrip()
+    if not matches:
+        return cleaned_text, deps.get_balanced_products(max_cards=max_cards)
+
+    spec = matches[-1].group(1).strip().lower()
+    if spec == "none":
+        return cleaned_text, []
+    if spec == "all" or not spec:
+        return cleaned_text, deps.get_balanced_products(max_cards=max_cards)
+
+    selected: list[dict[str, Any]] = []
+    seen_idx: set[int] = set()
+    for part in spec.split(","):
+        token = part.strip()
+        if not token.isdigit():
+            continue
+        idx = int(token)
+        if 0 <= idx < len(deps.retrieved_products) and idx not in seen_idx:
+            seen_idx.add(idx)
+            selected.append(deps.retrieved_products[idx])
+            if len(selected) >= max_cards:
+                break
+
+    if not selected:
+        return cleaned_text, deps.get_balanced_products(max_cards=max_cards)
+    return cleaned_text, selected
+
+
 @support_agent.tool
 async def search_products(
     ctx: RunContext[ChatDeps],
@@ -379,16 +418,28 @@ async def search_products(
             "note": note,
         }
 
+    compact_products: List[Dict[str, Any]] = []
     if ctx.deps is not None and raw_products:
         ctx.deps.product_batches.append(list(raw_products))
         for p in raw_products:
-            if not any(existing.get("id") == p.get("id") for existing in ctx.deps.retrieved_products):
+            pid = p.get("id")
+            existing_idx = next(
+                (i for i, existing in enumerate(ctx.deps.retrieved_products) if existing.get("id") == pid),
+                None,
+            )
+            if existing_idx is None:
+                existing_idx = len(ctx.deps.retrieved_products)
                 ctx.deps.retrieved_products.append(p)
+            item = _compact_product_for_llm(p)
+            item["idx"] = existing_idx
+            compact_products.append(item)
+    else:
+        compact_products = [_compact_product_for_llm(p) for p in raw_products]
 
     return {
         "status": "success",
         "total_found": result.get("total_found", len(raw_products)),
-        "products": [_compact_product_for_llm(p) for p in raw_products],
+        "products": compact_products,
     }
 
 

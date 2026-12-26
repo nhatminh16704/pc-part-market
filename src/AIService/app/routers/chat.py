@@ -9,7 +9,7 @@ from pydantic_ai import Agent, BinaryContent, UsageLimits
 from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse
-from app.agent import support_agent, build_prompt_with_page_context, ChatDeps
+from app.agent import support_agent, build_prompt_with_page_context, ChatDeps, extract_selected_cards
 from app.services.session_history import get_pruned_history, save_session_history
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
@@ -98,11 +98,11 @@ async def chat_with_agent(
         save_session_history(session_id, result.all_messages())
         reply_content = getattr(result, "output", getattr(result, "data", str(result)))
 
-        # Format products for UI cards (round-robin across multi-tool search batches, max 8)
-        cards = deps.get_balanced_products(max_cards=8)
+        # Format products for UI cards (LLM-selected via [[cards:...]] tag or fallback round-robin, max 8)
+        clean_reply, cards = extract_selected_cards(str(reply_content), deps, max_cards=8)
 
         return ChatResponse(
-            reply=str(reply_content),
+            reply=clean_reply,
             session_id=session_id,
             model=active_model,
             products=cards,
@@ -118,6 +118,55 @@ async def chat_with_agent(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Lỗi khi tương tác với Agent: {str(e)}",
         )
+
+
+class _CardTagStreamFilter:
+    """Buffers potential `[[cards:...]]` tags so they never leak into streamed SSE deltas."""
+
+    _PREFIX = "[[cards:"
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self.raw_text = ""
+
+    def feed(self, chunk: str) -> str:
+        self.raw_text += chunk
+        self._buf += chunk
+        emit = ""
+        while self._buf:
+            idx = self._buf.find("[")
+            if idx == -1:
+                emit += self._buf
+                self._buf = ""
+                break
+            if idx > 0:
+                emit += self._buf[:idx]
+                self._buf = self._buf[idx:]
+
+            end = self._buf.find("]]")
+            if end != -1:
+                candidate = self._buf[: end + 2]
+                if not candidate.lower().startswith(self._PREFIX):
+                    emit += candidate
+                self._buf = self._buf[end + 2 :]
+                continue
+
+            lower_buf = self._buf.lower()
+            if self._PREFIX.startswith(lower_buf) or lower_buf.startswith(self._PREFIX):
+                # Could still be an incomplete [[cards:...]] tag; wait for more chunks
+                break
+            emit += self._buf[0]
+            self._buf = self._buf[1:]
+        return emit
+
+    def flush(self) -> str:
+        if not self._buf:
+            return ""
+        tail = self._buf
+        self._buf = ""
+        if tail.lower().startswith(self._PREFIX):
+            return ""
+        return tail
 
 
 def _sse_event(event: str, payload: Dict[str, Any]) -> str:
@@ -157,6 +206,7 @@ async def stream_chat_with_agent(
                 request.image_base64,
                 request.image_media_type,
             )
+            stream_filter = _CardTagStreamFilter()
             async with support_agent.iter(
                 agent_prompt,
                 deps=deps,
@@ -167,13 +217,22 @@ async def stream_chat_with_agent(
                     if Agent.is_model_request_node(node):
                         async with node.stream(run.ctx) as req_stream:
                             async for ev in req_stream:
+                                chunk = ""
                                 if isinstance(ev, PartStartEvent) and isinstance(ev.part, TextPart) and ev.part.content:
-                                    yield _sse_event("delta", {"text": ev.part.content})
+                                    chunk = ev.part.content
                                 elif isinstance(ev, PartDeltaEvent) and isinstance(ev.delta, TextPartDelta) and ev.delta.content_delta:
-                                    yield _sse_event("delta", {"text": ev.delta.content_delta})
+                                    chunk = ev.delta.content_delta
+                                if chunk:
+                                    safe = stream_filter.feed(chunk)
+                                    if safe:
+                                        yield _sse_event("delta", {"text": safe})
+
+            tail = stream_filter.flush()
+            if tail:
+                yield _sse_event("delta", {"text": tail})
 
             save_session_history(session_id, run.all_messages())
-            cards = deps.get_balanced_products(max_cards=8)
+            _, cards = extract_selected_cards(stream_filter.raw_text, deps, max_cards=8)
             yield _sse_event(
                 "done",
                 {
