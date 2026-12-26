@@ -49,6 +49,7 @@ Rules:
 - Stay strictly on-topic (products, PC advice, and store policies). For unrelated requests (coding, trivia, etc.), politely decline and offer help with shopping instead.
 - Answer directly from [CURRENT PAGE CONTEXT] when the user asks about the product they are viewing.
 - The UI renders product and order cards automatically—do not list all products, orders, or prices in text. Summarize briefly and recommend the best fit or highlight the key status.
+- When the user attaches an image, read relevant visible details (product model/specs, order number, or error info) and use the appropriate tool if needed.
 """.strip()
 
 

@@ -1,9 +1,11 @@
+import base64
+import binascii
 import json
 from typing import Any, AsyncIterator, Dict, Optional
 import uuid
 from fastapi import APIRouter, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
-from pydantic_ai import Agent, UsageLimits
+from pydantic_ai import Agent, BinaryContent, UsageLimits
 from pydantic_ai.messages import PartDeltaEvent, PartStartEvent, TextPart, TextPartDelta
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse
@@ -20,6 +22,37 @@ def _extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
     if len(parts) == 2 and parts[0].lower() == "bearer" and parts[1].strip():
         return parts[1].strip()
     return None
+
+
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+
+def _build_agent_prompt(
+    enriched_prompt: str,
+    image_base64: Optional[str],
+    image_media_type: Optional[str],
+) -> Any:
+    if not image_base64:
+        return enriched_prompt
+    if not image_media_type:
+        raise ValueError("image_media_type is required when image_base64 is provided.")
+
+    raw = image_base64.strip()
+    if "," in raw and raw.lower().startswith("data:"):
+        raw = raw.split(",", 1)[1]
+
+    try:
+        image_bytes = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("Invalid base64 image payload.") from exc
+
+    if len(image_bytes) == 0:
+        raise ValueError("Image payload is empty.")
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise ValueError("Image exceeds the 4 MB size limit.")
+
+    text = enriched_prompt.strip() or "What is this image? Help me find matching products if applicable."
+    return [text, BinaryContent(data=image_bytes, media_type=image_media_type)]
 
 
 @router.post("", response_model=ChatResponse)
@@ -51,8 +84,13 @@ async def chat_with_agent(
         deps = ChatDeps(auth_token=_extract_bearer_token(authorization))
         history = get_pruned_history(session_id)
         enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
-        result = await support_agent.run(
+        agent_prompt = _build_agent_prompt(
             enriched_prompt,
+            request.image_base64,
+            request.image_media_type,
+        )
+        result = await support_agent.run(
+            agent_prompt,
             deps=deps,
             message_history=history,
             usage_limits=UsageLimits(request_limit=6),
@@ -69,6 +107,11 @@ async def chat_with_agent(
             model=active_model,
             products=cards,
             orders=deps.retrieved_orders,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
         )
     except Exception as e:
         raise HTTPException(
@@ -109,8 +152,13 @@ async def stream_chat_with_agent(
         history = get_pruned_history(session_id)
         try:
             enriched_prompt = await build_prompt_with_page_context(request.message, request.context)
-            async with support_agent.iter(
+            agent_prompt = _build_agent_prompt(
                 enriched_prompt,
+                request.image_base64,
+                request.image_media_type,
+            )
+            async with support_agent.iter(
+                agent_prompt,
                 deps=deps,
                 message_history=history,
                 usage_limits=UsageLimits(request_limit=6),

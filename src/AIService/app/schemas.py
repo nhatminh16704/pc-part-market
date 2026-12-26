@@ -10,9 +10,14 @@ class ChatPageContext(BaseModel):
 
 class ChatRequest(BaseModel):
     """Incoming chat request."""
-    message: str = Field(..., description="User question or message")
+    message: str = Field(default="", description="User question or message")
     session_id: Optional[str] = Field(None, description="Optional session or conversation ID")
     context: Optional[ChatPageContext] = Field(None, description="Optional current page context from WebApp")
+    image_base64: Optional[str] = Field(None, description="Optional base64-encoded image payload")
+    image_media_type: Optional[Literal["image/jpeg", "image/png", "image/webp"]] = Field(
+        None,
+        description="MIME type of the attached image",
+    )
 
 
 class ChatResponse(BaseModel):

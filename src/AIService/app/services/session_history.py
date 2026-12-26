@@ -1,6 +1,7 @@
 import time
 from typing import Dict, List, Optional
 from pydantic_ai.messages import (
+    BinaryContent,
     ModelMessage,
     ModelRequest,
     ModelResponse,
@@ -90,11 +91,40 @@ def get_pruned_history(session_id: Optional[str]) -> Optional[List[ModelMessage]
     return result or None
 
 
+def _strip_binary_content(messages: List[ModelMessage]) -> List[ModelMessage]:
+    cleaned: List[ModelMessage] = []
+    for msg in messages:
+        if isinstance(msg, ModelRequest):
+            new_parts = []
+            changed = False
+            for part in msg.parts:
+                if isinstance(part, UserPromptPart) and isinstance(part.content, (list, tuple)):
+                    replaced = []
+                    part_changed = False
+                    for item in part.content:
+                        if isinstance(item, BinaryContent):
+                            replaced.append("[User attached an image]")
+                            part_changed = True
+                        else:
+                            replaced.append(item)
+                    if part_changed:
+                        new_parts.append(UserPromptPart(content=replaced, timestamp=part.timestamp))
+                        changed = True
+                    else:
+                        new_parts.append(part)
+                else:
+                    new_parts.append(part)
+            cleaned.append(ModelRequest(parts=new_parts) if changed else msg)
+        else:
+            cleaned.append(msg)
+    return cleaned
+
+
 def save_session_history(session_id: Optional[str], all_messages: List[ModelMessage]) -> None:
     if not session_id:
         return
     now = time.time()
     _evict_expired(now)
     turns = _split_into_turns(all_messages)[-MAX_HISTORY_TURNS:]
-    trimmed = [msg for turn in turns for msg in turn]
+    trimmed = _strip_binary_content([msg for turn in turns for msg in turn])
     _SESSIONS[session_id] = _SessionEntry(messages=trimmed, updated_at=now)
