@@ -1,6 +1,5 @@
 import logging
-import time
-from typing import Dict, List, Optional
+from typing import List, Optional
 from urllib.parse import quote
 import redis
 from pydantic_ai.messages import (
@@ -21,19 +20,9 @@ logger = logging.getLogger(__name__)
 MAX_HISTORY_TURNS = 6
 FULL_TOOL_TURNS = 2
 SESSION_TTL_SECONDS = 30 * 60
-MAX_SESSIONS = 500
 _KEY_PREFIX = "chat:session:"
 
-
-class _SessionEntry:
-    def __init__(self, messages: List[ModelMessage], updated_at: float) -> None:
-        self.messages = messages
-        self.updated_at = updated_at
-
-
-_SESSIONS: Dict[str, _SessionEntry] = {}
 _REDIS_CLIENT: Optional[redis.Redis] = None
-_REDIS_INITIALIZED = False
 
 
 def _to_redis_url(raw: str) -> str:
@@ -62,41 +51,22 @@ def _to_redis_url(raw: str) -> str:
     return f"{scheme}://{auth}{host_port}/0"
 
 
-def _get_redis_client() -> Optional[redis.Redis]:
-    global _REDIS_CLIENT, _REDIS_INITIALIZED
-    if _REDIS_INITIALIZED:
+def _get_redis_client() -> redis.Redis:
+    global _REDIS_CLIENT
+    if _REDIS_CLIENT is not None:
         return _REDIS_CLIENT
 
-    _REDIS_INITIALIZED = True
     raw_url = (settings.redis_url or "").strip()
     if not raw_url:
-        return None
+        raise RuntimeError("REDIS_URL is not configured for chat session history.")
 
-    try:
-        client = redis.Redis.from_url(
-            _to_redis_url(raw_url),
-            decode_responses=False,
-            socket_connect_timeout=2,
-            socket_timeout=2,
-        )
-        client.ping()
-        _REDIS_CLIENT = client
-        logger.info("AIService session history connected to Redis.")
-    except Exception as exc:
-        logger.warning("Redis unavailable for chat session history, falling back to in-memory: %s", exc)
-        _REDIS_CLIENT = None
+    _REDIS_CLIENT = redis.Redis.from_url(
+        _to_redis_url(raw_url),
+        decode_responses=False,
+        socket_connect_timeout=2,
+        socket_timeout=2,
+    )
     return _REDIS_CLIENT
-
-
-def _evict_expired(now: float) -> None:
-    expired = [k for k, v in _SESSIONS.items() if now - v.updated_at > SESSION_TTL_SECONDS]
-    for k in expired:
-        _SESSIONS.pop(k, None)
-
-    if len(_SESSIONS) > MAX_SESSIONS:
-        oldest = sorted(_SESSIONS.items(), key=lambda kv: kv[1].updated_at)[: len(_SESSIONS) - MAX_SESSIONS]
-        for k, _ in oldest:
-            _SESSIONS.pop(k, None)
 
 
 def _split_into_turns(messages: List[ModelMessage]) -> List[List[ModelMessage]]:
@@ -174,29 +144,13 @@ def _prune_messages(messages: List[ModelMessage]) -> Optional[List[ModelMessage]
     return result or None
 
 
-def _load_messages(session_id: str) -> Optional[List[ModelMessage]]:
-    client = _get_redis_client()
-    if client is not None:
-        try:
-            raw = client.get(f"{_KEY_PREFIX}{session_id}")
-            if raw:
-                return ModelMessagesTypeAdapter.validate_json(raw)
-            return None
-        except Exception as exc:
-            logger.warning("Failed to read session %s from Redis: %s", session_id, exc)
-
-    now = time.time()
-    _evict_expired(now)
-    entry = _SESSIONS.get(session_id)
-    return entry.messages if entry is not None else None
-
-
 def get_pruned_history(session_id: Optional[str]) -> Optional[List[ModelMessage]]:
     if not session_id:
         return None
-    messages = _load_messages(session_id)
-    if not messages:
+    raw = _get_redis_client().get(f"{_KEY_PREFIX}{session_id}")
+    if not raw:
         return None
+    messages = ModelMessagesTypeAdapter.validate_json(raw)
     return _prune_messages(messages)
 
 
@@ -205,16 +159,5 @@ def save_session_history(session_id: Optional[str], all_messages: List[ModelMess
         return
     turns = _split_into_turns(all_messages)[-MAX_HISTORY_TURNS:]
     trimmed = _strip_binary_content([msg for turn in turns for msg in turn])
-
-    client = _get_redis_client()
-    if client is not None:
-        try:
-            payload = ModelMessagesTypeAdapter.dump_json(trimmed)
-            client.set(f"{_KEY_PREFIX}{session_id}", payload, ex=SESSION_TTL_SECONDS)
-            return
-        except Exception as exc:
-            logger.warning("Failed to save session %s to Redis, storing in-memory: %s", session_id, exc)
-
-    now = time.time()
-    _evict_expired(now)
-    _SESSIONS[session_id] = _SessionEntry(messages=trimmed, updated_at=now)
+    payload = ModelMessagesTypeAdapter.dump_json(trimmed)
+    _get_redis_client().set(f"{_KEY_PREFIX}{session_id}", payload, ex=SESSION_TTL_SECONDS)

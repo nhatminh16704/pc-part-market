@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     inventory_api_base_url: str = ""
     ordering_api_base_url: str = "http://localhost:5224"
 
-    # Redis (optional; falls back to in-memory sessions when empty or unreachable)
+    # Redis connection URL or StackExchange.Redis connection string for chat session history
     redis_url: str = ""
 
     # Embedding / gRPC Settings
