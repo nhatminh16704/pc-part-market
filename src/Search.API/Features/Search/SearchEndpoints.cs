@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Aggregations;
 using Elastic.Clients.Elasticsearch.QueryDsl;
@@ -55,6 +57,24 @@ public static class SearchEndpoints
     private const double RrfK = 60.0;
     private const double Bm25RrfWeight = 1.5;
     private const double KnnRrfWeight = 1.0;
+    private const double CategoryIntentBonus = 0.10;
+
+    private static readonly (string CategorySeoName, string[] Keywords)[] CategoryIntentRules =
+    [
+        ("vga-card-man-hinh", ["card man hinh", "card do hoa", "vga", "geforce", "rtx", "gtx", "radeon", "card"]),
+        ("monitor-man-hinh", ["man hinh", "monitor"]),
+        ("keyboard", ["ban phim", "keyboard"]),
+        ("mouse", ["chuot", "mouse"]),
+        ("headset", ["tai nghe", "headset", "headphone"]),
+        ("cpu-bo-vi-xu-ly", ["cpu", "vi xu ly", "ryzen", "core i", "intel core"]),
+        ("mainboard-bo-mach-chu", ["mainboard", "bo mach chu"]),
+        ("psu-nguon-may-tinh", ["nguon may tinh", "nguon", "psu"]),
+        ("tan-nhiet-cooling", ["tan nhiet", "cooling", "aio"]),
+        ("case-vo-may-tinh", ["vo may tinh", "vo case", "case"]),
+        ("o-cung-ssd", ["ssd", "nvme"]),
+        ("o-cung-hdd", ["hdd"]),
+        ("ram-bo-nho-trong", ["ram"]),
+    ];
 
     private static readonly string[] Bm25Fields =
     [
@@ -150,7 +170,7 @@ public static class SearchEndpoints
             }
 
             var bm25Docs = bm25Response.IsValidResponse ? bm25Response.Documents : [];
-            var fusedDocs = FuseWithRrf(bm25Docs, knnDocs);
+            var fusedDocs = FuseWithRrf(bm25Docs, knnDocs, trimmedQuery);
             var totalCount = queryVector is not null
                 ? Math.Max(bm25Response.IsValidResponse ? bm25Response.Total : 0, fusedDocs.Count)
                 : (bm25Response.IsValidResponse ? bm25Response.Total : 0);
@@ -310,7 +330,8 @@ public static class SearchEndpoints
 
     private static List<ProductSearchDocument> FuseWithRrf(
         IReadOnlyCollection<ProductSearchDocument> bm25Docs,
-        IReadOnlyCollection<ProductSearchDocument> knnDocs)
+        IReadOnlyCollection<ProductSearchDocument> knnDocs,
+        string query)
     {
         var scores = new Dictionary<string, double>(StringComparer.Ordinal);
         var docsById = new Dictionary<string, ProductSearchDocument>(StringComparer.Ordinal);
@@ -331,10 +352,61 @@ public static class SearchEndpoints
             rank++;
         }
 
+        var intentCategorySeo = DetectCategoryIntent(query);
+        if (intentCategorySeo is not null)
+        {
+            foreach (var id in scores.Keys.ToList())
+            {
+                if (docsById.TryGetValue(id, out var doc) &&
+                    string.Equals(doc.CategorySeoName, intentCategorySeo, StringComparison.OrdinalIgnoreCase))
+                {
+                    scores[id] += CategoryIntentBonus;
+                }
+            }
+        }
+
         return scores
             .OrderByDescending(kv => kv.Value)
             .Select(kv => docsById[kv.Key])
             .ToList();
+    }
+
+    private static string? DetectCategoryIntent(string searchText)
+    {
+        var folded = FoldVietnamese(searchText);
+        if (string.IsNullOrEmpty(folded))
+        {
+            return null;
+        }
+
+        var padded = $" {folded} ";
+        foreach (var (categorySeo, keywords) in CategoryIntentRules)
+        {
+            foreach (var kw in keywords)
+            {
+                if (padded.Contains($" {kw} ", StringComparison.Ordinal))
+                {
+                    return categorySeo;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string FoldVietnamese(string input)
+    {
+        var normalized = input.Trim().ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(normalized.Length);
+        foreach (var ch in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(char.IsLetterOrDigit(ch) ? ch : ' ');
+            }
+        }
+
+        return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static SearchProductItemDto MapToItemDto(ProductSearchDocument doc) => new(
