@@ -23,6 +23,15 @@ public sealed class KafkaOptions
     public string GroupId { get; set; } = "search-indexer";
 }
 
+public sealed class DebeziumOptions
+{
+    public const string SectionName = "Debezium";
+    public string Url { get; set; } = "http://localhost:8083";
+    public string ConnectorConfigPath { get; set; } = "Debezium/catalog-connector.json";
+    public string? PostgresPassword { get; set; }
+    public bool AutoRegister { get; set; } = true;
+}
+
 public static class Extensions
 {
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
@@ -35,6 +44,9 @@ public static class Extensions
             builder.Configuration.GetSection(ElasticsearchOptions.SectionName));
         builder.Services.Configure<KafkaOptions>(
             builder.Configuration.GetSection(KafkaOptions.SectionName));
+        builder.Services.Configure<DebeziumOptions>(
+            builder.Configuration.GetSection(DebeziumOptions.SectionName));
+        builder.Services.AddHttpClient("debezium");
 
         var catalogGrpcUrl = builder.Configuration["Catalog:GrpcUrl"] ?? "http://localhost:5232";
         builder.Services.AddGrpcClient<CatalogGrpc.CatalogClient>(client =>
@@ -51,6 +63,7 @@ public static class Extensions
         });
 
         builder.Services.AddScoped<ElasticIndexManager>();
+        builder.Services.AddHostedService<SearchBootstrapService>();
         builder.Services.AddHostedService<CatalogCdcConsumerService>();
     }
 }

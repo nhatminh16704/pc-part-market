@@ -149,13 +149,18 @@ var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
 
 var searchApi = builder.AddProject<Projects.Search_API>("search-api")
     .WithReference(catalogApi).WaitFor(catalogApi)
+    .WithReference(redis)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
     .WithEnvironment("Elasticsearch__Url", elasticsearch.GetEndpoint("http"))
     .WithEnvironment("Kafka__BootstrapServers", "localhost:9094")
+    .WithEnvironment("Debezium__Url", debezium.GetEndpoint("http"))
+    .WithEnvironment("Debezium__PostgresPassword", postgres.Resource.PasswordParameter)
     .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"))
     .WithHttpHealthCheck("/health")
     .WaitFor(elasticsearch)
-    .WaitFor(kafka);
+    .WaitFor(kafka)
+    .WaitFor(debezium);
 
 // AI Service (FastAPI / PydanticAI Chatbot)
 var aiServiceDir = Path.Combine(builder.AppHostDirectory, "../AIService");

@@ -27,5 +27,11 @@
     <ProjectReference Include="..\BuildingBlocks\Web\eShop.BuildingBlocks.Web.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Debezium\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>
 
