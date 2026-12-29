@@ -1,4 +1,5 @@
 using eShop.Search.API.Extensions;
+using eShop.Search.API.Features.Search;
 using eShop.ServiceDefaults;
 using Scalar.AspNetCore;
 
@@ -20,6 +21,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapSearchEndpoints();
 
 app.Run();
 

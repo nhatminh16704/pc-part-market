@@ -1,0 +1,273 @@
+using Elastic.Clients.Elasticsearch;
+using Elastic.Clients.Elasticsearch.Aggregations;
+using Elastic.Clients.Elasticsearch.QueryDsl;
+using eShop.Search.API.Extensions;
+using eShop.Search.API.Infrastructure;
+using eShop.Search.API.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
+
+namespace eShop.Search.API.Features.Search;
+
+public sealed record FacetBucketDto(string Key, long Count);
+
+public sealed record SearchFacetsDto(
+    List<FacetBucketDto> Brands,
+    List<FacetBucketDto> Categories);
+
+public sealed record SearchProductItemDto(
+    string Id,
+    string Name,
+    string SeoName,
+    string? BrandId,
+    string? BrandName,
+    string? BrandSeoName,
+    string CategoryId,
+    string CategoryName,
+    string CategorySeoName,
+    string? MainImageUrl,
+    string? DefaultVariantId,
+    long Price,
+    long MaxPrice,
+    int WarrantyMonths,
+    string? GpuVendor,
+    Dictionary<string, string>? Specifications);
+
+public sealed record SearchProductsResponse(
+    int PageIndex,
+    int PageSize,
+    long Count,
+    List<SearchProductItemDto> Data,
+    SearchFacetsDto Facets);
+
+public sealed record AutocompleteItemDto(
+    string Id,
+    string Name,
+    string SeoName,
+    string? MainImageUrl,
+    long Price);
+
+public static class SearchEndpoints
+{
+    public static IEndpointRouteBuilder MapSearchEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/search").WithTags("Search");
+
+        group.MapGet("/products", SearchProducts)
+            .WithName("SearchProducts")
+            .WithSummary("Search, filter, and facet products from Elasticsearch");
+
+        group.MapGet("/autocomplete", Autocomplete)
+            .WithName("SearchAutocomplete")
+            .WithSummary("Fast product name suggestions");
+
+        group.MapPost("/reindex", Reindex)
+            .WithName("ReindexProducts")
+            .WithSummary("Trigger zero-downtime bulk reindex from Catalog.API");
+
+        return app;
+    }
+
+    private static async Task<Ok<SearchProductsResponse>> SearchProducts(
+        ElasticsearchClient client,
+        IOptions<ElasticsearchOptions> options,
+        string? q,
+        Guid? brandId,
+        Guid? categoryId,
+        long? minPrice,
+        long? maxPrice,
+        string? gpuVendor,
+        string? sortBy,
+        int pageIndex = 0,
+        int pageSize = 12,
+        CancellationToken cancellationToken = default)
+    {
+        pageIndex = Math.Max(0, pageIndex);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var alias = options.Value.ProductAlias;
+
+        var filters = new List<Action<QueryDescriptor<ProductSearchDocument>>>
+        {
+            f => f.Term(t => t.Field(p => p.Status).Value("ACTIVE"))
+        };
+
+        if (brandId.HasValue)
+        {
+            var id = brandId.Value.ToString();
+            filters.Add(f => f.Term(t => t.Field(p => p.BrandId!).Value(id)));
+        }
+
+        if (categoryId.HasValue)
+        {
+            var id = categoryId.Value.ToString();
+            filters.Add(f => f.Term(t => t.Field(p => p.CategoryId).Value(id)));
+        }
+
+        if (minPrice.HasValue || maxPrice.HasValue)
+        {
+            filters.Add(f => f.Range(r => r.NumberRange(nr => nr
+                .Field(p => p.MinPrice)
+                .Gte(minPrice)
+                .Lte(maxPrice))));
+        }
+
+        if (!string.IsNullOrWhiteSpace(gpuVendor))
+        {
+            var vendor = gpuVendor.Trim().ToLowerInvariant();
+            filters.Add(f => f.Term(t => t.Field(p => p.GpuVendor!).Value(vendor)));
+        }
+
+        var hasQuery = !string.IsNullOrWhiteSpace(q);
+        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? (hasQuery ? "relevance" : "name_asc");
+
+        var response = await client.SearchAsync<ProductSearchDocument>(s => s
+            .Index(alias)
+            .From(pageIndex * pageSize)
+            .Size(pageSize)
+            .TrackTotalHits(new Elastic.Clients.Elasticsearch.Core.Search.TrackHits(true))
+            .Query(qb => qb.Bool(b =>
+            {
+                b.Filter(filters.ToArray());
+                if (hasQuery)
+                {
+                    b.Must(m => m.MultiMatch(mm => mm
+                        .Query(q!.Trim())
+                        .Fields(new[]
+                        {
+                            "skus^6",
+                            "name.exact^5",
+                            "name^4",
+                            "searchMetadata^3",
+                            "description^1"
+                        })
+                        .Type(TextQueryType.BestFields)
+                        .Fuzziness(new Fuzziness("AUTO"))));
+                }
+            }))
+            .Sort(sort =>
+            {
+                switch (normalizedSort)
+                {
+                    case "name_desc":
+                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Desc));
+                        break;
+                    case "price_asc":
+                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Asc));
+                        break;
+                    case "price_desc":
+                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Desc));
+                        break;
+                    case "relevance" when hasQuery:
+                        sort.Score(sc => sc.Order(SortOrder.Desc));
+                        break;
+                    default:
+                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Asc));
+                        break;
+                }
+            })
+            .Aggregations(aggs => aggs
+                .Add("brands", a => a.Terms(t => t.Field(p => p.BrandName!).Size(30)))
+                .Add("categories", a => a.Terms(t => t.Field(p => p.CategoryName).Size(30)))),
+            cancellationToken);
+
+        if (!response.IsValidResponse)
+        {
+            return TypedResults.Ok(new SearchProductsResponse(
+                pageIndex, pageSize, 0, [], new SearchFacetsDto([], [])));
+        }
+
+        var items = response.Documents.Select(doc => new SearchProductItemDto(
+            doc.Id,
+            doc.Name,
+            doc.SeoName,
+            doc.BrandId,
+            doc.BrandName,
+            doc.BrandSeoName,
+            doc.CategoryId,
+            doc.CategoryName,
+            doc.CategorySeoName,
+            doc.MainImageUrl,
+            doc.DefaultVariantId,
+            doc.MinPrice,
+            doc.MaxPrice,
+            doc.WarrantyMonths,
+            doc.GpuVendor,
+            doc.Specifications)).ToList();
+
+        var facets = new SearchFacetsDto(
+            ExtractTermsBuckets(response.Aggregations, "brands"),
+            ExtractTermsBuckets(response.Aggregations, "categories"));
+
+        return TypedResults.Ok(new SearchProductsResponse(
+            pageIndex,
+            pageSize,
+            response.Total,
+            items,
+            facets));
+    }
+
+    private static async Task<Ok<List<AutocompleteItemDto>>> Autocomplete(
+        ElasticsearchClient client,
+        IOptions<ElasticsearchOptions> options,
+        string? q,
+        int limit = 8,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            return TypedResults.Ok<List<AutocompleteItemDto>>([]);
+        }
+
+        limit = Math.Clamp(limit, 1, 20);
+        var alias = options.Value.ProductAlias;
+
+        var response = await client.SearchAsync<ProductSearchDocument>(s => s
+            .Index(alias)
+            .Size(limit)
+            .Query(qb => qb.Bool(b => b
+                .Filter(f => f.Term(t => t.Field(p => p.Status).Value("ACTIVE")))
+                .Must(m => m.Match(mt => mt
+                    .Field(p => p.Name.Suffix("autocomplete"))
+                    .Query(q.Trim()))))),
+            cancellationToken);
+
+        if (!response.IsValidResponse)
+        {
+            return TypedResults.Ok<List<AutocompleteItemDto>>([]);
+        }
+
+        var suggestions = response.Documents.Select(doc => new AutocompleteItemDto(
+            doc.Id,
+            doc.Name,
+            doc.SeoName,
+            doc.MainImageUrl,
+            doc.MinPrice)).ToList();
+
+        return TypedResults.Ok(suggestions);
+    }
+
+    private static async Task<Ok<ReindexResult>> Reindex(
+        ElasticIndexManager indexManager,
+        CancellationToken cancellationToken)
+    {
+        var result = await indexManager.ReindexAllAsync(cancellationToken);
+        return TypedResults.Ok(result);
+    }
+
+    private static List<FacetBucketDto> ExtractTermsBuckets(AggregateDictionary? aggregations, string name)
+    {
+        if (aggregations is null || !aggregations.TryGetValue(name, out var aggregate))
+        {
+            return [];
+        }
+
+        if (aggregate is StringTermsAggregate stringTerms)
+        {
+            return stringTerms.Buckets
+                .Select(b => new FacetBucketDto(b.Key.ToString(), b.DocCount))
+                .ToList();
+        }
+
+        return [];
+    }
+}
