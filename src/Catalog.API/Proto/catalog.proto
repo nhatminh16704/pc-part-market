@@ -96,6 +96,7 @@ message ProductSearchDocumentResponse {
     reserved "embedding";
     string created_at = 22;
     string updated_at = 23;
+    string specs_normalized = 24;
 }
 
 message ListProductSearchDocumentsResponse {

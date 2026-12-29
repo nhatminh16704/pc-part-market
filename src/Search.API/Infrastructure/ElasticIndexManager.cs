@@ -247,6 +247,7 @@ public sealed class ElasticIndexManager(
                     .IntegerNumber(i => i.WarrantyMonths)
                     .Keyword(k => k.GpuVendor!)
                     .Flattened(fl => fl.Specifications!)
+                    .Object(o => o.SpecsNormalized!, od => od.Enabled(true))
                     .Text(t => t.Description!, td => td.Analyzer("vi_folded"))
                     .Text(t => t.SearchMetadata!, td => td.Analyzer("vi_folded"))
                     .DenseVector(dv => dv.Embedding!, d => d

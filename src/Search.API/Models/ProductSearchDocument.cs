@@ -60,6 +60,9 @@ public sealed class ProductSearchDocument
     [JsonPropertyName("specifications")]
     public Dictionary<string, string>? Specifications { get; set; }
 
+    [JsonPropertyName("specsNormalized")]
+    public Dictionary<string, object>? SpecsNormalized { get; set; }
+
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
@@ -120,11 +123,53 @@ public sealed class ProductSearchDocument
             WarrantyMonths = proto.WarrantyMonths,
             GpuVendor = string.IsNullOrWhiteSpace(proto.GpuVendor) ? null : proto.GpuVendor,
             Specifications = specs,
+            SpecsNormalized = ParseNormalizedSpecs(proto.SpecsNormalized),
             Description = string.IsNullOrWhiteSpace(proto.Description) ? null : proto.Description,
             SearchMetadata = string.IsNullOrWhiteSpace(proto.SearchMetadata) ? null : proto.SearchMetadata,
             CreatedAt = DateTimeOffset.TryParse(proto.CreatedAt, out var created) ? created : DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.TryParse(proto.UpdatedAt, out var updated) ? updated : DateTimeOffset.UtcNow
         };
+    }
+
+    public static Dictionary<string, object>? ParseNormalizedSpecs(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var result = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                object? val = prop.Value.ValueKind switch
+                {
+                    JsonValueKind.Number => prop.Value.TryGetInt64(out var l) ? l : prop.Value.GetDouble(),
+                    JsonValueKind.True => true,
+                    JsonValueKind.False => false,
+                    JsonValueKind.String => prop.Value.GetString(),
+                    _ => null
+                };
+
+                if (val is not null)
+                {
+                    result[prop.Name] = val;
+                }
+            }
+
+            return result.Count > 0 ? result : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }
 

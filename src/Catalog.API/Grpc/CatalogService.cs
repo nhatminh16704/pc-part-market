@@ -235,6 +235,7 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             WarrantyMonths = defaultVariant?.WarrantyMonths ?? 0,
             GpuVendor = DetectGpuVendor(product.Name),
             Specifications = product.Specifications ?? string.Empty,
+            SpecsNormalized = product.SpecsNormalized ?? string.Empty,
             Description = product.Description ?? string.Empty,
             SearchMetadata = product.SearchMetadata ?? string.Empty,
             CreatedAt = product.CreatedAt.ToUniversalTime().ToString("O"),

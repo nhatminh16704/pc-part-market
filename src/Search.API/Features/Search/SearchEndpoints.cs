@@ -29,11 +29,27 @@ public sealed record SearchProductItemDto(
     string CategorySeoName,
     string? MainImageUrl,
     string? DefaultVariantId,
+    List<string> Skus,
     long Price,
     long MaxPrice,
     int WarrantyMonths,
     string? GpuVendor,
-    Dictionary<string, string>? Specifications);
+    Dictionary<string, string>? Specifications,
+    Dictionary<string, object>? SpecsNormalized);
+
+public sealed record SearchProductsQueryRequest(
+    string? Keyword = null,
+    string? Category = null,
+    string? Brand = null,
+    Guid? BrandId = null,
+    Guid? CategoryId = null,
+    long? MinPrice = null,
+    long? MaxPrice = null,
+    string? GpuVendor = null,
+    Dictionary<string, string>? Specs = null,
+    string? SortBy = null,
+    int PageIndex = 0,
+    int PageSize = 12);
 
 public sealed record SearchProductsResponse(
     int PageIndex,
@@ -73,6 +89,10 @@ public static class SearchEndpoints
             .WithName("SearchProducts")
             .WithSummary("Hybrid search (BM25 + fuzzy + kNN/RRF), filter, and facet products from Elasticsearch");
 
+        group.MapPost("/products/query", SearchProductsStructured)
+            .WithName("SearchProductsStructured")
+            .WithSummary("Structured hybrid search supporting category/brand seoName and normalized spec filters");
+
         group.MapGet("/autocomplete", Autocomplete)
             .WithName("SearchAutocomplete")
             .WithSummary("Fast product name suggestions");
@@ -85,11 +105,13 @@ public static class SearchEndpoints
         return app;
     }
 
-    private static async Task<Ok<SearchProductsResponse>> SearchProducts(
+    private static Task<Ok<SearchProductsResponse>> SearchProducts(
         ElasticsearchClient client,
         SearchQueryEmbeddingService embeddingService,
         IOptions<ElasticsearchOptions> options,
         string? q,
+        string? category,
+        string? brand,
         Guid? brandId,
         Guid? categoryId,
         long? minPrice,
@@ -98,16 +120,48 @@ public static class SearchEndpoints
         string? sortBy,
         int pageIndex = 0,
         int pageSize = 12,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ExecuteSearchAsync(
+            client,
+            embeddingService,
+            options,
+            new SearchProductsQueryRequest(
+                Keyword: q,
+                Category: category,
+                Brand: brand,
+                BrandId: brandId,
+                CategoryId: categoryId,
+                MinPrice: minPrice,
+                MaxPrice: maxPrice,
+                GpuVendor: gpuVendor,
+                SortBy: sortBy,
+                PageIndex: pageIndex,
+                PageSize: pageSize),
+            cancellationToken);
+
+    private static Task<Ok<SearchProductsResponse>> SearchProductsStructured(
+        ElasticsearchClient client,
+        SearchQueryEmbeddingService embeddingService,
+        IOptions<ElasticsearchOptions> options,
+        SearchProductsQueryRequest request,
+        CancellationToken cancellationToken = default) =>
+        ExecuteSearchAsync(client, embeddingService, options, request, cancellationToken);
+
+    private static async Task<Ok<SearchProductsResponse>> ExecuteSearchAsync(
+        ElasticsearchClient client,
+        SearchQueryEmbeddingService embeddingService,
+        IOptions<ElasticsearchOptions> options,
+        SearchProductsQueryRequest request,
+        CancellationToken cancellationToken)
     {
-        pageIndex = Math.Max(0, pageIndex);
-        pageSize = Math.Clamp(pageSize, 1, 100);
+        var pageIndex = Math.Max(0, request.PageIndex);
+        var pageSize = Math.Clamp(request.PageSize <= 0 ? 12 : request.PageSize, 1, 100);
         var alias = options.Value.ProductAlias;
 
-        var filters = BuildFilters(brandId, categoryId, minPrice, maxPrice, gpuVendor);
-        var hasQuery = !string.IsNullOrWhiteSpace(q);
-        var trimmedQuery = hasQuery ? q!.Trim() : string.Empty;
-        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? (hasQuery ? "relevance" : "name_asc");
+        var filters = BuildFilters(request);
+        var hasQuery = !string.IsNullOrWhiteSpace(request.Keyword);
+        var trimmedQuery = hasQuery ? request.Keyword!.Trim() : string.Empty;
+        var normalizedSort = request.SortBy?.Trim().ToLowerInvariant() ?? (hasQuery ? "relevance" : "name_asc");
 
         // Hybrid search (BM25 + kNN + RRF) for relevance queries
         if (hasQuery && normalizedSort == "relevance")
@@ -267,45 +321,145 @@ public static class SearchEndpoints
         });
     }
 
-    private static List<Action<QueryDescriptor<ProductSearchDocument>>> BuildFilters(
-        Guid? brandId,
-        Guid? categoryId,
-        long? minPrice,
-        long? maxPrice,
-        string? gpuVendor)
+    private static List<Action<QueryDescriptor<ProductSearchDocument>>> BuildFilters(SearchProductsQueryRequest request)
     {
         var filters = new List<Action<QueryDescriptor<ProductSearchDocument>>>
         {
             f => f.Term(t => t.Field(p => p.Status).Value("ACTIVE"))
         };
 
-        if (brandId.HasValue)
+        if (request.BrandId.HasValue)
         {
-            var id = brandId.Value.ToString();
+            var id = request.BrandId.Value.ToString();
             filters.Add(f => f.Term(t => t.Field(p => p.BrandId!).Value(id)));
         }
-
-        if (categoryId.HasValue)
+        else if (!string.IsNullOrWhiteSpace(request.Brand))
         {
-            var id = categoryId.Value.ToString();
-            filters.Add(f => f.Term(t => t.Field(p => p.CategoryId).Value(id)));
+            var b = request.Brand.Trim();
+            if (Guid.TryParse(b, out var parsedBrandId))
+            {
+                var id = parsedBrandId.ToString();
+                filters.Add(f => f.Term(t => t.Field(p => p.BrandId!).Value(id)));
+            }
+            else
+            {
+                var lower = b.ToLowerInvariant();
+                filters.Add(f => f.Bool(bb => bb
+                    .Should(
+                        s => s.Term(t => t.Field(p => p.BrandSeoName!).Value(lower)),
+                        s => s.Term(t => t.Field(p => p.BrandName!).Value(b).CaseInsensitive(true)))
+                    .MinimumShouldMatch(1)));
+            }
         }
 
-        if (minPrice.HasValue || maxPrice.HasValue)
+        if (request.CategoryId.HasValue)
+        {
+            var id = request.CategoryId.Value.ToString();
+            filters.Add(f => f.Term(t => t.Field(p => p.CategoryId).Value(id)));
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Category))
+        {
+            var c = request.Category.Trim();
+            if (Guid.TryParse(c, out var parsedCategoryId))
+            {
+                var id = parsedCategoryId.ToString();
+                filters.Add(f => f.Term(t => t.Field(p => p.CategoryId).Value(id)));
+            }
+            else
+            {
+                var lower = c.ToLowerInvariant();
+                filters.Add(f => f.Bool(bb => bb
+                    .Should(
+                        s => s.Term(t => t.Field(p => p.CategorySeoName).Value(lower)),
+                        s => s.Term(t => t.Field(p => p.CategoryName).Value(c).CaseInsensitive(true)))
+                    .MinimumShouldMatch(1)));
+            }
+        }
+
+        if (request.MinPrice.HasValue || request.MaxPrice.HasValue)
         {
             filters.Add(f => f.Range(r => r.NumberRange(nr => nr
                 .Field(p => p.MinPrice)
-                .Gte(minPrice)
-                .Lte(maxPrice))));
+                .Gte(request.MinPrice)
+                .Lte(request.MaxPrice))));
         }
 
-        if (!string.IsNullOrWhiteSpace(gpuVendor))
+        if (!string.IsNullOrWhiteSpace(request.GpuVendor))
         {
-            var vendor = gpuVendor.Trim().ToLowerInvariant();
+            var vendor = request.GpuVendor.Trim().ToLowerInvariant();
             filters.Add(f => f.Term(t => t.Field(p => p.GpuVendor!).Value(vendor)));
         }
 
+        if (request.Specs is { Count: > 0 })
+        {
+            foreach (var (rawKey, rawVal) in request.Specs)
+            {
+                var key = rawKey?.Trim();
+                var val = rawVal?.Trim();
+                if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(val))
+                {
+                    continue;
+                }
+
+                var fieldPath = new Field($"specsNormalized.{key}");
+                if (TryParseNumericComparison(val, out var op, out var num))
+                {
+                    filters.Add(f => f.Range(r => r.NumberRange(nr =>
+                    {
+                        nr.Field(fieldPath);
+                        switch (op)
+                        {
+                            case ">=": nr.Gte(num); break;
+                            case "<=": nr.Lte(num); break;
+                            case ">": nr.Gt(num); break;
+                            case "<": nr.Lt(num); break;
+                        }
+                    })));
+                }
+                else if (double.TryParse(val, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var exactNum))
+                {
+                    filters.Add(f => f.Term(t => t.Field(fieldPath).Value(exactNum)));
+                }
+                else if (bool.TryParse(val, out var boolVal))
+                {
+                    filters.Add(f => f.Term(t => t.Field(fieldPath).Value(boolVal)));
+                }
+                else
+                {
+                    var keywordField = new Field($"specsNormalized.{key}.keyword");
+                    filters.Add(f => f.Term(t => t.Field(keywordField).Value(val).CaseInsensitive(true)));
+                }
+            }
+        }
+
         return filters;
+    }
+
+    private static bool TryParseNumericComparison(string rawValue, out string op, out double number)
+    {
+        op = string.Empty;
+        number = 0;
+
+        string[] prefixes = [">=", "<=", ">", "<"];
+        foreach (var prefix in prefixes)
+        {
+            if (rawValue.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var numPart = rawValue[prefix.Length..].Trim();
+                if (double.TryParse(
+                        numPart,
+                        System.Globalization.NumberStyles.Number,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out number))
+                {
+                    op = prefix;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        return false;
     }
 
     private static List<ProductSearchDocument> FuseWithRrf(
@@ -349,11 +503,13 @@ public static class SearchEndpoints
         doc.CategorySeoName,
         doc.MainImageUrl,
         doc.DefaultVariantId,
+        doc.Skus,
         doc.MinPrice,
         doc.MaxPrice,
         doc.WarrantyMonths,
         doc.GpuVendor,
-        doc.Specifications);
+        doc.Specifications,
+        doc.SpecsNormalized);
 
     private static async Task<Ok<List<AutocompleteItemDto>>> Autocomplete(
         ElasticsearchClient client,
