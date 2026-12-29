@@ -8,25 +8,7 @@ public static class ProductHybridSearch
 {
     private const int DefaultCandidateLimit = 60;
     private const double RrfK = 60.0;
-    private const double CategoryIntentBonus = 0.10;
     private const double BrandIntentBonus = 0.06;
-
-    private static readonly (string CategorySeoName, string[] Keywords)[] CategoryIntentRules =
-    [
-        ("vga-card-man-hinh", ["card man hinh", "card do hoa", "vga", "geforce", "rtx", "gtx", "radeon", "card"]),
-        ("monitor-man-hinh", ["man hinh", "monitor"]),
-        ("keyboard", ["ban phim", "keyboard"]),
-        ("mouse", ["chuot", "mouse"]),
-        ("headset", ["tai nghe", "headset", "headphone"]),
-        ("cpu-bo-vi-xu-ly", ["cpu", "vi xu ly", "ryzen", "core i", "intel core"]),
-        ("mainboard-bo-mach-chu", ["mainboard", "bo mach chu"]),
-        ("psu-nguon-may-tinh", ["nguon may tinh", "nguon", "psu"]),
-        ("tan-nhiet-cooling", ["tan nhiet", "cooling", "aio"]),
-        ("case-vo-may-tinh", ["vo may tinh", "vo case", "case"]),
-        ("o-cung-ssd", ["ssd", "nvme"]),
-        ("o-cung-hdd", ["hdd"]),
-        ("ram-bo-nho-trong", ["ram"]),
-    ];
 
     public static async Task<IReadOnlyList<Guid>> SearchIdsAsync(
         CatalogContext context,
@@ -58,7 +40,6 @@ public static class ProductHybridSearch
 
         var allowedIds = allowedProducts.Select(p => p.Id).ToHashSet();
         var productInfoById = allowedProducts.ToDictionary(p => p.Id);
-        var intentCategorySeo = DetectCategoryIntent(trimmed);
         var intentBrands = DetectBrandIntent(
             trimmed,
             allowedProducts.Select(p => p.BrandName).Where(b => !string.IsNullOrWhiteSpace(b))!);
@@ -156,14 +137,14 @@ public static class ProductHybridSearch
                 .ToList();
         }
 
-        // 4. Reciprocal Rank Fusion (RRF) + Category & Brand Intent Bonuses
+        // 4. Reciprocal Rank Fusion (RRF) + Brand Intent Bonus
         var scores = new Dictionary<Guid, double>();
         AddRrfScores(scores, bm25StrictIds, weight: 1.5);
         AddRrfScores(scores, bm25RelaxedIds, weight: 0.4);
         AddRrfScores(scores, trigramIds, weight: 0.8);
         AddRrfScores(scores, vectorIds, weight: 1.0);
 
-        if (intentCategorySeo is not null || intentBrands.Count > 0)
+        if (intentBrands.Count > 0)
         {
             foreach (var id in scores.Keys.ToList())
             {
@@ -172,13 +153,7 @@ public static class ProductHybridSearch
                     continue;
                 }
 
-                if (intentCategorySeo is not null &&
-                    string.Equals(info.CategorySeo, intentCategorySeo, StringComparison.OrdinalIgnoreCase))
-                {
-                    scores[id] += CategoryIntentBonus;
-                }
-
-                if (intentBrands.Count > 0 && MatchesBrandIntent(info.BrandName, info.Name, intentBrands))
+                if (MatchesBrandIntent(info.BrandName, info.Name, intentBrands))
                 {
                     scores[id] += BrandIntentBonus;
                 }
@@ -189,29 +164,6 @@ public static class ProductHybridSearch
             .OrderByDescending(kv => kv.Value)
             .Select(kv => kv.Key)
             .ToList();
-    }
-
-    private static string? DetectCategoryIntent(string searchText)
-    {
-        var folded = FoldVietnamese(searchText);
-        if (string.IsNullOrEmpty(folded))
-        {
-            return null;
-        }
-
-        var padded = $" {folded} ";
-        foreach (var (categorySeo, keywords) in CategoryIntentRules)
-        {
-            foreach (var kw in keywords)
-            {
-                if (padded.Contains($" {kw} ", StringComparison.Ordinal))
-                {
-                    return categorySeo;
-                }
-            }
-        }
-
-        return null;
     }
 
     private static HashSet<string> DetectBrandIntent(string searchText, IEnumerable<string> brandNames)
