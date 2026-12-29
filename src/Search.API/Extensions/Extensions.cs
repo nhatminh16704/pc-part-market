@@ -54,6 +54,17 @@ public static class Extensions
             client.Address = new Uri(catalogGrpcUrl);
         });
 
+        var aiGrpcUrl = builder.Configuration["AI:GrpcUrl"] ?? "http://localhost:5250";
+#pragma warning disable EXTEXP0001
+        builder.Services.AddGrpcClient<eShop.AIService.Grpc.EmbeddingService.EmbeddingServiceClient>(client =>
+        {
+            client.Address = new Uri(aiGrpcUrl);
+        })
+        .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+
+        builder.Services.AddScoped<SearchQueryEmbeddingService>();
+
         builder.Services.AddSingleton<ElasticsearchClient>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ElasticsearchOptions>>().Value;

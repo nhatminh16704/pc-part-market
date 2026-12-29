@@ -5,6 +5,7 @@ using eShop.BuildingBlocks.Web.Rbac;
 using eShop.Search.API.Extensions;
 using eShop.Search.API.Infrastructure;
 using eShop.Search.API.Models;
+using eShop.Search.API.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 
@@ -50,13 +51,27 @@ public sealed record AutocompleteItemDto(
 
 public static class SearchEndpoints
 {
+    private const int HybridCandidateSize = 60;
+    private const double RrfK = 60.0;
+    private const double Bm25RrfWeight = 1.5;
+    private const double KnnRrfWeight = 1.0;
+
+    private static readonly string[] Bm25Fields =
+    [
+        "skus^6",
+        "name.exact^5",
+        "name^4",
+        "searchMetadata^3.5",
+        "description^1"
+    ];
+
     public static IEndpointRouteBuilder MapSearchEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/search").WithTags("Search");
 
         group.MapGet("/products", SearchProducts)
             .WithName("SearchProducts")
-            .WithSummary("Search, filter, and facet products from Elasticsearch");
+            .WithSummary("Hybrid search (BM25 + fuzzy + kNN/RRF), filter, and facet products from Elasticsearch");
 
         group.MapGet("/autocomplete", Autocomplete)
             .WithName("SearchAutocomplete")
@@ -72,6 +87,7 @@ public static class SearchEndpoints
 
     private static async Task<Ok<SearchProductsResponse>> SearchProducts(
         ElasticsearchClient client,
+        SearchQueryEmbeddingService embeddingService,
         IOptions<ElasticsearchOptions> options,
         string? q,
         Guid? brandId,
@@ -88,6 +104,146 @@ public static class SearchEndpoints
         pageSize = Math.Clamp(pageSize, 1, 100);
         var alias = options.Value.ProductAlias;
 
+        var filters = BuildFilters(brandId, categoryId, minPrice, maxPrice, gpuVendor);
+        var hasQuery = !string.IsNullOrWhiteSpace(q);
+        var trimmedQuery = hasQuery ? q!.Trim() : string.Empty;
+        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? (hasQuery ? "relevance" : "name_asc");
+
+        // Hybrid search (BM25 + kNN + RRF) for relevance queries
+        if (hasQuery && normalizedSort == "relevance")
+        {
+            var embeddingTask = embeddingService.GetQueryEmbeddingAsync(trimmedQuery, cancellationToken).AsTask();
+            var bm25Task = client.SearchAsync<ProductSearchDocument>(s => s
+                .Index(alias)
+                .From(0)
+                .Size(HybridCandidateSize)
+                .TrackTotalHits(new Elastic.Clients.Elasticsearch.Core.Search.TrackHits(true))
+                .Query(qb => qb.Bool(b => b
+                    .Filter(filters.ToArray())
+                    .Must(m => m.MultiMatch(mm => mm
+                        .Query(trimmedQuery)
+                        .Fields(Bm25Fields)
+                        .Type(TextQueryType.BestFields)
+                        .Fuzziness(new Fuzziness("AUTO"))))))
+                .Aggregations(aggs => aggs
+                    .Add("brands", a => a.Terms(t => t.Field(p => p.BrandName!).Size(30)))
+                    .Add("categories", a => a.Terms(t => t.Field(p => p.CategoryName).Size(30)))),
+                cancellationToken);
+
+            await Task.WhenAll(embeddingTask, bm25Task);
+            var queryVector = await embeddingTask;
+            var bm25Response = await bm25Task;
+
+            IReadOnlyCollection<ProductSearchDocument> knnDocs = [];
+            if (queryVector is not null)
+            {
+                var knnResponse = await client.SearchAsync<ProductSearchDocument>(s => s
+                    .Index(alias)
+                    .Size(HybridCandidateSize)
+                    .Knn(k => k
+                        .Field(p => p.Embedding!)
+                        .QueryVector(queryVector)
+                        .NumCandidates(100)
+                        .Filter(filters.ToArray())),
+                    cancellationToken);
+
+                if (knnResponse.IsValidResponse)
+                {
+                    knnDocs = knnResponse.Documents;
+                }
+            }
+
+            var bm25Docs = bm25Response.IsValidResponse ? bm25Response.Documents : [];
+            var fusedDocs = FuseWithRrf(bm25Docs, knnDocs);
+            var totalCount = queryVector is not null
+                ? Math.Max(bm25Response.IsValidResponse ? bm25Response.Total : 0, fusedDocs.Count)
+                : (bm25Response.IsValidResponse ? bm25Response.Total : 0);
+
+            var pagedItems = fusedDocs
+                .Skip(pageIndex * pageSize)
+                .Take(pageSize)
+                .Select(MapToItemDto)
+                .ToList();
+
+            var hybridFacets = new SearchFacetsDto(
+                ExtractTermsBuckets(bm25Response.IsValidResponse ? bm25Response.Aggregations : null, "brands"),
+                ExtractTermsBuckets(bm25Response.IsValidResponse ? bm25Response.Aggregations : null, "categories"));
+
+            return TypedResults.Ok(new SearchProductsResponse(
+                pageIndex,
+                pageSize,
+                totalCount,
+                pagedItems,
+                hybridFacets));
+        }
+
+        // Standard filtered/sorted query
+        var response = await client.SearchAsync<ProductSearchDocument>(s => s
+            .Index(alias)
+            .From(pageIndex * pageSize)
+            .Size(pageSize)
+            .TrackTotalHits(new Elastic.Clients.Elasticsearch.Core.Search.TrackHits(true))
+            .Query(qb => qb.Bool(b =>
+            {
+                b.Filter(filters.ToArray());
+                if (hasQuery)
+                {
+                    b.Must(m => m.MultiMatch(mm => mm
+                        .Query(trimmedQuery)
+                        .Fields(Bm25Fields)
+                        .Type(TextQueryType.BestFields)
+                        .Fuzziness(new Fuzziness("AUTO"))));
+                }
+            }))
+            .Sort(sort =>
+            {
+                switch (normalizedSort)
+                {
+                    case "name_desc":
+                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Desc));
+                        break;
+                    case "price_asc":
+                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Asc));
+                        break;
+                    case "price_desc":
+                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Desc));
+                        break;
+                    default:
+                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Asc));
+                        break;
+                }
+            })
+            .Aggregations(aggs => aggs
+                .Add("brands", a => a.Terms(t => t.Field(p => p.BrandName!).Size(30)))
+                .Add("categories", a => a.Terms(t => t.Field(p => p.CategoryName).Size(30)))),
+            cancellationToken);
+
+        if (!response.IsValidResponse)
+        {
+            return TypedResults.Ok(new SearchProductsResponse(
+                pageIndex, pageSize, 0, [], new SearchFacetsDto([], [])));
+        }
+
+        var items = response.Documents.Select(MapToItemDto).ToList();
+        var facets = new SearchFacetsDto(
+            ExtractTermsBuckets(response.Aggregations, "brands"),
+            ExtractTermsBuckets(response.Aggregations, "categories"));
+
+        return TypedResults.Ok(new SearchProductsResponse(
+            pageIndex,
+            pageSize,
+            response.Total,
+            items,
+            facets));
+    }
+
+    private static List<Action<QueryDescriptor<ProductSearchDocument>>> BuildFilters(
+        Guid? brandId,
+        Guid? categoryId,
+        long? minPrice,
+        long? maxPrice,
+        string? gpuVendor)
+    {
         var filters = new List<Action<QueryDescriptor<ProductSearchDocument>>>
         {
             f => f.Term(t => t.Field(p => p.Status).Value("ACTIVE"))
@@ -119,94 +275,55 @@ public static class SearchEndpoints
             filters.Add(f => f.Term(t => t.Field(p => p.GpuVendor!).Value(vendor)));
         }
 
-        var hasQuery = !string.IsNullOrWhiteSpace(q);
-        var normalizedSort = sortBy?.Trim().ToLowerInvariant() ?? (hasQuery ? "relevance" : "name_asc");
+        return filters;
+    }
 
-        var response = await client.SearchAsync<ProductSearchDocument>(s => s
-            .Index(alias)
-            .From(pageIndex * pageSize)
-            .Size(pageSize)
-            .TrackTotalHits(new Elastic.Clients.Elasticsearch.Core.Search.TrackHits(true))
-            .Query(qb => qb.Bool(b =>
-            {
-                b.Filter(filters.ToArray());
-                if (hasQuery)
-                {
-                    b.Must(m => m.MultiMatch(mm => mm
-                        .Query(q!.Trim())
-                        .Fields(new[]
-                        {
-                            "skus^6",
-                            "name.exact^5",
-                            "name^4",
-                            "searchMetadata^3",
-                            "description^1"
-                        })
-                        .Type(TextQueryType.BestFields)
-                        .Fuzziness(new Fuzziness("AUTO"))));
-                }
-            }))
-            .Sort(sort =>
-            {
-                switch (normalizedSort)
-                {
-                    case "name_desc":
-                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Desc));
-                        break;
-                    case "price_asc":
-                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Asc));
-                        break;
-                    case "price_desc":
-                        sort.Field(p => p.MinPrice, fs => fs.Order(SortOrder.Desc));
-                        break;
-                    case "relevance" when hasQuery:
-                        sort.Score(sc => sc.Order(SortOrder.Desc));
-                        break;
-                    default:
-                        sort.Field(p => p.Name.Suffix("keyword"), fs => fs.Order(SortOrder.Asc));
-                        break;
-                }
-            })
-            .Aggregations(aggs => aggs
-                .Add("brands", a => a.Terms(t => t.Field(p => p.BrandName!).Size(30)))
-                .Add("categories", a => a.Terms(t => t.Field(p => p.CategoryName).Size(30)))),
-            cancellationToken);
+    private static List<ProductSearchDocument> FuseWithRrf(
+        IReadOnlyCollection<ProductSearchDocument> bm25Docs,
+        IReadOnlyCollection<ProductSearchDocument> knnDocs)
+    {
+        var scores = new Dictionary<string, double>(StringComparer.Ordinal);
+        var docsById = new Dictionary<string, ProductSearchDocument>(StringComparer.Ordinal);
 
-        if (!response.IsValidResponse)
+        var rank = 1;
+        foreach (var doc in bm25Docs)
         {
-            return TypedResults.Ok(new SearchProductsResponse(
-                pageIndex, pageSize, 0, [], new SearchFacetsDto([], [])));
+            docsById[doc.Id] = doc;
+            scores[doc.Id] = scores.GetValueOrDefault(doc.Id) + (Bm25RrfWeight / (RrfK + rank));
+            rank++;
         }
 
-        var items = response.Documents.Select(doc => new SearchProductItemDto(
-            doc.Id,
-            doc.Name,
-            doc.SeoName,
-            doc.BrandId,
-            doc.BrandName,
-            doc.BrandSeoName,
-            doc.CategoryId,
-            doc.CategoryName,
-            doc.CategorySeoName,
-            doc.MainImageUrl,
-            doc.DefaultVariantId,
-            doc.MinPrice,
-            doc.MaxPrice,
-            doc.WarrantyMonths,
-            doc.GpuVendor,
-            doc.Specifications)).ToList();
+        rank = 1;
+        foreach (var doc in knnDocs)
+        {
+            docsById.TryAdd(doc.Id, doc);
+            scores[doc.Id] = scores.GetValueOrDefault(doc.Id) + (KnnRrfWeight / (RrfK + rank));
+            rank++;
+        }
 
-        var facets = new SearchFacetsDto(
-            ExtractTermsBuckets(response.Aggregations, "brands"),
-            ExtractTermsBuckets(response.Aggregations, "categories"));
-
-        return TypedResults.Ok(new SearchProductsResponse(
-            pageIndex,
-            pageSize,
-            response.Total,
-            items,
-            facets));
+        return scores
+            .OrderByDescending(kv => kv.Value)
+            .Select(kv => docsById[kv.Key])
+            .ToList();
     }
+
+    private static SearchProductItemDto MapToItemDto(ProductSearchDocument doc) => new(
+        doc.Id,
+        doc.Name,
+        doc.SeoName,
+        doc.BrandId,
+        doc.BrandName,
+        doc.BrandSeoName,
+        doc.CategoryId,
+        doc.CategoryName,
+        doc.CategorySeoName,
+        doc.MainImageUrl,
+        doc.DefaultVariantId,
+        doc.MinPrice,
+        doc.MaxPrice,
+        doc.WarrantyMonths,
+        doc.GpuVendor,
+        doc.Specifications);
 
     private static async Task<Ok<List<AutocompleteItemDto>>> Autocomplete(
         ElasticsearchClient client,
