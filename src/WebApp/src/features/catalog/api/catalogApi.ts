@@ -2,6 +2,32 @@ import { apiClient } from '@/lib/axios';
 import type { PaginatedItems } from '@/types/api';
 import type { Banner, Brand, Category, Product, ProductFilterParams, ProductListItem } from '../types';
 
+interface SearchProductItemDto {
+  id: string;
+  name: string;
+  seoName: string;
+  brandId?: string | null;
+  brandName?: string | null;
+  brandSeoName?: string | null;
+  categoryId: string;
+  categoryName: string;
+  categorySeoName: string;
+  mainImageUrl?: string | null;
+  defaultVariantId?: string | null;
+  price: number;
+  maxPrice: number;
+  warrantyMonths: number;
+  gpuVendor?: string | null;
+  specifications?: Record<string, string> | null;
+}
+
+interface SearchProductsResponse {
+  pageIndex: number;
+  pageSize: number;
+  count: number;
+  data: SearchProductItemDto[];
+}
+
 export const catalogApi = {
   getProducts: async (params: ProductFilterParams = {}): Promise<PaginatedItems<ProductListItem>> => {
     const queryParams: Record<string, string | number> = {
@@ -17,6 +43,45 @@ export const catalogApi = {
     if (params.maxPrice !== undefined) queryParams.maxPrice = params.maxPrice;
     if (params.gpuVendor) queryParams.gpuVendor = params.gpuVendor;
 
+    // Primary: query Search.API (Elasticsearch)
+    try {
+      const searchParams: Record<string, string | number> = {
+        ...queryParams,
+      };
+      if (params.name?.trim()) {
+        searchParams.q = params.name.trim();
+        delete searchParams.name;
+      }
+
+      const res = await apiClient.get<SearchProductsResponse>('/search/products', { params: searchParams });
+      return {
+        pageIndex: res.data.pageIndex,
+        pageSize: res.data.pageSize,
+        count: res.data.count,
+        data: res.data.data.map((item) => ({
+          id: item.id,
+          name: item.name,
+          seoName: item.seoName,
+          brand: item.brandId && item.brandName && item.brandSeoName
+            ? { id: item.brandId, name: item.brandName, seoName: item.brandSeoName }
+            : null,
+          category: {
+            id: item.categoryId,
+            name: item.categoryName,
+            seoName: item.categorySeoName,
+          },
+          mainImageUrl: item.mainImageUrl ?? null,
+          defaultVariantId: item.defaultVariantId ?? null,
+          price: item.price,
+          warrantyMonths: item.warrantyMonths,
+          specifications: item.specifications ?? undefined,
+        })),
+      };
+    } catch (searchErr) {
+      console.warn('Search API unavailable, falling back to catalog API:', searchErr);
+    }
+
+    // Fallback: Catalog.API
     try {
       const res = await apiClient.get<PaginatedItems<ProductListItem>>('/catalog/products', { params: queryParams });
       return res.data;
