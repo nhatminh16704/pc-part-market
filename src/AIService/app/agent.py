@@ -261,9 +261,9 @@ def _normalize_specs_for_api(raw_specs: Optional[Dict[str, Any]]) -> Optional[Di
 
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
     """
-    Directly query the Catalog Service backend API for products matching the search query.
+    Query the Search Service (Elasticsearch hybrid search + filters) for matching products.
     """
-    url = f"{settings.catalog_api_base_url.rstrip('/')}/api/v1/catalog/products/search"
+    url = f"{settings.search_api_base_url.rstrip('/')}/api/v1/search/products/query"
     limit = max(1, min(8, query.limit))
 
     keyword = query.keyword.strip() if query.keyword else None
@@ -293,16 +293,35 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
             response = await client.post(url, json=payload)
             if response.status_code == 200:
                 result_json = response.json()
-                raw_data = result_json.get("data", []) if isinstance(result_json, dict) else result_json
-                if isinstance(raw_data, dict):
-                    products = raw_data.get("data", [])
-                    total = raw_data.get("count", len(products))
-                elif isinstance(raw_data, list):
-                    products = raw_data
-                    total = result_json.get("count", len(products)) if isinstance(result_json, dict) else len(products)
-                else:
-                    products = []
-                    total = 0
+                raw_items = result_json.get("data", []) if isinstance(result_json, dict) else []
+                total = result_json.get("count", len(raw_items)) if isinstance(result_json, dict) else len(raw_items)
+
+                products: List[Dict[str, Any]] = []
+                for item in raw_items:
+                    default_variant_id = item.get("defaultVariantId")
+                    skus = item.get("skus") or []
+                    variants = []
+                    if default_variant_id:
+                        variants.append({
+                            "id": default_variant_id,
+                            "sku": skus[0] if skus else "",
+                            "model": None,
+                            "price": item.get("price", 0),
+                            "warrantyMonths": item.get("warrantyMonths", 0),
+                        })
+
+                    products.append({
+                        "id": item.get("id"),
+                        "name": item.get("name"),
+                        "seoName": item.get("seoName"),
+                        "brand": item.get("brandName"),
+                        "category": item.get("categoryName"),
+                        "price": item.get("price", 0),
+                        "imageUrl": item.get("mainImageUrl"),
+                        "specifications": item.get("specifications"),
+                        "specsNormalized": item.get("specsNormalized"),
+                        "variants": variants,
+                    })
 
                 variant_ids = [
                     str(v["id"])

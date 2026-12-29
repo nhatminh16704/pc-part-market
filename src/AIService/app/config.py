@@ -27,8 +27,9 @@ class Settings(BaseSettings):
             return self.openai_model, bool(self.openai_api_key)
         return self.gemini_model, bool(self.gemini_api_key or self.google_api_key)
 
-    # Catalog, Inventory & Ordering API Service URLs
+    # Catalog, Search, Inventory & Ordering API Service URLs
     catalog_api_base_url: str = "http://localhost:5222"
+    search_api_base_url: str = "http://localhost:5256"
     inventory_api_base_url: str = ""
     ordering_api_base_url: str = "http://localhost:5224"
 
