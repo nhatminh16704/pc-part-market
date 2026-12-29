@@ -2,6 +2,7 @@ using Elastic.Clients.Elasticsearch;
 using eShop.Catalog.API.Grpc;
 using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
 using eShop.Search.API.Infrastructure;
+using eShop.Search.API.Services;
 using eShop.ServiceDefaults;
 using Microsoft.Extensions.Options;
 
@@ -48,5 +49,6 @@ public static class Extensions
         });
 
         builder.Services.AddScoped<ElasticIndexManager>();
+        builder.Services.AddHostedService<CatalogCdcConsumerService>();
     }
 }

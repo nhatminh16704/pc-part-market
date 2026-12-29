@@ -116,6 +116,77 @@ public sealed class ElasticIndexManager(
         }
     }
 
+    public async Task PartialUpdateProductAsync(
+        string productId,
+        Dictionary<string, object?> fields,
+        CancellationToken cancellationToken = default)
+    {
+        if (fields.Count == 0)
+        {
+            return;
+        }
+
+        var response = await client.UpdateAsync<ProductSearchDocument, Dictionary<string, object?>>(
+            _aliasName,
+            productId,
+            u => u.Doc(fields).DocAsUpsert(false),
+            cancellationToken);
+
+        if (!response.IsValidResponse && response.Result != Result.NotFound)
+        {
+            logger.LogWarning("Failed to partial-update product '{ProductId}' in '{Alias}': {DebugInfo}",
+                productId, _aliasName, response.DebugInformation);
+        }
+    }
+
+    public async Task UpdateBrandFieldsAsync(
+        string brandId,
+        string brandName,
+        string brandSeoName,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await client.UpdateByQueryAsync<ProductSearchDocument>(u => u
+            .Indices(_aliasName)
+            .Query(q => q.Term(t => t.Field(f => f.BrandId!).Value(brandId)))
+            .Script(s => s
+                .Source("ctx._source.brandName = params.name; ctx._source.brandSeoName = params.seoName;")
+                .Params(p => p
+                    .Add("name", brandName)
+                    .Add("seoName", brandSeoName)))
+            .Conflicts(Conflicts.Proceed),
+            cancellationToken);
+
+        if (!response.IsValidResponse)
+        {
+            logger.LogWarning("Failed to update brand '{BrandId}' across products: {DebugInfo}",
+                brandId, response.DebugInformation);
+        }
+    }
+
+    public async Task UpdateCategoryFieldsAsync(
+        string categoryId,
+        string categoryName,
+        string categorySeoName,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await client.UpdateByQueryAsync<ProductSearchDocument>(u => u
+            .Indices(_aliasName)
+            .Query(q => q.Term(t => t.Field(f => f.CategoryId).Value(categoryId)))
+            .Script(s => s
+                .Source("ctx._source.categoryName = params.name; ctx._source.categorySeoName = params.seoName;")
+                .Params(p => p
+                    .Add("name", categoryName)
+                    .Add("seoName", categorySeoName)))
+            .Conflicts(Conflicts.Proceed),
+            cancellationToken);
+
+        if (!response.IsValidResponse)
+        {
+            logger.LogWarning("Failed to update category '{CategoryId}' across products: {DebugInfo}",
+                categoryId, response.DebugInformation);
+        }
+    }
+
     private async Task CreateProductIndexAsync(string indexName, CancellationToken cancellationToken)
     {
         var response = await client.Indices.CreateAsync<ProductSearchDocument>(indexName, c => c

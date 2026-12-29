@@ -1,0 +1,299 @@
+using System.Text.Json;
+using Confluent.Kafka;
+using eShop.Catalog.API.Grpc;
+using eShop.Search.API.Extensions;
+using eShop.Search.API.Infrastructure;
+using eShop.Search.API.Models;
+using Grpc.Core;
+using Microsoft.Extensions.Options;
+using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
+
+namespace eShop.Search.API.Services;
+
+public sealed class CatalogCdcConsumerService(
+    IServiceScopeFactory scopeFactory,
+    IOptions<KafkaOptions> kafkaOptions,
+    ILogger<CatalogCdcConsumerService> logger) : BackgroundService
+{
+    private const string ProductsTopic = "cdc.catalog.public.products";
+    private const string VariantsTopic = "cdc.catalog.public.product_variants";
+    private const string ImagesTopic = "cdc.catalog.public.product_images";
+    private const string BrandsTopic = "cdc.catalog.public.brands";
+    private const string CategoriesTopic = "cdc.catalog.public.categories";
+
+    private static readonly string[] SubscribedTopics =
+    [
+        ProductsTopic,
+        VariantsTopic,
+        ImagesTopic,
+        BrandsTopic,
+        CategoriesTopic
+    ];
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Yield();
+
+        var options = kafkaOptions.Value;
+        var config = new ConsumerConfig
+        {
+            BootstrapServers = options.BootstrapServers,
+            GroupId = options.GroupId,
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false,
+            AllowAutoCreateTopics = true
+        };
+
+        using var consumer = new ConsumerBuilder<string, string>(config).Build();
+        consumer.Subscribe(SubscribedTopics);
+        logger.LogInformation("Subscribed to CDC topics: {Topics}", string.Join(", ", SubscribedTopics));
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var result = consumer.Consume(TimeSpan.FromSeconds(1));
+                if (result?.Message?.Value is null)
+                {
+                    continue;
+                }
+
+                await ProcessMessageAsync(result.Topic, result.Message.Value, stoppingToken);
+                consumer.Commit(result);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (ConsumeException ex)
+            {
+                logger.LogWarning("Kafka consume error ({Code}): {Reason}", ex.Error.Code, ex.Error.Reason);
+                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error processing CDC message.");
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+            }
+        }
+
+        consumer.Close();
+    }
+
+    private async Task ProcessMessageAsync(string topic, string payload, CancellationToken cancellationToken)
+    {
+        using var doc = JsonDocument.Parse(payload);
+        var root = doc.RootElement;
+        var op = root.TryGetProperty("op", out var opEl) ? opEl.GetString() : null;
+        if (string.IsNullOrEmpty(op))
+        {
+            return;
+        }
+
+        var hasBefore = root.TryGetProperty("before", out var before) && before.ValueKind == JsonValueKind.Object;
+        var hasAfter = root.TryGetProperty("after", out var after) && after.ValueKind == JsonValueKind.Object;
+
+        using var scope = scopeFactory.CreateScope();
+        var indexManager = scope.ServiceProvider.GetRequiredService<ElasticIndexManager>();
+        var catalogClient = scope.ServiceProvider.GetRequiredService<CatalogGrpc.CatalogClient>();
+
+        switch (topic)
+        {
+            case ProductsTopic:
+                await HandleProductChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
+                break;
+
+            case VariantsTopic:
+            case ImagesTopic:
+                await HandleChildChangeAsync(hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
+                break;
+
+            case BrandsTopic:
+                if (op is "u" or "c" or "r" && hasAfter)
+                {
+                    var brandId = GetString(after, "id");
+                    var brandName = GetString(after, "name");
+                    var brandSeo = GetString(after, "seo_name");
+                    if (!string.IsNullOrEmpty(brandId) && brandName is not null && brandSeo is not null)
+                    {
+                        await indexManager.UpdateBrandFieldsAsync(brandId, brandName, brandSeo, cancellationToken);
+                    }
+                }
+                break;
+
+            case CategoriesTopic:
+                if (op is "u" or "c" or "r" && hasAfter)
+                {
+                    var categoryId = GetString(after, "id");
+                    var categoryName = GetString(after, "name");
+                    var categorySeo = GetString(after, "seo_name");
+                    if (!string.IsNullOrEmpty(categoryId) && categoryName is not null && categorySeo is not null)
+                    {
+                        await indexManager.UpdateCategoryFieldsAsync(categoryId, categoryName, categorySeo, cancellationToken);
+                    }
+                }
+                break;
+        }
+    }
+
+    private static async Task HandleProductChangeAsync(
+        string op,
+        JsonElement before,
+        JsonElement after,
+        ElasticIndexManager indexManager,
+        CatalogGrpc.CatalogClient catalogClient,
+        CancellationToken cancellationToken)
+    {
+        if (op == "d")
+        {
+            var deletedId = GetString(before, "id");
+            if (!string.IsNullOrEmpty(deletedId))
+            {
+                await indexManager.DeleteDocumentAsync(deletedId, cancellationToken);
+            }
+            return;
+        }
+
+        if (after.ValueKind != JsonValueKind.Object)
+        {
+            return;
+        }
+
+        var productId = GetString(after, "id");
+        if (string.IsNullOrEmpty(productId))
+        {
+            return;
+        }
+
+        var status = GetString(after, "status");
+        if (string.Equals(status, "DELETED", StringComparison.OrdinalIgnoreCase))
+        {
+            await indexManager.DeleteDocumentAsync(productId, cancellationToken);
+            return;
+        }
+
+        var brandChanged = op == "u" && before.ValueKind == JsonValueKind.Object &&
+            !string.Equals(GetString(before, "brand_id"), GetString(after, "brand_id"), StringComparison.Ordinal);
+        var categoryChanged = op == "u" && before.ValueKind == JsonValueKind.Object &&
+            !string.Equals(GetString(before, "category_id"), GetString(after, "category_id"), StringComparison.Ordinal);
+
+        if (op is "c" or "r" || brandChanged || categoryChanged)
+        {
+            await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, cancellationToken);
+            return;
+        }
+
+        // Direct partial update for 1-to-1 fields on products (no gRPC round-trip)
+        var updates = new Dictionary<string, object?>();
+        if (GetString(after, "name") is { } name) updates["name"] = name;
+        if (GetString(after, "seo_name") is { } seoName) updates["seoName"] = seoName;
+        if (status is not null) updates["status"] = status;
+        if (after.TryGetProperty("description", out var descEl))
+        {
+            updates["description"] = descEl.ValueKind == JsonValueKind.String ? descEl.GetString() : null;
+        }
+        if (after.TryGetProperty("search_metadata", out var metaEl))
+        {
+            updates["searchMetadata"] = metaEl.ValueKind == JsonValueKind.String ? metaEl.GetString() : null;
+        }
+        if (after.TryGetProperty("specifications", out var specsEl))
+        {
+            updates["specifications"] = ParseSpecifications(specsEl);
+        }
+        updates["updatedAt"] = DateTimeOffset.UtcNow;
+
+        await indexManager.PartialUpdateProductAsync(productId, updates, cancellationToken);
+    }
+
+    private static async Task HandleChildChangeAsync(
+        JsonElement before,
+        JsonElement after,
+        ElasticIndexManager indexManager,
+        CatalogGrpc.CatalogClient catalogClient,
+        CancellationToken cancellationToken)
+    {
+        var source = after.ValueKind == JsonValueKind.Object ? after : before;
+        var productId = GetString(source, "product_id");
+        if (string.IsNullOrEmpty(productId))
+        {
+            return;
+        }
+
+        await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, cancellationToken);
+    }
+
+    private static async Task SyncFullProductFromCatalogAsync(
+        string productId,
+        ElasticIndexManager indexManager,
+        CatalogGrpc.CatalogClient catalogClient,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var proto = await catalogClient.GetProductSearchDocumentAsync(
+                new GetProductSearchDocumentRequest { Id = productId },
+                cancellationToken: cancellationToken);
+
+            if (string.Equals(proto.Status, "DELETED", StringComparison.OrdinalIgnoreCase))
+            {
+                await indexManager.DeleteDocumentAsync(productId, cancellationToken);
+                return;
+            }
+
+            await indexManager.UpsertDocumentAsync(ProductSearchDocument.FromGrpc(proto), cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            await indexManager.DeleteDocumentAsync(productId, cancellationToken);
+        }
+    }
+
+    private static string? GetString(JsonElement element, string propertyName)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(propertyName, out var prop))
+        {
+            return null;
+        }
+
+        return prop.ValueKind == JsonValueKind.String ? prop.GetString() : null;
+    }
+
+    private static Dictionary<string, string>? ParseSpecifications(JsonElement specsElement)
+    {
+        if (specsElement.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        var jsonText = specsElement.ValueKind == JsonValueKind.String
+            ? specsElement.GetString()
+            : specsElement.GetRawText();
+
+        if (string.IsNullOrWhiteSpace(jsonText))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var parsed = JsonDocument.Parse(jsonText);
+            if (parsed.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var prop in parsed.RootElement.EnumerateObject())
+            {
+                result[prop.Name] = prop.Value.ValueKind == JsonValueKind.String
+                    ? prop.Value.GetString() ?? string.Empty
+                    : prop.Value.GetRawText();
+            }
+            return result;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}
