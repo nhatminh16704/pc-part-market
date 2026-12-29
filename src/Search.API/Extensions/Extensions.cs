@@ -1,4 +1,7 @@
 using Elastic.Clients.Elasticsearch;
+using eShop.Catalog.API.Grpc;
+using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
+using eShop.Search.API.Infrastructure;
 using eShop.ServiceDefaults;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +33,12 @@ public static class Extensions
         builder.Services.Configure<KafkaOptions>(
             builder.Configuration.GetSection(KafkaOptions.SectionName));
 
+        var catalogGrpcUrl = builder.Configuration["Catalog:GrpcUrl"] ?? "http://localhost:5232";
+        builder.Services.AddGrpcClient<CatalogGrpc.CatalogClient>(client =>
+        {
+            client.Address = new Uri(catalogGrpcUrl);
+        });
+
         builder.Services.AddSingleton<ElasticsearchClient>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ElasticsearchOptions>>().Value;
@@ -37,5 +46,7 @@ public static class Extensions
                 .DefaultIndex(options.ProductAlias);
             return new ElasticsearchClient(settings);
         });
+
+        builder.Services.AddScoped<ElasticIndexManager>();
     }
 }
