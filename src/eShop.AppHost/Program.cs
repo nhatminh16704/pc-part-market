@@ -45,7 +45,7 @@ var kafka = builder.AddContainer("kafka", "apache/kafka", "3.9.0")
     .WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
     .WithLifetime(ContainerLifetime.Persistent);
 
-var debezium = builder.AddContainer("debezium", "quay.io/debezium/connect", "3.0.0.Final")
+var debezium = builder.AddContainer("debezium", "quay.io/debezium/connect", "3.7.0.Final")
     .WithHttpEndpoint(port: 8083, targetPort: 8083, name: "http")
     .WithEnvironment("BOOTSTRAP_SERVERS", "kafka:9092")
     .WithEnvironment("GROUP_ID", "1")
