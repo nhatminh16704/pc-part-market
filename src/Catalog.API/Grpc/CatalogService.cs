@@ -147,16 +147,20 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             throw new RpcException(new Status(StatusCode.InvalidArgument, $"Invalid Product ID: {request.Id}"));
         }
 
-        var doc = await BuildSearchDocumentQuery()
-            .Where(p => p.Id == productId)
-            .FirstOrDefaultAsync(context.CancellationToken);
+        var product = await dbContext.Products
+            .AsNoTracking()
+            .Include(p => p.Brand)
+            .Include(p => p.Category)
+            .Include(p => p.Variants)
+            .Include(p => p.Images)
+            .FirstOrDefaultAsync(p => p.Id == productId, context.CancellationToken);
 
-        if (doc is null)
+        if (product is null)
         {
             throw new RpcException(new Status(StatusCode.NotFound, $"Product with ID {request.Id} not found"));
         }
 
-        return MapToSearchDocumentResponse(doc);
+        return MapToSearchDocumentResponse(product);
     }
 
     public override async Task<ListProductSearchDocumentsResponse> ListProductSearchDocuments(
@@ -166,90 +170,84 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
         var pageSize = request.PageSize is > 0 and <= 500 ? request.PageSize : 100;
         var hasAfterId = Guid.TryParse(request.AfterId, out var afterId);
 
-        var query = BuildSearchDocumentQuery();
+        var query = dbContext.Products
+            .AsNoTracking()
+            .Include(p => p.Brand)
+            .Include(p => p.Category)
+            .Include(p => p.Variants)
+            .Include(p => p.Images)
+            .AsQueryable();
+
         if (hasAfterId)
         {
             query = query.Where(p => p.Id.CompareTo(afterId) > 0);
         }
 
-        var docs = await query
+        var products = await query
             .OrderBy(p => p.Id)
             .Take(pageSize + 1)
             .ToListAsync(context.CancellationToken);
 
-        var hasMore = docs.Count > pageSize;
+        var hasMore = products.Count > pageSize;
         if (hasMore)
         {
-            docs.RemoveAt(docs.Count - 1);
+            products.RemoveAt(products.Count - 1);
         }
 
         var response = new ListProductSearchDocumentsResponse
         {
             HasMore = hasMore,
-            NextAfterId = docs.Count > 0 ? docs[^1].Id.ToString() : string.Empty
+            NextAfterId = products.Count > 0 ? products[^1].Id.ToString() : string.Empty
         };
-        response.Items.AddRange(docs.Select(MapToSearchDocumentResponse));
+        response.Items.AddRange(products.Select(MapToSearchDocumentResponse));
         return response;
     }
 
-    private IQueryable<ProductSearchProjection> BuildSearchDocumentQuery() =>
-        dbContext.Products
-            .AsNoTracking()
-            .Select(p => new ProductSearchProjection(
-                p.Id,
-                p.Name,
-                p.SeoName,
-                p.Status,
-                p.BrandId,
-                p.Brand != null ? p.Brand.Name : null,
-                p.Brand != null ? p.Brand.SeoName : null,
-                p.CategoryId,
-                p.Category.Name,
-                p.Category.SeoName,
-                p.Images.OrderByDescending(i => i.IsMain).Select(i => i.ImageUrl).FirstOrDefault(),
-                p.Variants.Where(v => v.Status != "DELETED").OrderBy(v => v.Price).Select(v => (Guid?)v.Id).FirstOrDefault(),
-                p.Variants.Where(v => v.Status != "DELETED").Select(v => v.Sku).ToList(),
-                p.Variants.Where(v => v.Status != "DELETED").Min(v => (long?)v.Price) ?? 0,
-                p.Variants.Where(v => v.Status != "DELETED").Max(v => (long?)v.Price) ?? 0,
-                p.Variants.Where(v => v.Status != "DELETED").OrderBy(v => v.Price).Select(v => (int?)v.WarrantyMonths).FirstOrDefault() ?? 0,
-                p.Specifications,
-                p.Description,
-                p.SearchMetadata,
-                p.Embedding,
-                p.CreatedAt,
-                p.UpdatedAt));
-
-    private static ProductSearchDocumentResponse MapToSearchDocumentResponse(ProductSearchProjection doc)
+    private static ProductSearchDocumentResponse MapToSearchDocumentResponse(Model.Product product)
     {
+        var activeVariants = product.Variants
+            .Where(v => v.Status != "DELETED")
+            .OrderBy(v => v.Price)
+            .ToList();
+
+        var defaultVariant = activeVariants.FirstOrDefault();
+        var mainImageUrl = product.Images
+            .OrderByDescending(i => i.IsMain)
+            .Select(i => i.ImageUrl)
+            .FirstOrDefault();
+
         var response = new ProductSearchDocumentResponse
         {
-            Id = doc.Id.ToString(),
-            Name = doc.Name,
-            SeoName = doc.SeoName,
-            Status = doc.Status,
-            BrandId = doc.BrandId?.ToString() ?? string.Empty,
-            BrandName = doc.BrandName ?? string.Empty,
-            BrandSeoName = doc.BrandSeoName ?? string.Empty,
-            CategoryId = doc.CategoryId.ToString(),
-            CategoryName = doc.CategoryName,
-            CategorySeoName = doc.CategorySeoName,
-            MainImageUrl = doc.MainImageUrl ?? string.Empty,
-            DefaultVariantId = doc.DefaultVariantId?.ToString() ?? string.Empty,
-            MinPrice = doc.MinPrice,
-            MaxPrice = doc.MaxPrice,
-            WarrantyMonths = doc.WarrantyMonths,
-            GpuVendor = DetectGpuVendor(doc.Name),
-            Specifications = doc.Specifications ?? string.Empty,
-            Description = doc.Description ?? string.Empty,
-            SearchMetadata = doc.SearchMetadata ?? string.Empty,
-            CreatedAt = doc.CreatedAt.ToUniversalTime().ToString("O"),
-            UpdatedAt = (doc.UpdatedAt ?? doc.CreatedAt).ToUniversalTime().ToString("O")
+            Id = product.Id.ToString(),
+            Name = product.Name,
+            SeoName = product.SeoName,
+            Status = product.Status,
+            BrandId = product.BrandId?.ToString() ?? string.Empty,
+            BrandName = product.Brand?.Name ?? string.Empty,
+            BrandSeoName = product.Brand?.SeoName ?? string.Empty,
+            CategoryId = product.CategoryId.ToString(),
+            CategoryName = product.Category?.Name ?? string.Empty,
+            CategorySeoName = product.Category?.SeoName ?? string.Empty,
+            MainImageUrl = mainImageUrl ?? string.Empty,
+            DefaultVariantId = defaultVariant?.Id.ToString() ?? string.Empty,
+            MinPrice = defaultVariant?.Price ?? 0,
+            MaxPrice = activeVariants.Count > 0 ? activeVariants[^1].Price : 0,
+            WarrantyMonths = defaultVariant?.WarrantyMonths ?? 0,
+            GpuVendor = DetectGpuVendor(product.Name),
+            Specifications = product.Specifications ?? string.Empty,
+            Description = product.Description ?? string.Empty,
+            SearchMetadata = product.SearchMetadata ?? string.Empty,
+            CreatedAt = product.CreatedAt.ToUniversalTime().ToString("O"),
+            UpdatedAt = (product.UpdatedAt ?? product.CreatedAt).ToUniversalTime().ToString("O")
         };
 
-        response.Skus.AddRange(doc.Skus.Where(s => !string.IsNullOrWhiteSpace(s)));
-        if (doc.Embedding is not null)
+        response.Skus.AddRange(activeVariants
+            .Select(v => v.Sku)
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        if (product.Embedding is not null)
         {
-            response.Embedding.AddRange(doc.Embedding.ToArray());
+            response.Embedding.AddRange(product.Embedding.ToArray());
         }
 
         return response;
@@ -281,28 +279,4 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
 
         return string.Empty;
     }
-
-    private sealed record ProductSearchProjection(
-        Guid Id,
-        string Name,
-        string SeoName,
-        string Status,
-        Guid? BrandId,
-        string? BrandName,
-        string? BrandSeoName,
-        Guid CategoryId,
-        string CategoryName,
-        string CategorySeoName,
-        string? MainImageUrl,
-        Guid? DefaultVariantId,
-        List<string> Skus,
-        long MinPrice,
-        long MaxPrice,
-        int WarrantyMonths,
-        string? Specifications,
-        string? Description,
-        string? SearchMetadata,
-        Pgvector.Vector? Embedding,
-        DateTime CreatedAt,
-        DateTime? UpdatedAt);
 }
