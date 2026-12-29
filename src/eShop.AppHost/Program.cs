@@ -11,10 +11,53 @@ var rabbitMq = builder.AddRabbitMQ("eventbus")
 var postgres = builder.AddPostgres("postgres")
     .WithImage("paradedb/paradedb")
     .WithImageTag("latest-pg15")
-    .WithArgs("-c", "shared_preload_libraries=pg_search")
+    .WithArgs(
+        "-c", "shared_preload_libraries=pg_search",
+        "-c", "wal_level=logical",
+        "-c", "max_replication_slots=10",
+        "-c", "max_wal_senders=10")
     .WithEndpoint("tcp", e => e.Port = 5433)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume();
+
+var elasticsearch = builder.AddContainer("elasticsearch", "docker.elastic.co/elasticsearch/elasticsearch", "8.17.3")
+    .WithHttpEndpoint(port: 9200, targetPort: 9200, name: "http")
+    .WithEnvironment("discovery.type", "single-node")
+    .WithEnvironment("xpack.security.enabled", "false")
+    .WithEnvironment("ES_JAVA_OPTS", "-Xms512m -Xmx512m")
+    .WithVolume("eshop-elasticsearch-data", "/usr/share/elasticsearch/data")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var kafka = builder.AddContainer("kafka", "apache/kafka", "3.9.0")
+    .WithEndpoint(port: 9094, targetPort: 9094, name: "external")
+    .WithEndpoint(targetPort: 9092, name: "internal")
+    .WithEnvironment("KAFKA_NODE_ID", "1")
+    .WithEnvironment("KAFKA_PROCESS_ROLES", "broker,controller")
+    .WithEnvironment("KAFKA_LISTENERS", "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094")
+    .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", "PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094")
+    .WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT")
+    .WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", "1@localhost:9093")
+    .WithEnvironment("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
+    .WithEnvironment("KAFKA_INTER_BROKER_LISTENER_NAME", "PLAINTEXT")
+    .WithEnvironment("KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR", "1")
+    .WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR", "1")
+    .WithEnvironment("KAFKA_TRANSACTION_STATE_LOG_MIN_ISR", "1")
+    .WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
+    .WithLifetime(ContainerLifetime.Persistent);
+
+var debezium = builder.AddContainer("debezium", "quay.io/debezium/connect", "3.0.0.Final")
+    .WithHttpEndpoint(port: 8083, targetPort: 8083, name: "http")
+    .WithEnvironment("BOOTSTRAP_SERVERS", "kafka:9092")
+    .WithEnvironment("GROUP_ID", "1")
+    .WithEnvironment("CONFIG_STORAGE_TOPIC", "debezium_configs")
+    .WithEnvironment("OFFSET_STORAGE_TOPIC", "debezium_offsets")
+    .WithEnvironment("STATUS_STORAGE_TOPIC", "debezium_statuses")
+    .WithEnvironment("CONFIG_STORAGE_REPLICATION_FACTOR", "1")
+    .WithEnvironment("OFFSET_STORAGE_REPLICATION_FACTOR", "1")
+    .WithEnvironment("STATUS_STORAGE_REPLICATION_FACTOR", "1")
+    .WaitFor(kafka)
+    .WaitFor(postgres)
+    .WithLifetime(ContainerLifetime.Persistent);
 
 var catalogDb = postgres.AddDatabase("catalogdb");
 var identityDb = postgres.AddDatabase("identitydb");
@@ -104,6 +147,16 @@ var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
+var searchApi = builder.AddProject<Projects.Search_API>("search-api")
+    .WithReference(catalogApi).WaitFor(catalogApi)
+    .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
+    .WithEnvironment("Elasticsearch__Url", elasticsearch.GetEndpoint("http"))
+    .WithEnvironment("Kafka__BootstrapServers", "localhost:9094")
+    .WithEnvironment("Identity__Url", identityEndpoint)
+    .WithHttpHealthCheck("/health")
+    .WaitFor(elasticsearch)
+    .WaitFor(kafka);
+
 // AI Service (FastAPI / PydanticAI Chatbot)
 var aiServiceDir = Path.Combine(builder.AppHostDirectory, "../AIService");
 var venvPython = Path.Combine(aiServiceDir, ".venv", OperatingSystem.IsWindows() ? "Scripts/python.exe" : "bin/python");
@@ -129,7 +182,7 @@ catalogApi.WithEnvironment("AI__GrpcUrl", aiService.GetEndpoint("grpc"));
 var gateway = builder.AddYarp("gateway")
     .WithEndpoint("http", e => e.Port = 5220)
     .WithExternalHttpEndpoints()
-    .ConfigureApiGatewayRoutes(catalogApi, inventoryApi, basketApi, orderingApi, identityApi, customerApi, mediaApi, paymentApi);
+    .ConfigureApiGatewayRoutes(catalogApi, inventoryApi, basketApi, orderingApi, identityApi, customerApi, mediaApi, paymentApi, searchApi);
 
 var webApp = builder.AddNpmApp("webapp", "../WebApp", "dev")
     .WithHttpEndpoint(port: 5173, env: "PORT")

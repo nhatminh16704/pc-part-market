@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Media.API\Media.API.csproj" />
     <ProjectReference Include="..\Ordering.API\Ordering.API.csproj" />
     <ProjectReference Include="..\Payment.API\Payment.API.csproj" />
+    <ProjectReference Include="..\Search.API\Search.API.csproj" />
   </ItemGroup>
 
 </Project>
