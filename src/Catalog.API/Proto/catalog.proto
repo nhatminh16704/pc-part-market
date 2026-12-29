@@ -9,6 +9,8 @@ service Catalog {
     rpc GetProductById(GetProductByIdRequest) returns (CatalogProductResponse) {}
     rpc GetVariantsByIds(GetVariantsByIdsRequest) returns (GetVariantsByIdsResponse) {}
     rpc SearchVariantIds(SearchVariantIdsRequest) returns (SearchVariantIdsResponse) {}
+    rpc GetProductSearchDocument(GetProductSearchDocumentRequest) returns (ProductSearchDocumentResponse) {}
+    rpc ListProductSearchDocuments(ListProductSearchDocumentsRequest) returns (ListProductSearchDocumentsResponse) {}
 }
 
 message GetVariantByIdRequest {
@@ -58,5 +60,46 @@ message SearchVariantIdsRequest {
 
 message SearchVariantIdsResponse {
     repeated string ids = 1;
+}
+
+message GetProductSearchDocumentRequest {
+    string id = 1;
+}
+
+message ListProductSearchDocumentsRequest {
+    string after_id = 1;
+    int32 page_size = 2;
+}
+
+message ProductSearchDocumentResponse {
+    string id = 1;
+    string name = 2;
+    string seo_name = 3;
+    string status = 4;
+    string brand_id = 5;
+    string brand_name = 6;
+    string brand_seo_name = 7;
+    string category_id = 8;
+    string category_name = 9;
+    string category_seo_name = 10;
+    string main_image_url = 11;
+    string default_variant_id = 12;
+    repeated string skus = 13;
+    int64 min_price = 14;
+    int64 max_price = 15;
+    int32 warranty_months = 16;
+    string gpu_vendor = 17;
+    string specifications = 18;
+    string description = 19;
+    string search_metadata = 20;
+    repeated float embedding = 21;
+    string created_at = 22;
+    string updated_at = 23;
+}
+
+message ListProductSearchDocumentsResponse {
+    repeated ProductSearchDocumentResponse items = 1;
+    string next_after_id = 2;
+    bool has_more = 3;
 }
 
