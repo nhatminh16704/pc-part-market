@@ -44,6 +44,9 @@ public sealed class ElasticIndexManager(
 
         await CreateProductIndexAsync(newIndexName, cancellationToken);
 
+        // Reuse existing embeddings from the current alias to avoid expensive re-embedding of unchanged products
+        var existingEmbeddings = await LoadExistingEmbeddingsAsync(cancellationToken);
+
         var totalIndexed = 0;
         var afterId = string.Empty;
 
@@ -60,7 +63,19 @@ public sealed class ElasticIndexManager(
             if (page.Items.Count > 0)
             {
                 var docs = page.Items.Select(ProductSearchDocument.FromGrpc).ToList();
-                var docsMissingEmbedding = docs.Where(d => d.Embedding is null).ToList();
+                var docsMissingEmbedding = new List<ProductSearchDocument>();
+                foreach (var doc in docs)
+                {
+                    if (doc.Embedding is null && existingEmbeddings.TryGetValue(doc.Id, out var cachedVector))
+                    {
+                        doc.Embedding = cachedVector;
+                    }
+                    else if (doc.Embedding is null)
+                    {
+                        docsMissingEmbedding.Add(doc);
+                    }
+                }
+
                 if (docsMissingEmbedding.Count > 0)
                 {
                     var vectors = await embeddingService.GetDocumentEmbeddingsAsync(docsMissingEmbedding, cancellationToken);
@@ -290,6 +305,50 @@ public sealed class ElasticIndexManager(
         {
             await client.Indices.DeleteAsync(oldIndex, cancellationToken);
         }
+    }
+
+    private async Task<Dictionary<string, float[]>> LoadExistingEmbeddingsAsync(CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        try
+        {
+            var aliasExists = await client.Indices.ExistsAliasAsync(_aliasName, cancellationToken);
+            if (!aliasExists.Exists)
+            {
+                return result;
+            }
+
+            var page = await client.SearchAsync<ProductSearchDocument>(s => s
+                .Index(_aliasName)
+                .Size(5000)
+                .Source(new Elastic.Clients.Elasticsearch.Core.Search.SourceConfig(
+                    new Elastic.Clients.Elasticsearch.Core.Search.SourceFilter
+                    {
+                        Includes = Fields.FromStrings(["id", "embedding"])
+                    }))
+                .Query(q => q.Exists(e => e.Field(p => p.Embedding!))),
+                cancellationToken);
+
+            if (page.IsValidResponse)
+            {
+                foreach (var doc in page.Documents)
+                {
+                    if (!string.IsNullOrEmpty(doc.Id) && doc.Embedding is { Length: 1024 })
+                    {
+                        result[doc.Id] = doc.Embedding;
+                    }
+                }
+            }
+
+            logger.LogInformation("Loaded {Count} existing embeddings from alias '{Alias}' for reuse during reindex.",
+                result.Count, _aliasName);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not preload existing embeddings from alias '{Alias}'.", _aliasName);
+        }
+
+        return result;
     }
 
     private string BuildVersionedIndexName() =>
