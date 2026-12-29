@@ -1,6 +1,7 @@
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.Aggregations;
 using Elastic.Clients.Elasticsearch.QueryDsl;
+using eShop.BuildingBlocks.Web.Rbac;
 using eShop.Search.API.Extensions;
 using eShop.Search.API.Infrastructure;
 using eShop.Search.API.Models;
@@ -62,6 +63,7 @@ public static class SearchEndpoints
             .WithSummary("Fast product name suggestions");
 
         group.MapPost("/reindex", Reindex)
+            .RequireAuthorization(Permissions.ProductsWrite)
             .WithName("ReindexProducts")
             .WithSummary("Trigger zero-downtime bulk reindex from Catalog.API");
 

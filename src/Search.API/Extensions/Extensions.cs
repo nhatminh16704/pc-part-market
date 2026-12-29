@@ -1,6 +1,7 @@
 using Elastic.Clients.Elasticsearch;
 using eShop.Catalog.API.Grpc;
 using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
+using eShop.BuildingBlocks.Web.Rbac;
 using eShop.Search.API.Infrastructure;
 using eShop.Search.API.Services;
 using eShop.ServiceDefaults;
@@ -27,6 +28,7 @@ public static class Extensions
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         builder.AddDefaultAuthentication();
+        builder.AddRbacAuthorization();
         builder.Services.AddOpenApi();
 
         builder.Services.Configure<ElasticsearchOptions>(
