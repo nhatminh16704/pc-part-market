@@ -96,16 +96,17 @@ public sealed class CatalogCdcConsumerService(
         using var scope = scopeFactory.CreateScope();
         var indexManager = scope.ServiceProvider.GetRequiredService<ElasticIndexManager>();
         var catalogClient = scope.ServiceProvider.GetRequiredService<CatalogGrpc.CatalogClient>();
+        var embeddingService = scope.ServiceProvider.GetRequiredService<SearchQueryEmbeddingService>();
 
         switch (topic)
         {
             case ProductsTopic:
-                await HandleProductChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
+                await HandleProductChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, embeddingService, cancellationToken);
                 break;
 
             case VariantsTopic:
             case ImagesTopic:
-                await HandleChildChangeAsync(hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
+                await HandleChildChangeAsync(hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, embeddingService, cancellationToken);
                 break;
 
             case BrandsTopic:
@@ -142,6 +143,7 @@ public sealed class CatalogCdcConsumerService(
         JsonElement after,
         ElasticIndexManager indexManager,
         CatalogGrpc.CatalogClient catalogClient,
+        SearchQueryEmbeddingService embeddingService,
         CancellationToken cancellationToken)
     {
         if (op == "d")
@@ -179,7 +181,18 @@ public sealed class CatalogCdcConsumerService(
 
         if (op is "c" or "r" || brandChanged || categoryChanged)
         {
-            await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, cancellationToken);
+            await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, embeddingService, cancellationToken);
+            return;
+        }
+
+        var textChanged = before.ValueKind == JsonValueKind.Object && (
+            !string.Equals(GetString(before, "name"), GetString(after, "name"), StringComparison.Ordinal) ||
+            !string.Equals(GetString(before, "description"), GetString(after, "description"), StringComparison.Ordinal) ||
+            !string.Equals(GetRawOrString(before, "specifications"), GetRawOrString(after, "specifications"), StringComparison.Ordinal));
+
+        if (textChanged)
+        {
+            await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, embeddingService, cancellationToken);
             return;
         }
 
@@ -210,6 +223,7 @@ public sealed class CatalogCdcConsumerService(
         JsonElement after,
         ElasticIndexManager indexManager,
         CatalogGrpc.CatalogClient catalogClient,
+        SearchQueryEmbeddingService embeddingService,
         CancellationToken cancellationToken)
     {
         var source = after.ValueKind == JsonValueKind.Object ? after : before;
@@ -219,13 +233,14 @@ public sealed class CatalogCdcConsumerService(
             return;
         }
 
-        await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, cancellationToken);
+        await SyncFullProductFromCatalogAsync(productId, indexManager, catalogClient, embeddingService, cancellationToken);
     }
 
     private static async Task SyncFullProductFromCatalogAsync(
         string productId,
         ElasticIndexManager indexManager,
         CatalogGrpc.CatalogClient catalogClient,
+        SearchQueryEmbeddingService embeddingService,
         CancellationToken cancellationToken)
     {
         try
@@ -240,12 +255,29 @@ public sealed class CatalogCdcConsumerService(
                 return;
             }
 
-            await indexManager.UpsertDocumentAsync(ProductSearchDocument.FromGrpc(proto), cancellationToken);
+            var doc = ProductSearchDocument.FromGrpc(proto);
+            doc.Embedding ??= await embeddingService.GetDocumentEmbeddingAsync(doc, cancellationToken);
+            await indexManager.UpsertDocumentAsync(doc, cancellationToken);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
         {
             await indexManager.DeleteDocumentAsync(productId, cancellationToken);
         }
+    }
+
+    private static string? GetRawOrString(JsonElement element, string propertyName)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(propertyName, out var prop))
+        {
+            return null;
+        }
+
+        return prop.ValueKind switch
+        {
+            JsonValueKind.String => prop.GetString(),
+            JsonValueKind.Null => null,
+            _ => prop.GetRawText()
+        };
     }
 
     private static string? GetString(JsonElement element, string propertyName)
@@ -297,3 +329,4 @@ public sealed class CatalogCdcConsumerService(
         }
     }
 }
+

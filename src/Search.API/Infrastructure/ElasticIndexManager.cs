@@ -6,6 +6,7 @@ using eShop.Catalog.API.Grpc;
 using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
 using eShop.Search.API.Extensions;
 using eShop.Search.API.Models;
+using eShop.Search.API.Services;
 using Microsoft.Extensions.Options;
 
 namespace eShop.Search.API.Infrastructure;
@@ -15,6 +16,7 @@ public sealed record ReindexResult(string IndexName, string AliasName, int Index
 public sealed class ElasticIndexManager(
     ElasticsearchClient client,
     CatalogGrpc.CatalogClient catalogClient,
+    SearchQueryEmbeddingService embeddingService,
     IOptions<ElasticsearchOptions> options,
     ILogger<ElasticIndexManager> logger)
 {
@@ -58,6 +60,16 @@ public sealed class ElasticIndexManager(
             if (page.Items.Count > 0)
             {
                 var docs = page.Items.Select(ProductSearchDocument.FromGrpc).ToList();
+                var docsMissingEmbedding = docs.Where(d => d.Embedding is null).ToList();
+                if (docsMissingEmbedding.Count > 0)
+                {
+                    var vectors = await embeddingService.GetDocumentEmbeddingsAsync(docsMissingEmbedding, cancellationToken);
+                    for (var i = 0; i < docsMissingEmbedding.Count && i < vectors.Count; i++)
+                    {
+                        docsMissingEmbedding[i].Embedding = vectors[i];
+                    }
+                }
+
                 var bulkResponse = await client.BulkAsync(b => b
                     .Index(newIndexName)
                     .IndexMany(docs, (desc, doc) => desc.Id(doc.Id)),
