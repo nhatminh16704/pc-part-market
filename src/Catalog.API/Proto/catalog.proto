@@ -92,7 +92,8 @@ message ProductSearchDocumentResponse {
     string specifications = 18;
     string description = 19;
     string search_metadata = 20;
-    repeated float embedding = 21;
+    reserved 21;
+    reserved "embedding";
     string created_at = 22;
     string updated_at = 23;
 }

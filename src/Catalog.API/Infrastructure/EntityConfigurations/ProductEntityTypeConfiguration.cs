@@ -48,10 +48,6 @@ public class ProductEntityTypeConfiguration : IEntityTypeConfiguration<Product>
             .HasColumnName("search_metadata")
             .HasColumnType("text");
 
-        builder.Property(p => p.Embedding)
-            .HasColumnName("embedding")
-            .HasColumnType("vector(1024)");
-
         builder.Property(p => p.Status)
             .HasColumnName("status")
             .HasMaxLength(15)
@@ -95,10 +91,5 @@ public class ProductEntityTypeConfiguration : IEntityTypeConfiguration<Product>
 
         builder.HasIndex(p => p.CategoryId)
             .HasDatabaseName("idx_products_category_id");
-
-        builder.HasIndex(p => p.Embedding)
-            .HasDatabaseName("idx_products_embedding_hnsw")
-            .HasMethod("hnsw")
-            .HasOperators("vector_cosine_ops");
     }
 }

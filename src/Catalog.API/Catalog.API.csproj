@@ -33,10 +33,9 @@
 
   <ItemGroup>
     <Protobuf Include="Proto\catalog.proto" GrpcServices="Server" />
-    <Protobuf Include="..\AIService\proto\embedding.proto" GrpcServices="Client" />
   </ItemGroup>
 
-  <!-- Vector DB -->
+  <!-- Retained solely for historical EF Core migrations (AddProductEmbedding) -->
   <ItemGroup>
     <PackageReference Include="Pgvector" />
     <PackageReference Include="Pgvector.EntityFrameworkCore" />

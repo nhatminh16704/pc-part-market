@@ -1,7 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using eShop.Catalog.API.Common;
-using eShop.Catalog.API.Services;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -48,7 +47,6 @@ public static class UpdateProductHandler
     public static async Task<Results<Ok<Product>, NotFound, ValidationProblem>> Handle(
         CatalogContext context,
         ICacheInvalidator invalidator,
-        ICatalogAI catalogAI,
         Guid id,
         UpdateProductRequest request,
         CancellationToken cancellationToken)
@@ -84,11 +82,6 @@ public static class UpdateProductHandler
             ? await context.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BrandId.Value, cancellationToken)
             : null;
         existing.SearchMetadata = CreateProductHandler.BuildSearchMetadata(existing.Category?.Name, existing.Brand?.Name);
-        var updatedEmbedding = await catalogAI.GetEmbeddingAsync(existing, cancellationToken);
-        if (updatedEmbedding is not null)
-        {
-            existing.Embedding = updatedEmbedding;
-        }
         existing.Category = null!;
         existing.Brand = null;
 

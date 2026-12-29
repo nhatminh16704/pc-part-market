@@ -1,5 +1,4 @@
 using eShop.Catalog.API.Common;
-using eShop.Catalog.API.Services;
 using eShop.BuildingBlocks.Web.Rbac;
 using FluentValidation;
 using MassTransit;
@@ -21,7 +20,6 @@ public static class Extensions
             builder.Services.AddHybridCache();
 #pragma warning restore EXTEXP0018
             builder.Services.AddSingleton<ICacheInvalidator, RedisCacheInvalidator>();
-            builder.Services.AddScoped<ICatalogAI, CatalogAI>();
             return;
         }
 
@@ -29,7 +27,6 @@ public static class Extensions
         {
             dbContextOptionsBuilder.UseNpgsql(builder =>
             {
-                builder.UseVector();
                 builder.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
             });
             dbContextOptionsBuilder.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
@@ -55,16 +52,6 @@ public static class Extensions
         builder.Services.AddOptions<CatalogOptions>()
             .BindConfiguration(nameof(CatalogOptions));
 
-        var aiGrpcUrl = builder.Configuration["AI:GrpcUrl"] ?? "http://localhost:5250";
-#pragma warning disable EXTEXP0001
-        builder.Services.AddGrpcClient<eShop.AIService.Grpc.EmbeddingService.EmbeddingServiceClient>(client =>
-        {
-            client.Address = new Uri(aiGrpcUrl);
-        })
-        .RemoveAllResilienceHandlers();
-#pragma warning restore EXTEXP0001
-
-        builder.Services.AddScoped<ICatalogAI, CatalogAI>();
         builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
         builder.AddRedisDistributedCache("redis");

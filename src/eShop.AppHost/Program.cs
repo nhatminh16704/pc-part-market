@@ -181,7 +181,6 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
     .WithEnvironment("REDIS_URL", redis.Resource.ConnectionStringExpression)
     .WithEnvironment("GRPC_PORT", "5250");
 
-catalogApi.WithEnvironment("AI__GrpcUrl", aiService.GetEndpoint("grpc"));
 searchApi.WithEnvironment("AI__GrpcUrl", aiService.GetEndpoint("grpc"));
 
 // API Gateway (YARP Reverse Proxy)

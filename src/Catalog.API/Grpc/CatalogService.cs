@@ -245,11 +245,6 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
             .Select(v => v.Sku)
             .Where(s => !string.IsNullOrWhiteSpace(s)));
 
-        if (product.Embedding is not null)
-        {
-            response.Embedding.AddRange(product.Embedding.ToArray());
-        }
-
         return response;
     }
 

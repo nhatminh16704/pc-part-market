@@ -122,9 +122,9 @@ public sealed class ProductSearchDocument
             Specifications = specs,
             Description = string.IsNullOrWhiteSpace(proto.Description) ? null : proto.Description,
             SearchMetadata = string.IsNullOrWhiteSpace(proto.SearchMetadata) ? null : proto.SearchMetadata,
-            Embedding = proto.Embedding.Count == 1024 ? [.. proto.Embedding] : null,
             CreatedAt = DateTimeOffset.TryParse(proto.CreatedAt, out var created) ? created : DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.TryParse(proto.UpdatedAt, out var updated) ? updated : DateTimeOffset.UtcNow
         };
     }
 }
+
