@@ -120,11 +120,7 @@ public static class SearchEndpoints
                 .TrackTotalHits(new Elastic.Clients.Elasticsearch.Core.Search.TrackHits(true))
                 .Query(qb => qb.Bool(b => b
                     .Filter(filters.ToArray())
-                    .Must(m => m.MultiMatch(mm => mm
-                        .Query(trimmedQuery)
-                        .Fields(Bm25Fields)
-                        .Type(TextQueryType.BestFields)
-                        .Fuzziness(new Fuzziness("AUTO"))))))
+                    .Must(BuildBm25Query(trimmedQuery))))
                 .Aggregations(aggs => aggs
                     .Add("brands", a => a.Terms(t => t.Field(p => p.BrandName!).Size(30)))
                     .Add("categories", a => a.Terms(t => t.Field(p => p.CategoryName).Size(30)))),
@@ -188,11 +184,7 @@ public static class SearchEndpoints
                 b.Filter(filters.ToArray());
                 if (hasQuery)
                 {
-                    b.Must(m => m.MultiMatch(mm => mm
-                        .Query(trimmedQuery)
-                        .Fields(Bm25Fields)
-                        .Type(TextQueryType.BestFields)
-                        .Fuzziness(new Fuzziness("AUTO"))));
+                    b.Must(BuildBm25Query(trimmedQuery));
                 }
             }))
             .Sort(sort =>
@@ -235,6 +227,44 @@ public static class SearchEndpoints
             response.Total,
             items,
             facets));
+    }
+
+    private static Action<QueryDescriptor<ProductSearchDocument>> BuildBm25Query(string trimmedQuery)
+    {
+        var hasModelDigits = trimmedQuery.Any(char.IsDigit);
+
+        return m => m.Bool(b =>
+        {
+            if (hasModelDigits)
+            {
+                // Strict AND matching with no fuzziness so model numbers (e.g. 4060 vs 5060) never cross-match
+                b.Must(strict => strict.MultiMatch(mm => mm
+                    .Query(trimmedQuery)
+                    .Fields(Bm25Fields)
+                    .Type(TextQueryType.CrossFields)
+                    .Operator(Operator.And)));
+            }
+            else
+            {
+                // Text queries allow exact AND match (high boost) or fuzzy fallback for typos (e.g. logtech -> logitech)
+                b.Should(
+                    exact => exact.MultiMatch(mm => mm
+                        .Query(trimmedQuery)
+                        .Fields(Bm25Fields)
+                        .Type(TextQueryType.CrossFields)
+                        .Operator(Operator.And)
+                        .Boost(3.0f)),
+                    fuzzy => fuzzy.MultiMatch(mm => mm
+                        .Query(trimmedQuery)
+                        .Fields(Bm25Fields)
+                        .Type(TextQueryType.BestFields)
+                        .Operator(Operator.And)
+                        .Fuzziness(new Fuzziness("AUTO"))
+                        .PrefixLength(1)
+                        .Boost(0.5f)));
+                b.MinimumShouldMatch(1);
+            }
+        });
     }
 
     private static List<Action<QueryDescriptor<ProductSearchDocument>>> BuildFilters(
@@ -347,7 +377,8 @@ public static class SearchEndpoints
                 .Filter(f => f.Term(t => t.Field(p => p.Status).Value("ACTIVE")))
                 .Must(m => m.Match(mt => mt
                     .Field(p => p.Name.Suffix("autocomplete"))
-                    .Query(q.Trim()))))),
+                    .Query(q.Trim())
+                    .Operator(Operator.And))))),
             cancellationToken);
 
         if (!response.IsValidResponse)
