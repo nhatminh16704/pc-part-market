@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
-using eShop.Catalog.API.Services;
 
 namespace eShop.Catalog.API.Features.Products;
 
@@ -10,15 +9,13 @@ public static class SearchProductsHandler
     public static async Task<Ok<PaginatedItems<ProductSearchItemDto>>> Handle(
         CatalogContext context,
         HybridCache cache,
-        ICatalogAI catalogAI,
         ProductSearchRequest req,
         CancellationToken cancellationToken)
     {
         var pageSize = req.PageSize <= 0 ? 10 : req.PageSize;
         var pageIndex = req.PageIndex < 0 ? 0 : req.PageIndex;
 
-        var hasExplicitSort = !string.IsNullOrWhiteSpace(req.SortBy);
-        var normalizedSort = req.SortBy?.Trim().ToLowerInvariant() ?? (string.IsNullOrWhiteSpace(req.Keyword) ? "name_asc" : "relevance");
+        var normalizedSort = req.SortBy?.Trim().ToLowerInvariant() ?? "name_asc";
         var specsKey = req.Specs != null && req.Specs.Count > 0
             ? string.Join(";", req.Specs.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}"))
             : "none";
@@ -129,68 +126,32 @@ public static class SearchProductsHandler
                     }
                 }
 
-                long totalItems;
-                List<Product> products;
-
                 if (!string.IsNullOrWhiteSpace(req.Keyword))
                 {
-                    var rankedIds = await ProductHybridSearch.SearchIdsAsync(context, catalogAI, query, req.Keyword, cancel);
-                    totalItems = rankedIds.Count;
-                    if (totalItems == 0)
-                    {
-                        return new PaginatedItems<ProductSearchItemDto>(pageIndex, pageSize, 0, []);
-                    }
-
-                    if (hasExplicitSort && normalizedSort != "relevance")
-                    {
-                        var matchedQuery = query.Where(p => rankedIds.Contains(p.Id));
-                        var orderedMatched = normalizedSort switch
-                        {
-                            "name_desc" => matchedQuery.OrderByDescending(p => p.Name),
-                            "price_asc" => matchedQuery
-                                .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
-                                .ThenBy(p => p.Name),
-                            "price_desc" => matchedQuery
-                                .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
-                                .ThenBy(p => p.Name),
-                            _ => matchedQuery.OrderBy(p => p.Name)
-                        };
-
-                        products = await orderedMatched
-                            .Skip(pageSize * pageIndex)
-                            .Take(pageSize)
-                            .ToListAsync(cancel);
-                    }
-                    else
-                    {
-                        var pageIds = rankedIds.Skip(pageSize * pageIndex).Take(pageSize).ToList();
-                        var rawProducts = await query
-                            .Where(p => pageIds.Contains(p.Id))
-                            .ToListAsync(cancel);
-                        var rankMap = pageIds.Select((id, idx) => (id, idx)).ToDictionary(x => x.id, x => x.idx);
-                        products = rawProducts.OrderBy(p => rankMap.GetValueOrDefault(p.Id, int.MaxValue)).ToList();
-                    }
+                    var pattern = $"%{req.Keyword.Trim()}%";
+                    query = query.Where(p =>
+                        EF.Functions.ILike(p.Name, pattern) ||
+                        (p.SearchMetadata != null && EF.Functions.ILike(p.SearchMetadata, pattern)) ||
+                        p.Variants.Any(v => v.Status != EntityStatus.Deleted && EF.Functions.ILike(v.Sku, pattern)));
                 }
-                else
+
+                var totalItems = await query.LongCountAsync(cancel);
+                var orderedQuery = normalizedSort switch
                 {
-                    totalItems = await query.LongCountAsync(cancel);
-                    var orderedQuery = normalizedSort switch
-                    {
-                        "name_desc" => query.OrderByDescending(p => p.Name),
-                        "price_asc" => query
-                            .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
-                            .ThenBy(p => p.Name),
-                        "price_desc" => query
-                            .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
-                            .ThenBy(p => p.Name),
-                        _ => query.OrderBy(p => p.Name)
-                    };
+                    "name_desc" => query.OrderByDescending(p => p.Name),
+                    "price_asc" => query
+                        .OrderBy(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    "price_desc" => query
+                        .OrderByDescending(p => p.Variants.Where(v => v.Status != EntityStatus.Deleted).Min(v => (long?)v.Price) ?? 0)
+                        .ThenBy(p => p.Name),
+                    _ => query.OrderBy(p => p.Name)
+                };
 
-                    products = await orderedQuery
-                        .Skip(pageSize * pageIndex)
-                        .Take(pageSize)
-                        .ToListAsync(cancel);
-                }
+                var products = await orderedQuery
+                    .Skip(pageSize * pageIndex)
+                    .Take(pageSize)
+                    .ToListAsync(cancel);
 
                 var items = products.Select(p =>
                 {

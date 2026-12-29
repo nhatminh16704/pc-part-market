@@ -72,7 +72,7 @@ public static class CreateProductHandler
         {
             product.Brand = await context.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.BrandId.Value, cancellationToken);
         }
-        product.SearchMetadata = ProductHybridSearch.BuildSearchMetadata(product.Category?.Name, product.Brand?.Name);
+        product.SearchMetadata = BuildSearchMetadata(product.Category?.Name, product.Brand?.Name);
         product.Embedding = await catalogAI.GetEmbeddingAsync(product, cancellationToken);
         product.Category = null!;
         product.Brand = null;
@@ -84,5 +84,20 @@ public static class CreateProductHandler
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
 
         return TypedResults.Created($"/api/catalog/products/{product.Id}", product);
+    }
+
+    internal static string BuildSearchMetadata(string? categoryName, string? brandName)
+    {
+        var parts = new List<string>(2);
+        if (!string.IsNullOrWhiteSpace(categoryName))
+        {
+            parts.Add(categoryName.Trim());
+        }
+        if (!string.IsNullOrWhiteSpace(brandName) &&
+            !string.Equals(brandName.Trim(), "Khác", StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add(brandName.Trim());
+        }
+        return string.Join(' ', parts);
     }
 }
