@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { ChevronDown, ChevronRight, Cpu, LayoutGrid, LogOut, Search, ShoppingCart, User } from 'lucide-react';
 import { useCart } from '@/features/cart/hooks/useCart';
 import { useCategories } from '@/features/catalog/hooks/useCatalog';
+import { catalogApi, type AutocompleteItem } from '@/features/catalog/api/catalogApi';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { formatVND } from '@/utils/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -26,6 +28,8 @@ export const Navbar: React.FC = () => {
 
   const [localSearch, setLocalSearch] = useState(urlQuery);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<AutocompleteItem[]>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const catMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,12 +38,35 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     setCatMenuOpen(false);
+    setSuggestionsOpen(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const trimmed = localSearch.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const items = await catalogApi.getAutocomplete(trimmed, 6);
+      if (!cancelled) {
+        setSuggestions(items);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [localSearch]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
         setCatMenuOpen(false);
+        setSuggestionsOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -48,6 +75,7 @@ export const Navbar: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSuggestionsOpen(false);
     const trimmed = localSearch.trim();
     const basePath = activeCategory ? `/category/${activeCategory.seoName}` : '/products';
     if (trimmed) {
@@ -174,7 +202,11 @@ export const Navbar: React.FC = () => {
             <input
               type="text"
               value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              onFocus={() => setSuggestionsOpen(true)}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                setSuggestionsOpen(true);
+              }}
               placeholder="Tìm kiếm sản phẩm ..."
               className="flex-1 min-w-0 h-full pl-3.5 pr-12 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
@@ -185,6 +217,43 @@ export const Navbar: React.FC = () => {
             >
               <Search className="w-4 h-4" />
             </button>
+
+            {suggestionsOpen && localSearch.trim().length >= 2 && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl py-1.5 z-50 overflow-hidden">
+                <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                  {suggestions.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={`/products/${item.seoName || item.id}`}
+                      onClick={() => setSuggestionsOpen(false)}
+                      className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50 transition-colors"
+                    >
+                      {item.mainImageUrl ? (
+                        <img
+                          src={item.mainImageUrl}
+                          alt={item.name}
+                          className="w-10 h-10 object-contain rounded-lg border border-slate-100 bg-white shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg border border-slate-100 bg-slate-50 shrink-0" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-slate-800 truncate">{item.name}</div>
+                        <div className="text-xs font-bold text-[#ff5636]">
+                          {item.price > 0 ? formatVND(item.price) : 'Liên hệ báo giá'}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+                <button
+                  type="submit"
+                  className="w-full px-4 py-2 text-xs font-semibold text-slate-600 hover:text-[#ff5636] hover:bg-slate-50 border-t border-slate-100 text-center cursor-pointer transition-colors"
+                >
+                  Xem tất cả kết quả cho &ldquo;{localSearch.trim()}&rdquo;
+                </button>
+              </div>
+            )}
           </div>
         </form>
 

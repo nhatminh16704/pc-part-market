@@ -28,6 +28,14 @@ interface SearchProductsResponse {
   data: SearchProductItemDto[];
 }
 
+export interface AutocompleteItem {
+  id: string;
+  name: string;
+  seoName: string;
+  mainImageUrl?: string | null;
+  price: number;
+}
+
 export const catalogApi = {
   getProducts: async (params: ProductFilterParams = {}): Promise<PaginatedItems<ProductListItem>> => {
     const queryParams: Record<string, string | number> = {
@@ -88,6 +96,19 @@ export const catalogApi = {
     } catch (err) {
       console.warn('API error fetching products, using mock fallback:', err);
       return getFallbackProducts();
+    }
+  },
+
+  getAutocomplete: async (q: string, limit = 6): Promise<AutocompleteItem[]> => {
+    const trimmed = q.trim();
+    if (trimmed.length < 2) return [];
+    try {
+      const res = await apiClient.get<AutocompleteItem[]>('/search/autocomplete', {
+        params: { q: trimmed, limit },
+      });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch {
+      return [];
     }
   },
 
