@@ -44,8 +44,8 @@ public sealed class ElasticIndexManager(
 
         await CreateProductIndexAsync(newIndexName, cancellationToken);
 
-        // Reuse existing embeddings from the current alias to avoid expensive re-embedding of unchanged products
-        var existingEmbeddings = await LoadExistingEmbeddingsAsync(cancellationToken);
+        // Reuse existing embeddings and inStock flags from the current alias during reindex
+        var (existingEmbeddings, existingInStock) = await LoadExistingIndexStateAsync(cancellationToken);
 
         var totalIndexed = 0;
         var afterId = string.Empty;
@@ -66,6 +66,11 @@ public sealed class ElasticIndexManager(
                 var docsMissingEmbedding = new List<ProductSearchDocument>();
                 foreach (var doc in docs)
                 {
+                    if (existingInStock.TryGetValue(doc.Id, out var inStock))
+                    {
+                        doc.InStock = inStock;
+                    }
+
                     if (doc.Embedding is null && existingEmbeddings.TryGetValue(doc.Id, out var cachedVector))
                     {
                         doc.Embedding = cachedVector;
@@ -308,15 +313,17 @@ public sealed class ElasticIndexManager(
         }
     }
 
-    private async Task<Dictionary<string, float[]>> LoadExistingEmbeddingsAsync(CancellationToken cancellationToken)
+    private async Task<(Dictionary<string, float[]> Embeddings, Dictionary<string, bool> InStock)> LoadExistingIndexStateAsync(
+        CancellationToken cancellationToken)
     {
-        var result = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        var embeddings = new Dictionary<string, float[]>(StringComparer.Ordinal);
+        var inStockFlags = new Dictionary<string, bool>(StringComparer.Ordinal);
         try
         {
             var aliasExists = await client.Indices.ExistsAliasAsync(_aliasName, cancellationToken);
             if (!aliasExists.Exists)
             {
-                return result;
+                return (embeddings, inStockFlags);
             }
 
             var page = await client.SearchAsync<ProductSearchDocument>(s => s
@@ -325,31 +332,38 @@ public sealed class ElasticIndexManager(
                 .Source(new Elastic.Clients.Elasticsearch.Core.Search.SourceConfig(
                     new Elastic.Clients.Elasticsearch.Core.Search.SourceFilter
                     {
-                        Includes = Fields.FromStrings(["id", "embedding"])
+                        Includes = Fields.FromStrings(["id", "embedding", "inStock"])
                     }))
-                .Query(q => q.Exists(e => e.Field(p => p.Embedding!))),
+                .Query(q => q.MatchAll(_ => { })),
                 cancellationToken);
 
             if (page.IsValidResponse)
             {
                 foreach (var doc in page.Documents)
                 {
-                    if (!string.IsNullOrEmpty(doc.Id) && doc.Embedding is { Length: 1024 })
+                    if (string.IsNullOrEmpty(doc.Id))
                     {
-                        result[doc.Id] = doc.Embedding;
+                        continue;
+                    }
+
+                    inStockFlags[doc.Id] = doc.InStock;
+                    if (doc.Embedding is { Length: 1024 })
+                    {
+                        embeddings[doc.Id] = doc.Embedding;
                     }
                 }
             }
 
-            logger.LogInformation("Loaded {Count} existing embeddings from alias '{Alias}' for reuse during reindex.",
-                result.Count, _aliasName);
+            logger.LogInformation(
+                "Loaded {EmbeddingCount} embeddings and {StockCount} inStock flags from alias '{Alias}' for reuse during reindex.",
+                embeddings.Count, inStockFlags.Count, _aliasName);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Could not preload existing embeddings from alias '{Alias}'.", _aliasName);
+            logger.LogWarning(ex, "Could not preload existing index state from alias '{Alias}'.", _aliasName);
         }
 
-        return result;
+        return (embeddings, inStockFlags);
     }
 
     private string BuildVersionedIndexName() =>
