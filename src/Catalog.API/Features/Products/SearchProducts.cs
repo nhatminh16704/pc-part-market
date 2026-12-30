@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Caching.Hybrid;
 using eShop.Catalog.API.Common;
@@ -104,21 +105,21 @@ public static class SearchProductsHandler
                         }
                         else if (int.TryParse(specVal, out var intVal))
                         {
-                            var jsonNum = $"{{\"{specKey}\":{intVal}}}";
+                            var jsonNum = JsonSerializer.Serialize(new Dictionary<string, int> { [specKey] = intVal });
                             query = query.Where(p =>
                                 (p.SpecsNormalized != null && EF.Functions.JsonContains(p.SpecsNormalized, jsonNum)) ||
                                 (p.SpecsNormalized == null && EF.Functions.ILike(p.Name, $"%{specVal}%")));
                         }
                         else if (bool.TryParse(specVal, out var boolVal))
                         {
-                            var jsonBool = $"{{\"{specKey}\":{(boolVal ? "true" : "false")}}}";
+                            var jsonBool = JsonSerializer.Serialize(new Dictionary<string, bool> { [specKey] = boolVal });
                             query = query.Where(p =>
                                 (p.SpecsNormalized != null && EF.Functions.JsonContains(p.SpecsNormalized, jsonBool)) ||
                                 (p.SpecsNormalized == null && EF.Functions.ILike(p.Name, $"%{specVal}%")));
                         }
                         else
                         {
-                            var jsonStr = $"{{\"{specKey}\":\"{specVal}\"}}";
+                            var jsonStr = JsonSerializer.Serialize(new Dictionary<string, string> { [specKey] = specVal });
                             query = query.Where(p =>
                                 (p.SpecsNormalized != null && EF.Functions.JsonContains(p.SpecsNormalized, jsonStr)) ||
                                 (p.SpecsNormalized == null && (EF.Functions.ILike(p.Name, $"%{specVal}%") || (p.Description != null && EF.Functions.ILike(p.Description, $"%{specVal}%")))));
