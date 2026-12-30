@@ -52,14 +52,14 @@ internal static class Extensions
         return builder.WithConfiguration(yarp =>
         {
             var catalogCluster = yarp.AddCluster(catalogApi.GetEndpoint("http"));
-            var inventoryCluster = yarp.AddCluster(inventoryApi);
+            var inventoryCluster = yarp.AddCluster(inventoryApi.GetEndpoint("http"));
             var basketCluster = yarp.AddCluster(basketApi);
-            var orderingCluster = yarp.AddCluster(orderingApi);
+            var orderingCluster = yarp.AddCluster(orderingApi.GetEndpoint("http"));
             var identityCluster = yarp.AddCluster(identityApi);
             var customerCluster = yarp.AddCluster(customerApi);
             var mediaCluster = yarp.AddCluster(mediaApi);
             var paymentCluster = yarp.AddCluster(paymentApi);
-            var searchCluster = yarp.AddCluster(searchApi);
+            var searchCluster = yarp.AddCluster(searchApi.GetEndpoint("http"));
 
             // Admin API routes
             yarp.AddRoute("/api/v1/admin/rbac/{*any}", identityCluster);
