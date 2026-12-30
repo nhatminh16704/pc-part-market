@@ -46,6 +46,52 @@ public class OrdersWebApiTest
     }
 
     [TestMethod]
+    public async Task Cancel_customer_order_unauthorized()
+    {
+        _identityServiceMock.GetUserIdentity().Returns(string.Empty);
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.CancelCustomerOrderAsync(Guid.NewGuid(), new CancelOrderCommand(1), orderServices);
+
+        Assert.IsInstanceOfType<UnauthorizedHttpResult>(result.Result);
+        await _mediatorMock.DidNotReceive().Send(Arg.Any<IdentifiedCommand<CancelOrderCommand, bool>>(), default);
+    }
+
+    [TestMethod]
+    public async Task Cancel_customer_order_not_owner_returns_not_found()
+    {
+        var customerId = Guid.NewGuid();
+        _identityServiceMock.GetUserIdentity().Returns(customerId.ToString());
+#pragma warning disable NS5003
+        _orderQueriesMock.GetOrderAsync(1, customerId).Throws(new KeyNotFoundException());
+#pragma warning restore NS5003
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.CancelCustomerOrderAsync(Guid.NewGuid(), new CancelOrderCommand(1), orderServices);
+
+        Assert.IsInstanceOfType<NotFound>(result.Result);
+        await _mediatorMock.DidNotReceive().Send(Arg.Any<IdentifiedCommand<CancelOrderCommand, bool>>(), default);
+    }
+
+    [TestMethod]
+    public async Task Cancel_customer_order_owner_success()
+    {
+        var customerId = Guid.NewGuid();
+        _identityServiceMock.GetUserIdentity().Returns(customerId.ToString());
+        _orderQueriesMock.GetOrderAsync(1, customerId).Returns(Task.FromResult(new Order()));
+        _mediatorMock.Send(
+                Arg.Is<IdentifiedCommand<CancelOrderCommand, bool>>(c =>
+                    c.Command.OrderNumber == 1 && c.Command.ExpectedCustomerId == customerId),
+                default)
+            .Returns(Task.FromResult(true));
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.CancelCustomerOrderAsync(Guid.NewGuid(), new CancelOrderCommand(1), orderServices);
+
+        Assert.IsInstanceOfType<Ok>(result.Result);
+    }
+
+    [TestMethod]
     public async Task Ship_order_with_requestId_success()
     {
         _mediatorMock.Send(Arg.Any<IdentifiedCommand<ShipOrderCommand, bool>>(), default)

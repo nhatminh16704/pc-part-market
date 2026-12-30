@@ -10,8 +10,7 @@ public static class OrdersApi
     {
         var api = app.MapGroup("api/v1/orders").HasApiVersion(1.0);
 
-        api.MapPut("/cancel", CancelOrderAsync);
-        api.MapPut("/ship", ShipOrderAsync);
+        api.MapPut("/cancel", CancelCustomerOrderAsync);
         api.MapGet("{orderId:int}", GetOrderAsync);
         api.MapGet("by-number/{orderNumber}", GetOrderByNumberAsync);
         api.MapGet("/", GetOrdersByUserAsync);
@@ -28,6 +27,51 @@ public static class OrdersApi
         adminApi.MapPut("/cancel", CancelOrderAsync).RequireAuthorization(Permissions.OrdersManage);
 
         return api;
+    }
+
+    public static async Task<Results<Ok, BadRequest<string>, UnauthorizedHttpResult, NotFound, ProblemHttpResult>> CancelCustomerOrderAsync(
+        [FromHeader(Name = "x-requestid")] Guid requestId,
+        CancelOrderCommand command,
+        [AsParameters] OrderServices services)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return TypedResults.BadRequest("Empty GUID is not valid for request ID");
+        }
+
+        var userId = services.IdentityService.GetUserIdentity();
+        if (!Guid.TryParse(userId, out var customerId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        try
+        {
+            await services.Queries.GetOrderAsync(command.OrderNumber, customerId);
+        }
+        catch (KeyNotFoundException)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var scopedCommand = command with { ExpectedCustomerId = customerId };
+        var requestCancelOrder = new IdentifiedCommand<CancelOrderCommand, bool>(scopedCommand, requestId);
+
+        services.Logger.LogInformation(
+            "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
+            requestCancelOrder.GetGenericTypeName(),
+            nameof(requestCancelOrder.Command.OrderNumber),
+            requestCancelOrder.Command.OrderNumber,
+            requestCancelOrder);
+
+        var commandResult = await services.Mediator.Send(requestCancelOrder);
+
+        if (!commandResult)
+        {
+            return TypedResults.Problem(detail: "Cancel order failed to process.", statusCode: 500);
+        }
+
+        return TypedResults.Ok();
     }
 
     public static async Task<Results<Ok, BadRequest<string>, ProblemHttpResult>> CancelOrderAsync(

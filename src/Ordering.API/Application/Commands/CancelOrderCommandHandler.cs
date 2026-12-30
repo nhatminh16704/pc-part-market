@@ -24,6 +24,11 @@ public class CancelOrderCommandHandler : IRequestHandler<CancelOrderCommand, boo
             return false;
         }
 
+        if (command.ExpectedCustomerId.HasValue && orderToUpdate.CustomerId != command.ExpectedCustomerId.Value)
+        {
+            return false;
+        }
+
         orderToUpdate.SetCancelledStatus();
         return await _orderRepository.SaveChangesAsync(cancellationToken) > 0;
     }

@@ -1,4 +1,8 @@
-﻿namespace eShop.Ordering.API.Application.Commands;
+﻿using System.Text.Json.Serialization;
 
-public record CancelOrderCommand(int OrderNumber) : IRequest<bool>;
+namespace eShop.Ordering.API.Application.Commands;
+
+public record CancelOrderCommand(
+    int OrderNumber,
+    [property: JsonIgnore] Guid? ExpectedCustomerId = null) : IRequest<bool>;
 
