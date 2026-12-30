@@ -2,6 +2,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddApplicationServices();
+builder.Services.AddGrpc();
 builder.Services.AddProblemDetails();
 
 var withApiVersioning = builder.Services.AddApiVersioning(options =>
@@ -29,4 +30,5 @@ checkoutSessions.MapCheckoutSessionsApiV1()
                 .RequireAuthorization();
 
 app.UseDefaultOpenApi();
+app.MapGrpcService<eShop.Ordering.API.Grpc.OrderingGrpcService>();
 app.Run();

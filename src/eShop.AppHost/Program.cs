@@ -131,6 +131,7 @@ var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
 var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
+    .WithHttpEndpoint(port: 5258, targetPort: 5258, name: "grpc", isProxied: false)
     .WithReference(redis)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(orderDb).WaitFor(orderDb)
@@ -140,6 +141,12 @@ var orderingApi = builder.AddProject<Projects.Ordering_API>("ordering-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint)
     .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
+
+orderingApi
+    .WithEnvironment("Kestrel__Endpoints__http__Url",
+        ReferenceExpression.Create($"http://localhost:{orderingApi.GetEndpoint("http").Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5258")
+    .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
     .WithReference(rabbitMq).WaitFor(rabbitMq)
