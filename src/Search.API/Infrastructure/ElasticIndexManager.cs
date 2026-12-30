@@ -21,20 +21,53 @@ public sealed class ElasticIndexManager(
     ILogger<ElasticIndexManager> logger)
 {
     private const int ReindexBatchSize = 200;
+    private const int CurrentSchemaVersion = 2;
     private readonly string _aliasName = options.Value.ProductAlias;
 
     public async Task EnsureAliasAndIndexAsync(CancellationToken cancellationToken = default)
     {
         var aliasExists = await client.Indices.ExistsAliasAsync(_aliasName, cancellationToken);
-        if (aliasExists.Exists)
+        if (!aliasExists.Exists)
         {
+            logger.LogInformation("Alias '{Alias}' not found. Creating and running initial reindex (schema v{Version}).",
+                _aliasName, CurrentSchemaVersion);
+            await ReindexAllAsync(cancellationToken);
             return;
         }
 
-        var indexName = BuildVersionedIndexName();
-        logger.LogInformation("Alias '{Alias}' not found. Creating initial index '{Index}'.", _aliasName, indexName);
-        await CreateProductIndexAsync(indexName, cancellationToken);
-        await client.Indices.PutAliasAsync(indexName, _aliasName, cancellationToken);
+        var currentVersion = await GetCurrentSchemaVersionAsync(cancellationToken);
+        if (currentVersion < CurrentSchemaVersion)
+        {
+            logger.LogInformation(
+                "Alias '{Alias}' schema version is v{Current} (< v{Target}). Running automatic zero-downtime reindex.",
+                _aliasName, currentVersion, CurrentSchemaVersion);
+            await ReindexAllAsync(cancellationToken);
+            return;
+        }
+
+        logger.LogInformation("Alias '{Alias}' schema is up to date (v{Version}).", _aliasName, currentVersion);
+    }
+
+    private async Task<int> GetCurrentSchemaVersionAsync(CancellationToken cancellationToken)
+    {
+        var mappingResponse = await client.Indices.GetMappingAsync(m => m.Indices(_aliasName), cancellationToken);
+        if (!mappingResponse.IsValidResponse)
+        {
+            return 0;
+        }
+
+        foreach (var (_, indexMapping) in mappingResponse.Indices)
+        {
+            if (indexMapping.Mappings?.Meta is { } meta &&
+                meta.TryGetValue("schemaVersion", out var rawValue))
+            {
+                if (rawValue is int intVal) return intVal;
+                if (rawValue is long longVal) return (int)longVal;
+                if (int.TryParse(rawValue?.ToString(), out var parsed)) return parsed;
+            }
+        }
+
+        return 0;
     }
 
     public async Task<ReindexResult> ReindexAllAsync(CancellationToken cancellationToken = default)
@@ -241,6 +274,7 @@ public sealed class ElasticIndexManager(
                             .Tokenizer("standard")
                             .Filter(["lowercase", "asciifolding", "autocomplete_filter"])))))
             .Mappings(m => m
+                .Meta(meta => meta.Add("schemaVersion", CurrentSchemaVersion))
                 .Properties(p => p
                     .Keyword(k => k.Id)
                     .Text(t => t.Name, td => td
