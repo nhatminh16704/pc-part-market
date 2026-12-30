@@ -27,7 +27,6 @@ public sealed class DebeziumOptions
 {
     public const string SectionName = "Debezium";
     public string Url { get; set; } = "http://localhost:8083";
-    public string ConnectorConfigPath { get; set; } = "Debezium/catalog-connector.json";
     public string? PostgresPassword { get; set; }
     public bool AutoRegister { get; set; } = true;
 }
