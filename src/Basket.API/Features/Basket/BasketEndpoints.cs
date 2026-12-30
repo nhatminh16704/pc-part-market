@@ -53,7 +53,10 @@ public static class BasketEndpoints
         ICatalogApiClient catalogClient,
         CancellationToken cancellationToken)
     {
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         var basket = await repository.GetBasketAsync(buyerId) ?? new CustomerBasket(buyerId);
 
         // Optionally refresh current prices from catalog
@@ -85,7 +88,10 @@ public static class BasketEndpoints
         IInventoryApiClient inventoryClient,
         CancellationToken cancellationToken)
     {
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         var basket = await repository.GetBasketAsync(buyerId) ?? new CustomerBasket(buyerId);
 
         var variantIds = request.Items
@@ -163,7 +169,10 @@ public static class BasketEndpoints
             return Results.BadRequest(new { message = "Sản phẩm này hiện đang hết hàng." });
         }
 
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         var basket = await repository.GetBasketAsync(buyerId) ?? new CustomerBasket(buyerId);
 
         var existingItem = basket.Items.FirstOrDefault(i => i.ProductId == request.ProductId && i.VariantId == request.VariantId);
@@ -210,7 +219,10 @@ public static class BasketEndpoints
         IInventoryApiClient inventoryClient,
         CancellationToken cancellationToken)
     {
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         var basket = await repository.GetBasketAsync(buyerId);
         if (basket is null)
         {
@@ -257,7 +269,10 @@ public static class BasketEndpoints
         HttpContext httpContext,
         IBasketRepository repository)
     {
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         var basket = await repository.GetBasketAsync(buyerId);
         if (basket is null)
         {
@@ -278,32 +293,38 @@ public static class BasketEndpoints
         HttpContext httpContext,
         IBasketRepository repository)
     {
-        var buyerId = ResolveBuyerId(httpContext);
+        if (!TryResolveBuyerId(httpContext, out var buyerId))
+        {
+            return MissingBuyerIdResult();
+        }
         await repository.DeleteBasketAsync(buyerId);
         return Results.Ok(new { message = "Basket cleared successfully." });
     }
 
-    private static string ResolveBuyerId(HttpContext httpContext)
+    private static IResult MissingBuyerIdResult() =>
+        Results.BadRequest(new { message = "Authentication or a valid X-Buyer-Id GUID header is required." });
+
+    internal static bool TryResolveBuyerId(HttpContext httpContext, out string buyerId)
     {
         var userId = httpContext.User.FindFirst("sub")?.Value
                   ?? httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         if (!string.IsNullOrWhiteSpace(userId))
         {
-            return userId;
+            buyerId = userId;
+            return true;
         }
 
-        if (httpContext.Request.Headers.TryGetValue("X-Buyer-Id", out var headerVal) && !string.IsNullOrWhiteSpace(headerVal))
+        if (httpContext.Request.Headers.TryGetValue("X-Buyer-Id", out var headerVal)
+            && Guid.TryParse(headerVal.ToString(), out var guestGuid)
+            && guestGuid != Guid.Empty)
         {
-            return headerVal.ToString();
+            buyerId = $"guest:{guestGuid:D}";
+            return true;
         }
 
-        if (httpContext.Request.Query.TryGetValue("buyerId", out var queryVal) && !string.IsNullOrWhiteSpace(queryVal))
-        {
-            return queryVal.ToString();
-        }
-
-        return "guest-session";
+        buyerId = string.Empty;
+        return false;
     }
 
     private static BasketResponse ToResponse(CustomerBasket basket)
