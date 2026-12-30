@@ -102,6 +102,7 @@ message ProductSearchDocumentResponse {
     string created_at = 22;
     string updated_at = 23;
     string specs_normalized = 24;
+    repeated string variant_ids = 25;
 }
 
 message ListProductSearchDocumentsResponse {

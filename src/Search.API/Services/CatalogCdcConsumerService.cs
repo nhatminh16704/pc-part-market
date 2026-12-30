@@ -1,12 +1,14 @@
 using System.Text.Json;
 using Confluent.Kafka;
 using eShop.Catalog.API.Grpc;
+using eShop.Inventory.API.Grpc;
 using eShop.Search.API.Extensions;
 using eShop.Search.API.Infrastructure;
 using eShop.Search.API.Models;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
+using InventoryGrpc = eShop.Inventory.API.Grpc.Inventory;
 
 namespace eShop.Search.API.Services;
 
@@ -98,6 +100,7 @@ public sealed class CatalogCdcConsumerService(
         using var scope = scopeFactory.CreateScope();
         var indexManager = scope.ServiceProvider.GetRequiredService<ElasticIndexManager>();
         var catalogClient = scope.ServiceProvider.GetRequiredService<CatalogGrpc.CatalogClient>();
+        var inventoryClient = scope.ServiceProvider.GetRequiredService<InventoryGrpc.InventoryClient>();
         var embeddingService = scope.ServiceProvider.GetRequiredService<SearchQueryEmbeddingService>();
 
         switch (topic)
@@ -138,7 +141,7 @@ public sealed class CatalogCdcConsumerService(
                 break;
 
             case StockItemsTopic:
-                await HandleStockItemChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
+                await HandleStockItemChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, inventoryClient, cancellationToken);
                 break;
         }
     }
@@ -292,6 +295,7 @@ public sealed class CatalogCdcConsumerService(
         JsonElement after,
         ElasticIndexManager indexManager,
         CatalogGrpc.CatalogClient catalogClient,
+        InventoryGrpc.InventoryClient inventoryClient,
         CancellationToken cancellationToken)
     {
         var source = op == "d" ? before : after;
@@ -301,11 +305,11 @@ public sealed class CatalogCdcConsumerService(
             return;
         }
 
-        var isInStock = op != "d" && IsAvailable(after);
+        var variantIsInStock = op != "d" && IsAvailable(after);
         if (op == "u" && before.ValueKind == JsonValueKind.Object)
         {
             var wasInStock = IsAvailable(before);
-            if (wasInStock == isInStock)
+            if (wasInStock == variantIsInStock)
             {
                 // Skip Elastic write when stock count moves without flipping availability (e.g. 100 -> 99)
                 return;
@@ -323,9 +327,28 @@ public sealed class CatalogCdcConsumerService(
                 return;
             }
 
+            // If this variant is in stock, the product is definitely in stock.
+            // If it went out of stock, check sibling variants via Inventory gRPC before marking the whole product out of stock.
+            var productInStock = variantIsInStock;
+            if (!variantIsInStock)
+            {
+                var productDoc = await catalogClient.GetProductSearchDocumentAsync(
+                    new GetProductSearchDocumentRequest { Id = variant.ProductId },
+                    cancellationToken: cancellationToken);
+
+                var siblingIds = productDoc.VariantIds.Where(id => !string.Equals(id, variantId, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (siblingIds.Count > 0)
+                {
+                    var req = new GetVariantAvailabilityRequest();
+                    req.VariantIds.AddRange(siblingIds);
+                    var availability = await inventoryClient.GetVariantAvailabilityAsync(req, cancellationToken: cancellationToken);
+                    productInStock = availability.Quantities.Values.Any(q => q > 0);
+                }
+            }
+
             await indexManager.PartialUpdateProductAsync(
                 variant.ProductId,
-                new Dictionary<string, object?> { ["inStock"] = isInStock },
+                new Dictionary<string, object?> { ["inStock"] = productInStock },
                 cancellationToken);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)

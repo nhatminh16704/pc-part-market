@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+option csharp_namespace = "eShop.Inventory.API.Grpc";
+
+package InventoryApi;
+
+service Inventory {
+    rpc GetVariantAvailability(GetVariantAvailabilityRequest) returns (GetVariantAvailabilityResponse) {}
+}
+
+message GetVariantAvailabilityRequest {
+    repeated string variant_ids = 1;
+}
+
+message GetVariantAvailabilityResponse {
+    map<string, int32> quantities = 1;
+}
+

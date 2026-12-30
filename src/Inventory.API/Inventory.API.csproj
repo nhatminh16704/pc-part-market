@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Proto\inventory.proto" GrpcServices="Server" />
     <Protobuf Include="..\Catalog.API\Proto\catalog.proto" GrpcServices="Client" Link="Proto\catalog.proto" />
   </ItemGroup>
 

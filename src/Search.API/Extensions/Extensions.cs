@@ -1,6 +1,7 @@
 using Elastic.Clients.Elasticsearch;
 using eShop.Catalog.API.Grpc;
 using CatalogGrpc = eShop.Catalog.API.Grpc.Catalog;
+using InventoryGrpc = eShop.Inventory.API.Grpc.Inventory;
 using eShop.BuildingBlocks.Web.Rbac;
 using eShop.Search.API.Infrastructure;
 using eShop.Search.API.Services;
@@ -51,6 +52,12 @@ public static class Extensions
         builder.Services.AddGrpcClient<CatalogGrpc.CatalogClient>(client =>
         {
             client.Address = new Uri(catalogGrpcUrl);
+        });
+
+        var inventoryGrpcUrl = builder.Configuration["Inventory:GrpcUrl"] ?? "http://localhost:5259";
+        builder.Services.AddGrpcClient<InventoryGrpc.InventoryClient>(client =>
+        {
+            client.Address = new Uri(inventoryGrpcUrl);
         });
 
         var aiGrpcUrl = builder.Configuration["AI:GrpcUrl"] ?? "http://localhost:5250";

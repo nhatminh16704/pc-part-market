@@ -1,5 +1,6 @@
 using eShop.Inventory.API.Extensions;
 using eShop.Inventory.API.Features.Inventory;
+using eShop.Inventory.API.Grpc;
 using eShop.ServiceDefaults;
 using Scalar.AspNetCore;
 
@@ -7,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddApplicationServices();
+builder.Services.AddGrpc();
 
 var app = builder.Build();
 
@@ -23,6 +25,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapInventoryEndpoints();
+app.MapGrpcService<InventoryGrpcService>();
 
 app.Run();
 

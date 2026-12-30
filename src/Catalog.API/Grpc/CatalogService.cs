@@ -271,6 +271,7 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
         response.Skus.AddRange(activeVariants
             .Select(v => v.Sku)
             .Where(s => !string.IsNullOrWhiteSpace(s)));
+        response.VariantIds.AddRange(activeVariants.Select(v => v.Id.ToString()));
 
         return response;
     }

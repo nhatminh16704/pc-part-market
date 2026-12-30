@@ -112,6 +112,7 @@ catalogApi
     .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
+    .WithHttpEndpoint(port: 5259, targetPort: 5259, name: "grpc", isProxied: false)
     .WithEndpoint("http", e => e.IsProxied = false)
     .WithReference(rabbitMq).WaitFor(rabbitMq)
     .WithReference(inventoryDb).WaitFor(inventoryDb)
@@ -121,6 +122,12 @@ var inventoryApi = builder.AddProject<Projects.Inventory_API>("inventory-api")
     .WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Url", identityEndpoint)
     .WithEnvironment("Identity__GrpcUrl", identityApi.GetEndpoint("grpc"));
+
+inventoryApi
+    .WithEnvironment("Kestrel__Endpoints__http__Url",
+        ReferenceExpression.Create($"http://localhost:{inventoryApi.GetEndpoint("http").Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5259")
+    .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 var basketApi = builder.AddProject<Projects.Basket_API>("basket-api")
     .WithReference(redis)
@@ -159,6 +166,7 @@ var searchApi = builder.AddProject<Projects.Search_API>("search-api")
     .WithReference(catalogApi).WaitFor(catalogApi)
     .WithReference(redis)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
+    .WithEnvironment("Inventory__GrpcUrl", inventoryApi.GetEndpoint("grpc"))
     .WithEnvironment("Elasticsearch__Url", elasticsearch.GetEndpoint("http"))
     .WithEnvironment("Kafka__BootstrapServers", "localhost:9094")
     .WithEnvironment("Debezium__Url", debezium.GetEndpoint("http"))
