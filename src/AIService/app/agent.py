@@ -52,7 +52,7 @@ Rules:
 - The UI renders product and order cards automatically—do not list all products, orders, or prices in text. Summarize briefly and recommend the best fit or highlight the key status.
 - When the user attaches an image, read relevant visible details (product model/specs, order number, or error info) and use the appropriate tool if needed.
 - When search_products returns items, append `[[cards:0,2]]` at the very end of your reply with only the `idx` values worth showing (use `[[cards:all]]` for all or `[[cards:none]]` for none). Do not mention this tag in text.
-- Only refer to products as "shown/displayed" if their `idx` is in `[[cards:...]]`.
+- Only cards listed in `[[cards:...]]` are displayed to the user.
 """.strip()
 
 
