@@ -5,7 +5,6 @@ from typing import Any, Dict, List, Optional
 import httpx
 from pydantic_ai import RunContext
 from app.clients.catalog import fetch_product_detail
-from app.clients.inventory import fetch_variant_availability
 from app.clients.search import post_structured_search
 from app.config import settings
 from app.deps import ChatDeps
@@ -68,6 +67,7 @@ def _compact_product_for_llm(p: Dict[str, Any]) -> Dict[str, Any]:
         "id": p.get("id"),
         "name": p.get("name"),
         "brand": p.get("brand"),
+        "in_stock": p.get("inStock", True),
         "specs": normalized,
         "variants": variants,
     }
@@ -119,10 +119,6 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
 
     context_block = "\n".join(parts)
     return f"[CURRENT PAGE CONTEXT]\n{context_block}\n\n[USER MESSAGE]\n{message}"
-
-
-async def _fetch_variant_availability(client: httpx.AsyncClient, variant_ids: List[str]) -> Optional[Dict[str, int]]:
-    return await fetch_variant_availability(client, variant_ids)
 
 
 def _normalize_specs_for_api(raw_specs: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
@@ -211,28 +207,12 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
                         "brand": item.get("brandName"),
                         "category": item.get("categoryName"),
                         "price": item.get("price", 0),
+                        "inStock": bool(item.get("inStock", True)),
                         "imageUrl": item.get("mainImageUrl"),
                         "specifications": item.get("specifications"),
                         "specsNormalized": item.get("specsNormalized"),
                         "variants": variants,
                     })
-
-                variant_ids = [
-                    str(v["id"])
-                    for p in products
-                    for v in (p.get("variants") or [])
-                    if v.get("id")
-                ]
-                availability = await _fetch_variant_availability(client, variant_ids)
-                if availability is not None:
-                    for p in products:
-                        total_stock = 0
-                        for v in (p.get("variants") or []):
-                            vid = str(v.get("id", "")).lower()
-                            qty = availability.get(vid, 0)
-                            v["stock"] = qty
-                            total_stock += qty
-                        p["quantity"] = total_stock
 
                 return {
                     "status": "success",
