@@ -31,7 +31,6 @@ public static class DeleteProductHandler
 
         // Invalidate listing and search cache across all instances
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsListTag, cancellationToken);
-        await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
 
         return TypedResults.NoContent();
     }

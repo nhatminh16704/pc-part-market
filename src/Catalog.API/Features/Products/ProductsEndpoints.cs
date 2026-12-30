@@ -27,12 +27,6 @@ public static class ProductsEndpoints
             .WithDescription("Get a product by its unique SEO name.")
             .WithTags("Products");
 
-        api.MapPost("/products/search", SearchProductsHandler.Handle)
-            .WithName("SearchProducts")
-            .WithSummary("Search products by criteria")
-            .WithDescription("Search products with structured filter criteria including keyword, category, brand, price range, and specs.")
-            .WithTags("Products");
-
         var adminApi = app.MapGroup("api/v1/admin/catalog")
             .WithValidation();
 

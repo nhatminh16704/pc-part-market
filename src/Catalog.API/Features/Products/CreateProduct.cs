@@ -78,7 +78,6 @@ public static class CreateProductHandler
         await context.SaveChangesAsync(cancellationToken);
 
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsListTag, cancellationToken);
-        await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
 
         return TypedResults.Created($"/api/catalog/products/{product.Id}", product);
     }

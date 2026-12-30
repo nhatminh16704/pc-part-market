@@ -82,7 +82,6 @@ public static class CreateVariantHandler
         await invalidator.EvictKeyAsync(CatalogCachePolicies.ProductKey(productId), cancellationToken);
         await invalidator.EvictKeyAsync($"variants:product:{productId}", cancellationToken);
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsListTag, cancellationToken);
-        await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
 
         return TypedResults.Created($"/api/catalog/variants/{variant.Id}", variant);
     }

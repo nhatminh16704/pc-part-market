@@ -39,7 +39,6 @@ public static class ImagesEndpoints
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductTag(productId), cancellationToken);
         await invalidator.EvictKeyAsync(CatalogCachePolicies.ProductKey(productId), cancellationToken);
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsListTag, cancellationToken);
-        await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
     }
 
     public static async Task<Results<Created<ProductImage>, NotFound, ValidationProblem>> AddImageByUrl(

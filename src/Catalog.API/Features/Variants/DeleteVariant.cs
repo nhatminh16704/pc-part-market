@@ -28,7 +28,6 @@ public static class DeleteVariantHandler
         await invalidator.EvictKeyAsync($"variants:product:{productId}", cancellationToken);
         await invalidator.EvictKeyAsync($"variant:{id}", cancellationToken);
         await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsListTag, cancellationToken);
-        await invalidator.EvictTagAsync(CatalogCachePolicies.ProductsSearchTag, cancellationToken);
 
         return TypedResults.NoContent();
     }

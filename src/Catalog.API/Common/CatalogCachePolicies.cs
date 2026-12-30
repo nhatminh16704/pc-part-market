@@ -13,7 +13,6 @@ public static class CatalogCachePolicies
     public const string BannersTag = "banners";
     public const string ProductsTag = "products";
     public const string ProductsListTag = "products-list";
-    public const string ProductsSearchTag = "products-search";
     public static string ProductTag(Guid id) => $"product:{id}";
 
     // Keys - Metadata
@@ -28,7 +27,6 @@ public static class CatalogCachePolicies
     public static string ProductSeoKey(string seoName) => $"product:v2:seo:{seoName.ToLowerInvariant()}";
     public static string ProductListKey(int pageIndex, int pageSize, Guid? brandId, Guid? categoryId, string? name, string? sortBy = null, long? minPrice = null, long? maxPrice = null, string? gpuVendor = null)
         => $"products:v2:p:{pageIndex}:s:{pageSize}:b:{brandId?.ToString() ?? "all"}:c:{categoryId?.ToString() ?? "all"}:n:{name?.Trim().ToLowerInvariant() ?? "all"}:sort:{sortBy?.Trim().ToLowerInvariant() ?? "name_asc"}:min:{minPrice?.ToString() ?? "none"}:max:{maxPrice?.ToString() ?? "none"}:gpu:{gpuVendor?.Trim().ToLowerInvariant() ?? "all"}";
-    public static string ProductSearchKey(string criteriaHash) => $"products:search:{criteriaHash}";
 
     /// <summary>
     /// Cache options for static metadata (Categories & Brands):
