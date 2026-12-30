@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using eShop.Catalog.API.Grpc;
@@ -23,6 +24,8 @@ public sealed class CatalogCdcConsumerService(
     private const string BrandsTopic = "cdc.catalog.public.brands";
     private const string CategoriesTopic = "cdc.catalog.public.categories";
     private const string StockItemsTopic = "cdc.inventory.public.stock_items";
+    private const string DlqTopic = "cdc.search.dlq";
+    private const int MaxProcessRetries = 3;
 
     private static readonly string[] SubscribedTopics =
     [
@@ -49,20 +52,26 @@ public sealed class CatalogCdcConsumerService(
         };
 
         using var consumer = new ConsumerBuilder<string, string>(config).Build();
+        using var dlqProducer = new ProducerBuilder<string, string>(new ProducerConfig
+        {
+            BootstrapServers = options.BootstrapServers
+        }).Build();
+
         consumer.Subscribe(SubscribedTopics);
         logger.LogInformation("Subscribed to CDC topics: {Topics}", string.Join(", ", SubscribedTopics));
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            ConsumeResult<string, string>? result = null;
             try
             {
-                var result = consumer.Consume(TimeSpan.FromSeconds(1));
+                result = consumer.Consume(TimeSpan.FromSeconds(1));
                 if (result?.Message?.Value is null)
                 {
                     continue;
                 }
 
-                await ProcessMessageAsync(result.Topic, result.Message.Value, stoppingToken);
+                await ProcessWithRetryAndDlqAsync(dlqProducer, result, stoppingToken);
                 consumer.Commit(result);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -76,12 +85,75 @@ public sealed class CatalogCdcConsumerService(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error processing CDC message.");
+                logger.LogError(ex, "Unexpected Kafka consumer loop error.");
                 await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
             }
         }
 
         consumer.Close();
+    }
+
+    private async Task ProcessWithRetryAndDlqAsync(
+        IProducer<string, string> dlqProducer,
+        ConsumeResult<string, string> result,
+        CancellationToken cancellationToken)
+    {
+        Exception? lastError = null;
+        for (var attempt = 1; attempt <= MaxProcessRetries; attempt++)
+        {
+            try
+            {
+                await ProcessMessageAsync(result.Topic, result.Message.Value, cancellationToken);
+                return;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                logger.LogWarning(
+                    ex,
+                    "CDC message processing failed on topic '{Topic}' (attempt {Attempt}/{Max}).",
+                    result.Topic, attempt, MaxProcessRetries);
+
+                if (attempt < MaxProcessRetries)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(500 * Math.Pow(2, attempt - 1)), cancellationToken);
+                }
+            }
+        }
+
+        try
+        {
+            var headers = new Headers
+            {
+                { "source_topic", Encoding.UTF8.GetBytes(result.Topic) },
+                { "error_message", Encoding.UTF8.GetBytes(lastError?.Message ?? "Unknown error") },
+                { "timestamp_utc", Encoding.UTF8.GetBytes(DateTimeOffset.UtcNow.ToString("O")) }
+            };
+
+            await dlqProducer.ProduceAsync(
+                DlqTopic,
+                new Message<string, string>
+                {
+                    Key = result.Message.Key,
+                    Value = result.Message.Value,
+                    Headers = headers
+                },
+                cancellationToken);
+
+            logger.LogError(
+                lastError,
+                "Moved poison CDC message from '{Topic}' partition {Partition} offset {Offset} to DLQ '{Dlq}'.",
+                result.Topic, result.Partition.Value, result.Offset.Value, DlqTopic);
+        }
+        catch (Exception dlqEx)
+        {
+            logger.LogCritical(dlqEx, "Failed to publish poison CDC message to DLQ '{Dlq}'.", DlqTopic);
+            throw;
+        }
     }
 
     private async Task ProcessMessageAsync(string topic, string payload, CancellationToken cancellationToken)
