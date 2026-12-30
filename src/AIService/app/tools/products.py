@@ -5,8 +5,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 from pydantic_ai import RunContext
 from app.clients.catalog import fetch_product_detail
-from app.clients.search import post_structured_search
-from app.config import settings
+from app.clients.search import search_products_grpc
 from app.deps import ChatDeps
 from app.schemas import ChatPageContext, ProductSearchQuery
 
@@ -151,9 +150,8 @@ def _normalize_specs_for_api(raw_specs: Optional[Dict[str, Any]]) -> Optional[Di
 
 async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
     """
-    Query the Search Service (Elasticsearch hybrid search + filters) for matching products.
+    Query the Search Service via gRPC (Elasticsearch hybrid search + filters) for matching products.
     """
-    url = f"{settings.search_api_base_url.rstrip('/')}/api/v1/search/products/query"
     limit = max(1, min(8, query.limit))
 
     keyword = query.keyword.strip() if query.keyword else None
@@ -166,73 +164,32 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
             keyword = f"{keyword} {brand}".strip() if keyword else brand
         brand = None
 
+    normalized_specs = _normalize_specs_for_api(query.specs)
     payload = {
         "keyword": keyword,
         "category": category,
         "brand": brand,
         "minPrice": query.min_price,
         "maxPrice": query.max_price,
-        "specs": _normalize_specs_for_api(query.specs),
+        "specs": normalized_specs,
         "sortBy": query.sort_by,
         "pageSize": limit,
         "pageIndex": 0,
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await post_structured_search(client, payload)
-            if response.status_code == 200:
-                result_json = response.json()
-                raw_items = result_json.get("data", []) if isinstance(result_json, dict) else []
-                total = result_json.get("count", len(raw_items)) if isinstance(result_json, dict) else len(raw_items)
-
-                products: List[Dict[str, Any]] = []
-                for item in raw_items:
-                    default_variant_id = item.get("defaultVariantId")
-                    skus = item.get("skus") or []
-                    variants = []
-                    if default_variant_id:
-                        variants.append({
-                            "id": default_variant_id,
-                            "sku": skus[0] if skus else "",
-                            "model": None,
-                            "price": item.get("price", 0),
-                            "warrantyMonths": item.get("warrantyMonths", 0),
-                        })
-
-                    products.append({
-                        "id": item.get("id"),
-                        "name": item.get("name"),
-                        "seoName": item.get("seoName"),
-                        "brand": item.get("brandName"),
-                        "category": item.get("categoryName"),
-                        "price": item.get("price", 0),
-                        "inStock": bool(item.get("inStock", True)),
-                        "imageUrl": item.get("mainImageUrl"),
-                        "specifications": item.get("specifications"),
-                        "specsNormalized": item.get("specsNormalized"),
-                        "variants": variants,
-                    })
-
-                return {
-                    "status": "success",
-                    "total_found": total,
-                    "products": products,
-                    "query_applied": payload,
-                }
-            return {
-                "status": "error",
-                "status_code": response.status_code,
-                "message": f"Search API returned {response.status_code}: {response.text}",
-                "products": [],
-            }
-    except httpx.RequestError as exc:
-        return {
-            "status": "connection_error",
-            "message": f"Không thể kết nối đến Search Service ({url}): {str(exc)}",
-            "products": [],
-            "query_applied": payload,
-        }
+    result = await search_products_grpc(
+        keyword=keyword,
+        category=category,
+        brand=brand,
+        min_price=query.min_price,
+        max_price=query.max_price,
+        specs=normalized_specs,
+        sort_by=query.sort_by,
+        page_index=0,
+        page_size=limit,
+    )
+    result["query_applied"] = payload
+    return result
 
 
 def extract_selected_cards(

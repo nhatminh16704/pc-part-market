@@ -183,7 +183,7 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
     .WithReference(orderingApi)
     .WithReference(redis)
     .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"))
-    .WithEnvironment("SEARCH_API_BASE_URL", searchApi.GetEndpoint("http"))
+    .WithEnvironment("SEARCH_GRPC_URL", searchApi.GetEndpoint("grpc"))
     .WithEnvironment("ORDERING_API_BASE_URL", orderingApi.GetEndpoint("http"))
     .WithEnvironment("REDIS_URL", redis.Resource.ConnectionStringExpression)
     .WithEnvironment("GRPC_PORT", "5250");
