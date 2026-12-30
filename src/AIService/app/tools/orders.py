@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Literal, Optional
 import httpx
 from pydantic_ai import RunContext
+from app.clients.ordering import fetch_order_detail_by_number, fetch_orders_list
 from app.config import settings
 from app.deps import ChatDeps
 
@@ -128,10 +129,9 @@ async def get_orders(
     if not base:
         return {"status": "error", "note": "Ordering service URL is not configured."}
 
-    headers = {"Authorization": f"Bearer {token}"}
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
-            list_resp = await client.get(f"{base}/api/v1/orders/", headers=headers)
+            list_resp = await fetch_orders_list(client, token)
             if list_resp.status_code == 401:
                 return {
                     "status": "unauthenticated",
@@ -159,10 +159,7 @@ async def get_orders(
                         "note": "No matching order found for this account.",
                     }
 
-                detail_resp = await client.get(
-                    f"{base}/api/v1/orders/by-number/{order_number.strip()}",
-                    headers=headers,
-                )
+                detail_resp = await fetch_order_detail_by_number(client, token, order_number)
                 if detail_resp.status_code != 200:
                     return {
                         "status": "not_found",
@@ -208,3 +205,4 @@ async def get_orders(
             return result
     except httpx.RequestError as exc:
         return {"status": "error", "note": f"Ordering service unreachable: {exc}"}
+

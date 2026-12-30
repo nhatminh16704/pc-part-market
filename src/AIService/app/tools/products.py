@@ -4,6 +4,9 @@ import uuid
 from typing import Any, Dict, List, Optional
 import httpx
 from pydantic_ai import RunContext
+from app.clients.catalog import fetch_product_detail
+from app.clients.inventory import fetch_variant_availability
+from app.clients.search import post_structured_search
 from app.config import settings
 from app.deps import ChatDeps
 from app.schemas import ChatPageContext, ProductSearchQuery
@@ -74,15 +77,7 @@ def _compact_product_for_llm(p: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def _fetch_product_detail_raw(client: httpx.AsyncClient, product_id_or_seo: str) -> Optional[Dict[str, Any]]:
-    key = product_id_or_seo.strip()
-    if not key:
-        return None
-    base = settings.catalog_api_base_url.rstrip("/")
-    endpoint = f"{base}/api/v1/catalog/products/{key}" if _is_uuid(key) else f"{base}/api/v1/catalog/products/seo/{key}"
-    resp = await client.get(endpoint)
-    if resp.status_code == 200:
-        return resp.json()
-    return None
+    return await fetch_product_detail(client, product_id_or_seo, _is_uuid(product_id_or_seo))
 
 
 async def build_prompt_with_page_context(message: str, context: Optional[ChatPageContext]) -> str:
@@ -127,22 +122,7 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
 
 
 async def _fetch_variant_availability(client: httpx.AsyncClient, variant_ids: List[str]) -> Optional[Dict[str, int]]:
-    base = settings.inventory_api_base_url.strip().rstrip("/")
-    if not base or not variant_ids:
-        return None
-    try:
-        resp = await client.post(
-            f"{base}/api/v1/inventory/availability",
-            json={"variantIds": variant_ids},
-            timeout=2.5,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            if isinstance(data, dict):
-                return {str(k).lower(): int(v) for k, v in data.items()}
-    except Exception:
-        pass
-    return None
+    return await fetch_variant_availability(client, variant_ids)
 
 
 def _normalize_specs_for_api(raw_specs: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
@@ -204,7 +184,7 @@ async def execute_product_search(query: ProductSearchQuery) -> Dict[str, Any]:
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(url, json=payload)
+            response = await post_structured_search(client, payload)
             if response.status_code == 200:
                 result_json = response.json()
                 raw_items = result_json.get("data", []) if isinstance(result_json, dict) else []
@@ -370,3 +350,4 @@ async def search_products(
         "total_found": result.get("total_found", len(raw_products)),
         "products": compact_products,
     }
+
