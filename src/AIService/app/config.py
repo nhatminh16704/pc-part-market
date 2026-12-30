@@ -29,6 +29,7 @@ class Settings(BaseSettings):
 
     # Catalog, Search & Ordering API Service URLs
     catalog_api_base_url: str = "http://localhost:5222"
+    catalog_grpc_url: str = "localhost:5232"
     search_grpc_url: str = "localhost:5257"
     ordering_api_base_url: str = "http://localhost:5224"
 
