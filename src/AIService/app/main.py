@@ -61,7 +61,7 @@ async def health_check() -> HealthResponse:
         app_name=settings.app_name,
         model=active_model,
         api_key_configured=has_key,
-        catalog_api_url=settings.catalog_api_base_url,
+        catalog_api_url=settings.catalog_grpc_url,
     )
 
 

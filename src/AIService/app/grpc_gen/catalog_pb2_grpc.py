@@ -59,6 +59,11 @@ class CatalogStub:
                 request_serializer=catalog__pb2.GetProductSearchDocumentRequest.SerializeToString,
                 response_deserializer=catalog__pb2.ProductSearchDocumentResponse.FromString,
                 _registered_method=True)
+        self.GetProductSearchDocumentBySeo = channel.unary_unary(
+                '/CatalogApi.Catalog/GetProductSearchDocumentBySeo',
+                request_serializer=catalog__pb2.GetProductSearchDocumentBySeoRequest.SerializeToString,
+                response_deserializer=catalog__pb2.ProductSearchDocumentResponse.FromString,
+                _registered_method=True)
         self.ListProductSearchDocuments = channel.unary_unary(
                 '/CatalogApi.Catalog/ListProductSearchDocuments',
                 request_serializer=catalog__pb2.ListProductSearchDocumentsRequest.SerializeToString,
@@ -99,6 +104,12 @@ class CatalogServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetProductSearchDocumentBySeo(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ListProductSearchDocuments(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -131,6 +142,11 @@ def add_CatalogServicer_to_server(servicer, server):
             'GetProductSearchDocument': grpc.unary_unary_rpc_method_handler(
                     servicer.GetProductSearchDocument,
                     request_deserializer=catalog__pb2.GetProductSearchDocumentRequest.FromString,
+                    response_serializer=catalog__pb2.ProductSearchDocumentResponse.SerializeToString,
+            ),
+            'GetProductSearchDocumentBySeo': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetProductSearchDocumentBySeo,
+                    request_deserializer=catalog__pb2.GetProductSearchDocumentBySeoRequest.FromString,
                     response_serializer=catalog__pb2.ProductSearchDocumentResponse.SerializeToString,
             ),
             'ListProductSearchDocuments': grpc.unary_unary_rpc_method_handler(
@@ -273,6 +289,33 @@ class Catalog:
             target,
             '/CatalogApi.Catalog/GetProductSearchDocument',
             catalog__pb2.GetProductSearchDocumentRequest.SerializeToString,
+            catalog__pb2.ProductSearchDocumentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetProductSearchDocumentBySeo(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/CatalogApi.Catalog/GetProductSearchDocumentBySeo',
+            catalog__pb2.GetProductSearchDocumentBySeoRequest.SerializeToString,
             catalog__pb2.ProductSearchDocumentResponse.FromString,
             options,
             channel_credentials,

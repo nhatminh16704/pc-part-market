@@ -2,7 +2,6 @@ import json
 import re
 import uuid
 from typing import Any, Dict, List, Optional
-import httpx
 from pydantic_ai import RunContext
 from app.clients.catalog import fetch_product_detail
 from app.clients.search import search_products_grpc
@@ -75,8 +74,8 @@ def _compact_product_for_llm(p: Dict[str, Any]) -> Dict[str, Any]:
     return compact
 
 
-async def _fetch_product_detail_raw(client: httpx.AsyncClient, product_id_or_seo: str) -> Optional[Dict[str, Any]]:
-    return await fetch_product_detail(client, product_id_or_seo, _is_uuid(product_id_or_seo))
+async def _fetch_product_detail_raw(product_id_or_seo: str) -> Optional[Dict[str, Any]]:
+    return await fetch_product_detail(product_id_or_seo, _is_uuid(product_id_or_seo))
 
 
 async def build_prompt_with_page_context(message: str, context: Optional[ChatPageContext]) -> str:
@@ -89,29 +88,25 @@ async def build_prompt_with_page_context(message: str, context: Optional[ChatPag
         parts.append(f"Viewing category: {context.current_category}")
 
     if context.current_product_id:
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                data = await _fetch_product_detail_raw(client, context.current_product_id)
-                if data:
-                    compact = {
-                        "id": data.get("id"),
-                        "name": data.get("name"),
-                        "brand": (data.get("brand") or {}).get("name"),
-                        "category": (data.get("category") or {}).get("name"),
-                        "specs": _parse_specs(data.get("specifications")),
-                        "variants": [
-                            {
-                                "id": v.get("id"),
-                                "model": v.get("model"),
-                                "price": v.get("price"),
-                                "warranty": v.get("warrantyMonths"),
-                            }
-                            for v in data.get("variants", [])
-                        ],
+        data = await _fetch_product_detail_raw(context.current_product_id)
+        if data:
+            compact = {
+                "id": data.get("id"),
+                "name": data.get("name"),
+                "brand": (data.get("brand") or {}).get("name"),
+                "category": (data.get("category") or {}).get("name"),
+                "specs": _parse_specs(data.get("specifications")),
+                "variants": [
+                    {
+                        "id": v.get("id"),
+                        "model": v.get("model"),
+                        "price": v.get("price"),
+                        "warranty": v.get("warrantyMonths"),
                     }
-                    parts.append(f"Currently viewed product:\n{json.dumps(compact, ensure_ascii=False)}")
-        except httpx.RequestError:
-            pass
+                    for v in data.get("variants", [])
+                ],
+            }
+            parts.append(f"Currently viewed product:\n{json.dumps(compact, ensure_ascii=False)}")
 
     if not parts:
         return message

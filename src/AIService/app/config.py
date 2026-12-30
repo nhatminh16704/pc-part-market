@@ -27,8 +27,7 @@ class Settings(BaseSettings):
             return self.openai_model, bool(self.openai_api_key)
         return self.gemini_model, bool(self.gemini_api_key or self.google_api_key)
 
-    # Catalog, Search & Ordering API Service URLs
-    catalog_api_base_url: str = "http://localhost:5222"
+    # Catalog, Search & Ordering gRPC Service URLs
     catalog_grpc_url: str = "localhost:5232"
     search_grpc_url: str = "localhost:5257"
     ordering_grpc_url: str = "localhost:5258"

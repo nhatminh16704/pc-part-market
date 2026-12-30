@@ -189,7 +189,6 @@ var aiService = builder.AddExecutable("ai-service", pythonExecutable, "../AIServ
     .WithReference(searchApi)
     .WithReference(orderingApi)
     .WithReference(redis)
-    .WithEnvironment("CATALOG_API_BASE_URL", catalogApi.GetEndpoint("http"))
     .WithEnvironment("CATALOG_GRPC_URL", catalogApi.GetEndpoint("grpc"))
     .WithEnvironment("SEARCH_GRPC_URL", searchApi.GetEndpoint("grpc"))
     .WithEnvironment("ORDERING_GRPC_URL", orderingApi.GetEndpoint("grpc"))
