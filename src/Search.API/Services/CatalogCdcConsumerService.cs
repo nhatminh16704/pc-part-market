@@ -20,6 +20,7 @@ public sealed class CatalogCdcConsumerService(
     private const string ImagesTopic = "cdc.catalog.public.product_images";
     private const string BrandsTopic = "cdc.catalog.public.brands";
     private const string CategoriesTopic = "cdc.catalog.public.categories";
+    private const string StockItemsTopic = "cdc.inventory.public.stock_items";
 
     private static readonly string[] SubscribedTopics =
     [
@@ -27,7 +28,8 @@ public sealed class CatalogCdcConsumerService(
         VariantsTopic,
         ImagesTopic,
         BrandsTopic,
-        CategoriesTopic
+        CategoriesTopic,
+        StockItemsTopic
     ];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -133,6 +135,10 @@ public sealed class CatalogCdcConsumerService(
                         await indexManager.UpdateCategoryFieldsAsync(categoryId, categoryName, categorySeo, cancellationToken);
                     }
                 }
+                break;
+
+            case StockItemsTopic:
+                await HandleStockItemChangeAsync(op, hasBefore ? before : default, hasAfter ? after : default, indexManager, catalogClient, cancellationToken);
                 break;
         }
     }
@@ -278,6 +284,76 @@ public sealed class CatalogCdcConsumerService(
             JsonValueKind.Null => null,
             _ => prop.GetRawText()
         };
+    }
+
+    private async Task HandleStockItemChangeAsync(
+        string op,
+        JsonElement before,
+        JsonElement after,
+        ElasticIndexManager indexManager,
+        CatalogGrpc.CatalogClient catalogClient,
+        CancellationToken cancellationToken)
+    {
+        var source = op == "d" ? before : after;
+        var variantId = GetString(source, "variant_id");
+        if (string.IsNullOrEmpty(variantId))
+        {
+            return;
+        }
+
+        var isInStock = op != "d" && IsAvailable(after);
+        if (op == "u" && before.ValueKind == JsonValueKind.Object)
+        {
+            var wasInStock = IsAvailable(before);
+            if (wasInStock == isInStock)
+            {
+                // Skip Elastic write when stock count moves without flipping availability (e.g. 100 -> 99)
+                return;
+            }
+        }
+
+        try
+        {
+            var variant = await catalogClient.GetVariantByIdAsync(
+                new GetVariantByIdRequest { Id = variantId },
+                cancellationToken: cancellationToken);
+
+            if (string.IsNullOrEmpty(variant.ProductId))
+            {
+                return;
+            }
+
+            await indexManager.PartialUpdateProductAsync(
+                variant.ProductId,
+                new Dictionary<string, object?> { ["inStock"] = isInStock },
+                cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            logger.LogDebug("Variant '{VariantId}' not found in Catalog while syncing stock flag.", variantId);
+        }
+    }
+
+    private static bool IsAvailable(JsonElement stockRow)
+    {
+        if (stockRow.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        var onHand = GetInt32(stockRow, "quantity_on_hand");
+        var reserved = GetInt32(stockRow, "reserved_quantity");
+        return (onHand - reserved) > 0;
+    }
+
+    private static int GetInt32(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var prop))
+        {
+            return 0;
+        }
+
+        return prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out var value) ? value : 0;
     }
 
     private static string? GetString(JsonElement element, string propertyName)

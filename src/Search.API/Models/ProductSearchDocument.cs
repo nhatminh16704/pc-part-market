@@ -54,6 +54,9 @@ public sealed class ProductSearchDocument
     [JsonPropertyName("warrantyMonths")]
     public int WarrantyMonths { get; set; }
 
+    [JsonPropertyName("inStock")]
+    public bool InStock { get; set; } = true;
+
     [JsonPropertyName("gpuVendor")]
     public string? GpuVendor { get; set; }
 

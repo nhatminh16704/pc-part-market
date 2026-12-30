@@ -33,6 +33,7 @@ public sealed record SearchProductItemDto(
     long Price,
     long MaxPrice,
     int WarrantyMonths,
+    bool InStock,
     string? GpuVendor,
     Dictionary<string, string>? Specifications,
     Dictionary<string, object>? SpecsNormalized);
@@ -46,6 +47,7 @@ public sealed record SearchProductsQueryRequest(
     long? MinPrice = null,
     long? MaxPrice = null,
     string? GpuVendor = null,
+    bool? InStock = null,
     Dictionary<string, string>? Specs = null,
     string? SortBy = null,
     int PageIndex = 0,
@@ -117,6 +119,7 @@ public static class SearchEndpoints
         long? minPrice,
         long? maxPrice,
         string? gpuVendor,
+        bool? inStock,
         string? sortBy,
         int pageIndex = 0,
         int pageSize = 12,
@@ -134,6 +137,7 @@ public static class SearchEndpoints
                 MinPrice: minPrice,
                 MaxPrice: maxPrice,
                 GpuVendor: gpuVendor,
+                InStock: inStock,
                 SortBy: sortBy,
                 PageIndex: pageIndex,
                 PageSize: pageSize),
@@ -390,6 +394,12 @@ public static class SearchEndpoints
             filters.Add(f => f.Term(t => t.Field(p => p.GpuVendor!).Value(vendor)));
         }
 
+        if (request.InStock.HasValue)
+        {
+            var inStock = request.InStock.Value;
+            filters.Add(f => f.Term(t => t.Field(p => p.InStock).Value(inStock)));
+        }
+
         if (request.Specs is { Count: > 0 })
         {
             foreach (var (rawKey, rawVal) in request.Specs)
@@ -507,6 +517,7 @@ public static class SearchEndpoints
         doc.MinPrice,
         doc.MaxPrice,
         doc.WarrantyMonths,
+        doc.InStock,
         doc.GpuVendor,
         doc.Specifications,
         doc.SpecsNormalized);

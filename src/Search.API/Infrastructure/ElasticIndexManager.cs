@@ -260,6 +260,7 @@ public sealed class ElasticIndexManager(
                     .LongNumber(l => l.MinPrice)
                     .LongNumber(l => l.MaxPrice)
                     .IntegerNumber(i => i.WarrantyMonths)
+                    .Boolean(b => b.InStock)
                     .Keyword(k => k.GpuVendor!)
                     .Flattened(fl => fl.Specifications!)
                     .Object(o => o.SpecsNormalized!, od => od.Enabled(true))
