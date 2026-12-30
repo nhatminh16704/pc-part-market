@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using eShop.Catalog.API.Common;
 using eShop.BuildingBlocks.Web.Rbac;
 
@@ -11,25 +10,12 @@ public static class ImagesEndpoints
 {
     public static IEndpointRouteBuilder MapImagesEndpoints(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("api/v1/catalog");
-
-        api.MapGet("/images/{fileName}", GetImageByFileName)
-            .WithName("GetImage")
-            .WithSummary("Get image file")
-            .WithTags("Images");
-
         var adminApi = app.MapGroup("api/v1/admin/catalog")
             .RequireAuthorization(Permissions.ProductsWrite);
 
         adminApi.MapPost("/products/{productId:guid}/images", AddImageByUrl)
             .WithName("AddProductImageByUrl")
             .WithSummary("Add product image by URL")
-            .WithTags("Images");
-
-        adminApi.MapPost("/products/{productId:guid}/images/upload", UploadProductImage)
-            .DisableAntiforgery()
-            .WithName("UploadProductImage")
-            .WithSummary("Upload product image file")
             .WithTags("Images");
 
         adminApi.MapPut("/products/{productId:guid}/images/{imageId:guid}/main", SetMainImage)
@@ -43,30 +29,6 @@ public static class ImagesEndpoints
             .WithTags("Images");
 
         return app;
-    }
-
-    public static IResult GetImageByFileName(
-        IWebHostEnvironment environment,
-        string fileName)
-    {
-        var path = Path.Combine(environment.ContentRootPath, "Pics", fileName);
-        if (!File.Exists(path))
-        {
-            return Results.NotFound();
-        }
-
-        string ext = Path.GetExtension(fileName).ToLowerInvariant();
-        string mimeType = ext switch
-        {
-            ".png" => "image/png",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".webp" => "image/webp",
-            ".gif" => "image/gif",
-            ".svg" => "image/svg+xml",
-            _ => "application/octet-stream"
-        };
-
-        return Results.File(path, mimeType, lastModified: File.GetLastWriteTimeUtc(path));
     }
 
     private static async Task InvalidateProductCache(
@@ -104,6 +66,15 @@ public static class ImagesEndpoints
         }
 
         var trimmedUrl = request.ImageUrl.Trim();
+        if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri)
+            || (parsedUri.Scheme != Uri.UriSchemeHttp && parsedUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                { nameof(request.ImageUrl), ["ImageUrl must be a valid HTTP or HTTPS URL."] }
+            });
+        }
+
         var duplicate = await context.ProductImages.AnyAsync(
             pi => pi.ProductId == productId && pi.ImageUrl == trimmedUrl,
             cancellationToken);
@@ -130,78 +101,6 @@ public static class ImagesEndpoints
             Id = Guid.CreateVersion7(),
             ProductId = productId,
             ImageUrl = trimmedUrl,
-            IsMain = shouldBeMain,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        context.ProductImages.Add(image);
-        await context.SaveChangesAsync(cancellationToken);
-        await InvalidateProductCache(invalidator, productId, cancellationToken);
-
-        return TypedResults.Created($"/api/v1/catalog/products/{productId}/images/{image.Id}", image);
-    }
-
-    public static async Task<Results<Created<ProductImage>, NotFound, ValidationProblem>> UploadProductImage(
-        CatalogContext context,
-        ICacheInvalidator invalidator,
-        IWebHostEnvironment environment,
-        Guid productId,
-        IFormFile file,
-        [FromForm] bool isMain = false,
-        CancellationToken cancellationToken = default)
-    {
-        if (file is null || file.Length == 0)
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                { "file", ["Image file is required."] }
-            });
-        }
-
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        var allowed = new[] { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg" };
-        if (!allowed.Contains(ext))
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                { "file", ["Unsupported image format. Allowed: png, jpg, jpeg, webp, gif, svg."] }
-            });
-        }
-
-        var productExists = await context.Products.AnyAsync(
-            p => p.Id == productId && p.Status != EntityStatus.Deleted,
-            cancellationToken);
-        if (!productExists)
-        {
-            return TypedResults.NotFound();
-        }
-
-        var picsDir = Path.Combine(environment.ContentRootPath, "Pics");
-        Directory.CreateDirectory(picsDir);
-
-        var fileName = $"{Guid.NewGuid():N}{ext}";
-        var filePath = Path.Combine(picsDir, fileName);
-        await using (var stream = new FileStream(filePath, FileMode.Create))
-        {
-            await file.CopyToAsync(stream, cancellationToken);
-        }
-
-        var imageUrl = $"/api/v1/catalog/images/{fileName}";
-        var hasAnyImage = await context.ProductImages.AnyAsync(pi => pi.ProductId == productId, cancellationToken);
-        var shouldBeMain = isMain || !hasAnyImage;
-
-        if (shouldBeMain)
-        {
-            await context.ProductImages
-                .Where(pi => pi.ProductId == productId && pi.IsMain)
-                .ExecuteUpdateAsync(s => s.SetProperty(pi => pi.IsMain, false), cancellationToken);
-        }
-
-        var image = new ProductImage
-        {
-            Id = Guid.CreateVersion7(),
-            ProductId = productId,
-            ImageUrl = imageUrl,
             IsMain = shouldBeMain,
             CreatedAt = DateTime.UtcNow
         };

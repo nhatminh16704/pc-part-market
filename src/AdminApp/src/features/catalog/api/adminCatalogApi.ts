@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/axios';
+import { mediaApi } from '@/features/media/api/mediaApi';
 
 export interface CatalogRef {
   id: string;
@@ -237,12 +238,8 @@ export const adminCatalogApi = {
   },
 
   uploadProductImage: async (productId: string, file: File, isMain = false): Promise<void> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('isMain', String(isMain));
-    await apiClient.post(`/admin/catalog/products/${productId}/images/upload`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    const imageUrl = await mediaApi.uploadImage(file, 'product');
+    await adminCatalogApi.addProductImageByUrl(productId, imageUrl, isMain);
   },
 
   setMainProductImage: async (productId: string, imageId: string): Promise<void> => {
