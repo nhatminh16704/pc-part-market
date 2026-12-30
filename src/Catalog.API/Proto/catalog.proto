@@ -10,6 +10,7 @@ service Catalog {
     rpc GetVariantsByIds(GetVariantsByIdsRequest) returns (GetVariantsByIdsResponse) {}
     rpc SearchVariantIds(SearchVariantIdsRequest) returns (SearchVariantIdsResponse) {}
     rpc GetProductSearchDocument(GetProductSearchDocumentRequest) returns (ProductSearchDocumentResponse) {}
+    rpc GetProductSearchDocumentBySeo(GetProductSearchDocumentBySeoRequest) returns (ProductSearchDocumentResponse) {}
     rpc ListProductSearchDocuments(ListProductSearchDocumentsRequest) returns (ListProductSearchDocumentsResponse) {}
 }
 
@@ -64,6 +65,10 @@ message SearchVariantIdsResponse {
 
 message GetProductSearchDocumentRequest {
     string id = 1;
+}
+
+message GetProductSearchDocumentBySeoRequest {
+    string seo_name = 1;
 }
 
 message ListProductSearchDocumentsRequest {

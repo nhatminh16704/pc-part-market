@@ -163,6 +163,32 @@ public class CatalogService(CatalogContext dbContext) : Catalog.CatalogBase
         return MapToSearchDocumentResponse(product);
     }
 
+    public override async Task<ProductSearchDocumentResponse> GetProductSearchDocumentBySeo(
+        GetProductSearchDocumentBySeoRequest request,
+        ServerCallContext context)
+    {
+        var normalizedSeo = request.SeoName?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalizedSeo))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "seo_name is required."));
+        }
+
+        var product = await dbContext.Products
+            .AsNoTracking()
+            .Include(p => p.Brand)
+            .Include(p => p.Category)
+            .Include(p => p.Variants)
+            .Include(p => p.Images)
+            .FirstOrDefaultAsync(p => p.SeoName == normalizedSeo && p.Status != "DELETED", context.CancellationToken);
+
+        if (product is null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"Product with seoName '{request.SeoName}' not found"));
+        }
+
+        return MapToSearchDocumentResponse(product);
+    }
+
     public override async Task<ListProductSearchDocumentsResponse> ListProductSearchDocuments(
         ListProductSearchDocumentsRequest request,
         ServerCallContext context)
