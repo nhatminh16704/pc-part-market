@@ -1,8 +1,6 @@
 from typing import Any, Dict, List, Literal, Optional
-import httpx
 from pydantic_ai import RunContext
-from app.clients.ordering import fetch_order_detail_by_number, fetch_orders_list
-from app.config import settings
+from app.clients.ordering import fetch_order_detail_by_number_grpc, fetch_orders_list_grpc
 from app.deps import ChatDeps
 
 OrderStatusFilter = Literal[
@@ -125,84 +123,71 @@ async def get_orders(
             "note": "User is not signed in. Politely ask them to log in to check their orders.",
         }
 
-    base = settings.ordering_api_base_url.strip().rstrip("/")
-    if not base:
-        return {"status": "error", "note": "Ordering service URL is not configured."}
+    list_result = await fetch_orders_list_grpc(token)
+    if list_result["status"] == "unauthenticated":
+        return {
+            "status": "unauthenticated",
+            "note": "User session expired or invalid. Politely ask them to sign in again.",
+        }
+    if list_result["status"] != "success":
+        return {"status": "error", "note": list_result.get("note", "Could not fetch orders.")}
 
-    try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
-            list_resp = await fetch_orders_list(client, token)
-            if list_resp.status_code == 401:
-                return {
-                    "status": "unauthenticated",
-                    "note": "User session expired or invalid. Politely ask them to sign in again.",
-                }
-            if list_resp.status_code != 200:
-                return {
-                    "status": "error",
-                    "note": f"Could not fetch orders (HTTP {list_resp.status_code}).",
-                }
+    all_orders = list_result["orders"]
 
-            all_orders = list_resp.json()
-            if not isinstance(all_orders, list):
-                all_orders = []
-
-            if order_number:
-                target = order_number.strip().lower()
-                owned = any(
-                    str(o.get("orderNumber", "")).strip().lower() == target
-                    for o in all_orders
-                )
-                if not owned:
-                    return {
-                        "status": "not_found",
-                        "note": "No matching order found for this account.",
-                    }
-
-                detail_resp = await fetch_order_detail_by_number(client, token, order_number)
-                if detail_resp.status_code != 200:
-                    return {
-                        "status": "not_found",
-                        "note": "No matching order found for this account.",
-                    }
-
-                detail = detail_resp.json()
-                _record_order_card(ctx.deps, detail)
-                return {
-                    "status": "success",
-                    "order": _compact_order_detail_for_llm(detail),
-                }
-
-            filtered = all_orders
-            if statuses:
-                target_statuses = {s.lower() for s in statuses}
-                filtered = [
-                    o for o in all_orders
-                    if str(o.get("status", "")).lower() in target_statuses
-                ]
-
-            filtered = sorted(
-                filtered,
-                key=lambda o: str(o.get("date") or ""),
-                reverse=True,
-            )
-            recent = filtered[:5]
-            for order in recent:
-                _record_order_card(ctx.deps, order)
-
-            result: Dict[str, Any] = {
-                "status": "success",
-                "total_orders": len(filtered),
-                "orders": [_compact_order_summary_for_llm(o) for o in recent],
+    if order_number:
+        target = order_number.strip().lower()
+        owned = any(
+            str(o.get("orderNumber", "")).strip().lower() == target
+            for o in all_orders
+        )
+        if not owned:
+            return {
+                "status": "not_found",
+                "note": "No matching order found for this account.",
             }
-            if len(filtered) == 0:
-                result["note"] = "No matching orders found for this account."
-            elif len(filtered) > 5:
-                result["note"] = (
-                    f"Showing the 5 most recent orders out of {len(filtered)}. "
-                    "Direct the user to [My Orders](/account) (localized to the user's language, e.g. [Đơn hàng của tôi](/account)) for full history."
-                )
-            return result
-    except httpx.RequestError as exc:
-        return {"status": "error", "note": f"Ordering service unreachable: {exc}"}
+
+        detail_result = await fetch_order_detail_by_number_grpc(token, order_number)
+        if detail_result["status"] != "success":
+            return {
+                "status": "not_found",
+                "note": "No matching order found for this account.",
+            }
+
+        detail = detail_result["order"]
+        _record_order_card(ctx.deps, detail)
+        return {
+            "status": "success",
+            "order": _compact_order_detail_for_llm(detail),
+        }
+
+    filtered = all_orders
+    if statuses:
+        target_statuses = {s.lower() for s in statuses}
+        filtered = [
+            o for o in all_orders
+            if str(o.get("status", "")).lower() in target_statuses
+        ]
+
+    filtered = sorted(
+        filtered,
+        key=lambda o: str(o.get("date") or ""),
+        reverse=True,
+    )
+    recent = filtered[:5]
+    for order in recent:
+        _record_order_card(ctx.deps, order)
+
+    result: Dict[str, Any] = {
+        "status": "success",
+        "total_orders": len(filtered),
+        "orders": [_compact_order_summary_for_llm(o) for o in recent],
+    }
+    if len(filtered) == 0:
+        result["note"] = "No matching orders found for this account."
+    elif len(filtered) > 5:
+        result["note"] = (
+            f"Showing the 5 most recent orders out of {len(filtered)}. "
+            "Direct the user to [My Orders](/account) (localized to the user's language, e.g. [Đơn hàng của tôi](/account)) for full history."
+        )
+    return result
 
