@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+option csharp_namespace = "eShop.Search.API.Grpc";
+
+package SearchApi;
+
+service Search {
+    rpc SearchProducts(SearchProductsRequest) returns (SearchProductsResponse) {}
+}
+
+message SearchProductsRequest {
+    string keyword = 1;
+    string category = 2;
+    string brand = 3;
+    int64 min_price = 4;
+    bool has_min_price = 5;
+    int64 max_price = 6;
+    bool has_max_price = 7;
+    string gpu_vendor = 8;
+    bool in_stock = 9;
+    bool has_in_stock = 10;
+    map<string, string> specs = 11;
+    string sort_by = 12;
+    int32 page_index = 13;
+    int32 page_size = 14;
+}
+
+message SearchProductItem {
+    string id = 1;
+    string name = 2;
+    string seo_name = 3;
+    string brand_id = 4;
+    string brand_name = 5;
+    string brand_seo_name = 6;
+    string category_id = 7;
+    string category_name = 8;
+    string category_seo_name = 9;
+    string main_image_url = 10;
+    string default_variant_id = 11;
+    repeated string skus = 12;
+    int64 price = 13;
+    int64 max_price = 14;
+    int32 warranty_months = 15;
+    bool in_stock = 16;
+    string gpu_vendor = 17;
+    string specifications_json = 18;
+    string specs_normalized_json = 19;
+}
+
+message SearchProductsResponse {
+    int32 page_index = 1;
+    int32 page_size = 2;
+    int64 count = 3;
+    repeated SearchProductItem items = 4;
+}

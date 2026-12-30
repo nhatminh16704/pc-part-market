@@ -151,7 +151,7 @@ public static class SearchEndpoints
         CancellationToken cancellationToken = default) =>
         ExecuteSearchAsync(client, embeddingService, options, request, cancellationToken);
 
-    private static async Task<Ok<SearchProductsResponse>> ExecuteSearchAsync(
+    internal static async Task<Ok<SearchProductsResponse>> ExecuteSearchAsync(
         ElasticsearchClient client,
         SearchQueryEmbeddingService embeddingService,
         IOptions<ElasticsearchOptions> options,

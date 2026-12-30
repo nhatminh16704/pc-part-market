@@ -11,6 +11,7 @@
     <PackageReference Include="Confluent.Kafka" />
     <PackageReference Include="Elastic.Clients.Elasticsearch" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Grpc.Tools">
       <PrivateAssets>all</PrivateAssets>
@@ -19,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Protobuf Include="Proto\search.proto" GrpcServices="Server" />
     <Protobuf Include="..\Catalog.API\Proto\catalog.proto" GrpcServices="Client" Link="Proto\catalog.proto" />
     <Protobuf Include="..\AIService\proto\embedding.proto" GrpcServices="Client" Link="Proto\embedding.proto" />
   </ItemGroup>

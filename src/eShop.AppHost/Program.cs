@@ -148,6 +148,7 @@ var paymentApi = builder.AddProject<Projects.Payment_API>("payment-api")
     .WithEnvironment("Identity__Url", identityEndpoint);
 
 var searchApi = builder.AddProject<Projects.Search_API>("search-api")
+    .WithHttpEndpoint(port: 5257, targetPort: 5257, name: "grpc", isProxied: false)
     .WithReference(catalogApi).WaitFor(catalogApi)
     .WithReference(redis)
     .WithEnvironment("Catalog__GrpcUrl", catalogApi.GetEndpoint("grpc"))
@@ -161,6 +162,12 @@ var searchApi = builder.AddProject<Projects.Search_API>("search-api")
     .WaitFor(elasticsearch)
     .WaitFor(kafka)
     .WaitFor(debezium);
+
+searchApi
+    .WithEnvironment("Kestrel__Endpoints__http__Url",
+        ReferenceExpression.Create($"http://localhost:{searchApi.GetEndpoint("http").Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("Kestrel__Endpoints__grpc__Url", "http://localhost:5257")
+    .WithEnvironment("Kestrel__Endpoints__grpc__Protocols", "Http2");
 
 // AI Service (FastAPI / PydanticAI Chatbot)
 var aiServiceDir = Path.Combine(builder.AppHostDirectory, "../AIService");
